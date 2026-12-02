@@ -7,6 +7,15 @@
         <language>zh-CN</language>
 
         <item>
+            <title>Version 0.3.4</title>
+            <pubDate>Wed, 02 Dec 2026 10:30:40 +0000</pubDate>
+            <sparkle:version>03499</sparkle:version>
+            <sparkle:shortVersionString>0.3.4</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <description>&lt;h2&gt;CalendarPro 0.3.4&lt;/h2&gt;&lt;h4&gt;Added&lt;/h4&gt;&lt;ul&gt;&lt;li&gt;include all 8 bank holidays for England and Wales in 2027, with Christmas Day and Boxing Day observed on December 27 and 28&lt;/li&gt;&lt;li&gt;include all 11 US federal holidays for 2027 on their original calendar dates&lt;/li&gt;&lt;/ul&gt;&lt;h4&gt;Changed&lt;/h4&gt;&lt;ul&gt;&lt;li&gt;add reproducible macOS UI checks for the 2027 UK and US holiday dates&lt;/li&gt;&lt;/ul&gt;</description>
+            <enclosure url="https://github.com/yelog/calendar-pro/releases/download/v0.3.4/CalendarPro-0.3.4-universal.dmg" length="8429637" type="application/octet-stream" sparkle:edSignature="Otx/sBJDN4xaZ846UHJJjzvgZqW2fXI5gosMghjiHehBWlqf8dWA3AKdLO+Q4cEEcpbRAc2LsfsI/26rfJMRCg==" />
+        </item>
+        <item>
             <title>Version 0.3.3</title>
             <pubDate>Fri, 20 Nov 2026 14:25:11 +0000</pubDate>
             <sparkle:version>03399</sparkle:version>
