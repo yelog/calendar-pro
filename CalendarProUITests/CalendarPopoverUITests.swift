@@ -140,8 +140,8 @@ final class CalendarPopoverUITests: XCTestCase {
 
     @MainActor
     func testPopoverRendersMonthNavigation() throws {
-        let app = XCUIApplication(url: try applicationURL())
-        try launchApplication(app)
+        let app = try launchHolidayCalendar(regions: [], on: "2027-01-15")
+        defer { app.terminate() }
 
         XCTAssertTrue(app.buttons["previous-month-button"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["next-month-button"].exists)
@@ -176,109 +176,43 @@ final class CalendarPopoverUITests: XCTestCase {
 
     @MainActor
     func testUnitedKingdom2027ObservedHolidaysAppearInCalendar() throws {
-        let suiteName = "CalendarProUK2027HolidayUITests-\(UUID().uuidString)"
-        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
-        defer {
-            terminateExistingInstances()
-            defaults.removePersistentDomain(forName: suiteName)
-        }
-        defaults.set(
-            try JSONSerialization.data(withJSONObject: holidayPreferences(activeRegionIDs: ["uk"])),
-            forKey: "menuBarPreferences"
-        )
-        defaults.synchronize()
+        let app = try launchHolidayCalendar(regions: ["uk"], on: "2027-12-01")
+        defer { app.terminate() }
+        let christmas = try dayText("2027-12-27", in: app)
+        XCTAssertTrue(christmas.contains("Christmas Day (Observed)"))
+        XCTAssertTrue(christmas.contains("OFF"))
+        let boxingDay = try dayText("2027-12-28", in: app)
+        XCTAssertTrue(boxingDay.contains("Boxing Day (Observed)"))
+        XCTAssertTrue(boxingDay.contains("OFF"))
 
-        let app = XCUIApplication(url: try applicationURL())
-        try launchApplication(
-            app,
-            environment: [
-                "CALENDAR_PRO_UI_TEST_DEFAULTS_SUITE": suiteName,
-                "CALENDAR_PRO_UI_TEST_NOW": "2027-12-01T12:00:00Z"
-            ],
-            language: "english"
-        )
-
-        let christmas = app.descendants(matching: .any)["calendar-day-2027-12-27"]
-        XCTAssertTrue(christmas.waitForExistence(timeout: 5))
-        XCTAssertTrue(christmas.label.contains("Christmas Day (Observed)"))
-        XCTAssertTrue(christmas.label.contains("OFF"))
-
-        let boxingDay = app.descendants(matching: .any)["calendar-day-2027-12-28"]
-        XCTAssertTrue(boxingDay.exists)
-        XCTAssertTrue(boxingDay.label.contains("Boxing Day (Observed)"))
-        XCTAssertTrue(boxingDay.label.contains("OFF"))
-
-        let actualChristmas = app.descendants(matching: .any)["calendar-day-2027-12-25"]
-        XCTAssertTrue(actualChristmas.exists)
-        XCTAssertFalse(actualChristmas.label.contains("Christmas Day"))
-        let actualBoxingDay = app.descendants(matching: .any)["calendar-day-2027-12-26"]
-        XCTAssertTrue(actualBoxingDay.exists)
-        XCTAssertFalse(actualBoxingDay.label.contains("Boxing Day"))
+        let actualChristmas = try dayText("2027-12-25", in: app)
+        XCTAssertFalse(actualChristmas.contains("Christmas Day"))
+        XCTAssertFalse(actualChristmas.contains("OFF"))
+        let actualBoxingDay = try dayText("2027-12-26", in: app)
+        XCTAssertFalse(actualBoxingDay.contains("Boxing Day"))
+        XCTAssertFalse(actualBoxingDay.contains("OFF"))
         attachScreenshot(app, name: "uk-2027-observed-holidays")
     }
 
     @MainActor
     func testUnitedStates2027FederalHolidaysUseOriginalDates() throws {
-        let suiteName = "CalendarProUS2027HolidayUITests-\(UUID().uuidString)"
-        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
-        defer {
-            terminateExistingInstances()
-            defaults.removePersistentDomain(forName: suiteName)
+        for (date, name, excludedDates) in [
+            ("2027-06-19", "Juneteenth", [("2027-06-18", "Juneteenth")]),
+            ("2027-07-04", "Independence Day", [("2027-07-05", "Independence Day")]),
+            ("2027-12-25", "Christmas Day", [("2027-12-24", "Christmas Day"), ("2027-12-31", "New Year's Day")])
+        ] {
+            let app = try launchHolidayCalendar(regions: ["us"], on: date)
+            defer { app.terminate() }
+            let holiday = try dayText(date, in: app)
+            XCTAssertTrue(holiday.contains(name), "\(date): \(holiday)")
+            XCTAssertTrue(holiday.contains("OFF"), "\(date): \(holiday)")
+            for (excludedDate, excludedName) in excludedDates {
+                let text = try dayText(excludedDate, in: app)
+                XCTAssertFalse(text.contains(excludedName), excludedDate)
+                XCTAssertFalse(text.contains("OFF"), excludedDate)
+            }
+            attachScreenshot(app, name: "us-original-date-\(date)")
         }
-        defaults.set(
-            try JSONSerialization.data(withJSONObject: holidayPreferences(activeRegionIDs: ["us"])),
-            forKey: "menuBarPreferences"
-        )
-        defaults.synchronize()
-
-        let app = XCUIApplication(url: try applicationURL())
-        try launchApplication(
-            app,
-            environment: [
-                "CALENDAR_PRO_UI_TEST_DEFAULTS_SUITE": suiteName,
-                "CALENDAR_PRO_UI_TEST_NOW": "2027-06-15T12:00:00Z"
-            ],
-            language: "english"
-        )
-
-        let juneteenth = app.descendants(matching: .any)["calendar-day-2027-06-19"]
-        XCTAssertTrue(juneteenth.waitForExistence(timeout: 5))
-        XCTAssertTrue(juneteenth.label.contains("Juneteenth"))
-        XCTAssertTrue(juneteenth.label.contains("OFF"))
-        let juneteenthObserved = app.descendants(matching: .any)["calendar-day-2027-06-18"]
-        XCTAssertTrue(juneteenthObserved.exists)
-        XCTAssertFalse(juneteenthObserved.label.contains("Juneteenth"))
-
-        app.buttons["next-month-button"].click()
-        let independenceDay = app.descendants(matching: .any)["calendar-day-2027-07-04"]
-        XCTAssertTrue(independenceDay.waitForExistence(timeout: 5))
-        XCTAssertTrue(independenceDay.label.contains("Independence Day"))
-        XCTAssertTrue(independenceDay.label.contains("OFF"))
-        let independenceDayObserved = app.descendants(matching: .any)["calendar-day-2027-07-05"]
-        XCTAssertTrue(independenceDayObserved.exists)
-        XCTAssertFalse(independenceDayObserved.label.contains("Independence Day"))
-
-        app.terminate()
-        try launchApplication(
-            app,
-            environment: [
-                "CALENDAR_PRO_UI_TEST_DEFAULTS_SUITE": suiteName,
-                "CALENDAR_PRO_UI_TEST_NOW": "2027-12-01T12:00:00Z"
-            ],
-            language: "english"
-        )
-
-        let christmas = app.descendants(matching: .any)["calendar-day-2027-12-25"]
-        XCTAssertTrue(christmas.waitForExistence(timeout: 5))
-        XCTAssertTrue(christmas.label.contains("Christmas Day"))
-        XCTAssertTrue(christmas.label.contains("OFF"))
-        let christmasObserved = app.descendants(matching: .any)["calendar-day-2027-12-24"]
-        XCTAssertTrue(christmasObserved.exists)
-        XCTAssertFalse(christmasObserved.label.contains("Christmas Day"))
-        let newYearsObserved = app.descendants(matching: .any)["calendar-day-2027-12-31"]
-        XCTAssertTrue(newYearsObserved.exists)
-        XCTAssertFalse(newYearsObserved.label.contains("New Year's Day"))
-        attachScreenshot(app, name: "us-2027-original-dates")
     }
 
     @MainActor
@@ -346,15 +280,14 @@ final class CalendarPopoverUITests: XCTestCase {
     @MainActor
     private func launchApplication(
         _ app: XCUIApplication,
-        environment: [String: String] = [:],
-        language: String = "simplifiedChinese"
+        environment: [String: String] = [:]
     ) throws {
         let configuration = NSWorkspace.OpenConfiguration()
         configuration.activates = true
         configuration.createsNewApplicationInstance = true
         configuration.environment = ["CALENDAR_PRO_UI_TEST_MODE": "popover-window"]
             .merging(environment) { _, override in override }
-        configuration.arguments = ["-appLanguage", language]
+        configuration.arguments = ["-appLanguage", "simplifiedChinese"]
 
         let appURL = try applicationURL()
         let launchExpectation = expectation(description: "launch CalendarPro")
@@ -380,6 +313,36 @@ final class CalendarPopoverUITests: XCTestCase {
 }
     
 private extension CalendarPopoverUITests {
+    @MainActor
+    func launchHolidayCalendar(regions: [String], on date: String) throws -> XCUIApplication {
+        let url = try applicationURL()
+        let appID = try XCTUnwrap(Bundle(url: url)?.bundleIdentifier)
+        let otherInstance = NSRunningApplication.runningApplications(withBundleIdentifier: appID).contains {
+            $0.bundleURL?.resolvingSymlinksInPath() != url.resolvingSymlinksInPath()
+        }
+        XCTAssertFalse(otherInstance, "Another CalendarPro instance is running. Use the isolated holiday UI test command in README.")
+        let app = XCUIApplication(url: url)
+        let preferences = try JSONSerialization.data(withJSONObject: holidayPreferences(activeRegionIDs: regions))
+        let hex = preferences.map { String(format: "%02x", $0) }.joined()
+        app.launchArguments = ["-appLanguage", "english", "-menuBarPreferences", "<\(hex)>"]
+        app.launchEnvironment = [
+            "CALENDAR_PRO_UI_TEST_MODE": "popover-window",
+            "CALENDAR_PRO_UI_TEST_DEFAULTS_SUITE": "CalendarProHolidayUITests-\(UUID().uuidString)",
+            "CALENDAR_PRO_UI_TEST_NOW": "\(date)T12:00:00Z"
+        ]
+        app.launch()
+        return app
+    }
+
+    @MainActor
+    func dayText(_ date: String, in app: XCUIApplication) throws -> String {
+        let cell = app.descendants(matching: .any)["calendar-day-\(date)"]
+        XCTAssertTrue(cell.waitForExistence(timeout: 5), date)
+        let text = try XCTUnwrap(cell.value as? String, date)
+        XCTAssertFalse(text.isEmpty, date)
+        return text
+    }
+
     func holidayPreferences(activeRegionIDs: [String]) -> [String: Any] {
         [
             "tokens": [],

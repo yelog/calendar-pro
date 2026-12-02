@@ -140,6 +140,19 @@ xcodebuild test \
 
 当前仓库包含较完整的单元测试与 UI 测试。
 
+单独验收 2027 年英国和美国假日时，用独立的应用标识和临时构建目录运行下面三条用例。签名参数只对这次测试生效。
+
+```bash
+xcodebuild test -project CalendarPro.xcodeproj -scheme CalendarPro \
+  -destination 'platform=macOS' -derivedDataPath "$(mktemp -d)" \
+  -parallel-testing-enabled NO \
+  -only-testing:CalendarProUITests/CalendarPopoverUITests/testPopoverRendersMonthNavigation \
+  -only-testing:CalendarProUITests/CalendarPopoverUITests/testUnitedKingdom2027ObservedHolidaysAppearInCalendar \
+  -only-testing:CalendarProUITests/CalendarPopoverUITests/testUnitedStates2027FederalHolidaysUseOriginalDates \
+  CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- \
+  'PRODUCT_BUNDLE_IDENTIFIER=com.yelog.holidaycheck.$(PRODUCT_NAME:rfc1034identifier)'
+```
+
 节假日同步工具使用 Python 标准库，可单独校验：
 
 ```bash
