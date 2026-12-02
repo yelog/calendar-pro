@@ -5,6 +5,15 @@ All notable changes to CalendarPro will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.4] - 2026-12-02
+
+### Added
+- include all 8 bank holidays for England and Wales in 2027, with Christmas Day and Boxing Day observed on December 27 and 28
+- include all 11 US federal holidays for 2027 on their original calendar dates
+
+### Changed
+- add reproducible macOS UI checks for the 2027 UK and US holiday dates
+
 ## [0.3.3] - 2026-11-20
 
 ### Changed
