@@ -2,6 +2,7 @@ import AppKit
 import SwiftUI
 
 struct UpcomingMeetingView: View {
+    @Environment(\.hideCalendarTitles) private var hideCalendarTitles
     @ObservedObject var monitor: UpcomingEventMonitor
 
     var body: some View {
@@ -12,13 +13,13 @@ struct UpcomingMeetingView: View {
                     HStack(spacing: 8) {
                         MeetingPlatformMark(platform: first.action.platform, style: .detail)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(first.title)
-                                .font(.system(size: 13, weight: .semibold))
-                                .lineLimit(1)
-                            Text("\(first.timeText) · \(first.statusText)")
-                                .font(.system(size: 11))
+                            Text("\(first.dayText) \(first.timeText) · \(first.statusText)")
+                                .font(.system(size: 12, weight: .medium))
                                 .monospacedDigit()
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(Color.accentColor)
+                            Text(hideCalendarTitles ? L("Meeting") : first.title)
+                                .font(.system(size: 14, weight: .semibold))
+                                .lineLimit(1)
                         }
                         Spacer(minLength: 0)
                         Button(L("Join")) {
@@ -34,7 +35,7 @@ struct UpcomingMeetingView: View {
                     Menu {
                         ForEach(meetings.indices, id: \.self) { index in
                             let meeting = meetings[index]
-                            Button("\(index + 1). \(meeting.timeText) · \(meeting.title) · \(meeting.action.platform.displayName)") {
+                            Button("\(index + 1). \(meeting.dayText) \(meeting.timeText) · \(hideCalendarTitles ? L("Meeting") : meeting.title) · \(meeting.action.platform.displayName)") {
                                 monitor.joinNextMeeting(meeting)
                             }
                         }

@@ -292,6 +292,43 @@ final class EventService: ObservableObject {
             }
     }
     
+    /// Resolve a month with one range query per enabled source. A nil source
+    /// is disabled, an empty array means all calendars of that kind.
+    func scheduledDays(
+        in range: DateInterval, eventIDs: [String]?, reminderIDs: [String]?, calendar: Calendar
+    ) async -> Set<Date> {
+        var days = Set<Date>()
+        if isAuthorized, let eventIDs {
+            let sources = calendars.filter { eventIDs.isEmpty || eventIDs.contains($0.calendarIdentifier) }
+            if !sources.isEmpty {
+                let window = CalendarItemDateResolver.queryWindow(from: range.start, through: range.end, calendar: calendar)
+                let predicate = eventStore.predicateForEvents(withStart: window.start, end: window.end, calendars: sources)
+                days = Self.scheduledEventDays(eventStore.events(matching: predicate), in: range, calendar: calendar)
+            }
+        }
+        if remindersAuthorized, let reminderIDs, !Task.isCancelled {
+            let reminders = await fetchUpcomingReminders(
+                from: range.start, through: range.end, enabledCalendarIDs: reminderIDs, calendar: calendar
+            )
+            for reminder in reminders {
+                guard !Task.isCancelled else { return [] }
+                if reminder.hasRecurrenceRules {
+                    var day = range.start
+                    while day < range.end {
+                        guard let next = calendar.dateInterval(of: .day, for: day)?.end, next > day else { break }
+                        if Self.reminder(reminder, isDueWithin: day, windowEnd: next, calendar: calendar) {
+                            days.insert(day)
+                        }
+                        day = next
+                    }
+                } else if let due = CalendarItem.reminder(reminder).startDate(using: calendar) {
+                    days.insert(calendar.startOfDay(for: due))
+                }
+            }
+        }
+        return days
+    }
+
     /// Resolve timed commitments in one query, including events that cross
     /// midnight or started before the window. The end is exclusive.
     func fetchBusyDays(in range: DateInterval, enabledCalendarIDs: [String], calendar: Calendar) -> Set<Date> {
@@ -313,12 +350,16 @@ final class EventService: ObservableObject {
     static func busyDays(
         for events: [EKEvent], in range: DateInterval, enabledCalendarIDs: [String], calendar: Calendar
     ) -> Set<Date> {
+        let busy = events.filter { event in
+            event.blocksTime
+                && (enabledCalendarIDs.isEmpty || enabledCalendarIDs.contains(event.calendar?.calendarIdentifier ?? ""))
+        }
+        return scheduledEventDays(busy, in: range, calendar: calendar)
+    }
+
+    static func scheduledEventDays(_ events: [EKEvent], in range: DateInterval, calendar: Calendar) -> Set<Date> {
         var days = Set<Date>()
-        for event in events {
-            guard !event.isAllDay, !event.isCanceled, event.availability != .free,
-                  enabledCalendarIDs.isEmpty || enabledCalendarIDs.contains(event.calendar?.calendarIdentifier ?? ""),
-                  event.attendees?.contains(where: { $0.isCurrentUser && $0.participantStatus == .declined }) != true
-            else { continue }
+        for event in events where !event.isCanceled {
             let start = CalendarItemDateResolver.eventDate(event.startDate, event: event, calendar: calendar)
             let end = CalendarItemDateResolver.eventDate(event.endDate, event: event, calendar: calendar)
             let lower = max(start, range.start)

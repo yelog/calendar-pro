@@ -240,6 +240,10 @@ struct MenuBarPreferences: Codable, Equatable {
     var enabledHolidayIDs: [String]
     var weekStart: WeekStart
     var highlightWeekends: Bool
+    var compactPopover = false
+    var fixedSixWeeks = false
+    var showDayMarkers = true
+    var showGridLunar = true
     var showEvents: Bool
     var showCalendarEvents: Bool
     var enabledCalendarIDs: [String]
@@ -466,6 +470,10 @@ extension MenuBarPreferences {
         case enabledHolidayIDs
         case weekStart
         case highlightWeekends
+        case compactPopover
+        case fixedSixWeeks
+        case showDayMarkers
+        case showGridLunar
         case showEvents
         case showCalendarEvents
         case enabledCalendarIDs
@@ -516,6 +524,10 @@ extension MenuBarPreferences {
             enabledHolidayIDs: try container.decode([String].self, forKey: .enabledHolidayIDs),
             weekStart: try container.decode(WeekStart.self, forKey: .weekStart),
             highlightWeekends: try container.decodeIfPresent(Bool.self, forKey: .highlightWeekends) ?? true,
+            compactPopover: try container.decodeIfPresent(Bool.self, forKey: .compactPopover) ?? false,
+            fixedSixWeeks: try container.decodeIfPresent(Bool.self, forKey: .fixedSixWeeks) ?? false,
+            showDayMarkers: try container.decodeIfPresent(Bool.self, forKey: .showDayMarkers) ?? true,
+            showGridLunar: try container.decodeIfPresent(Bool.self, forKey: .showGridLunar) ?? true,
             showEvents: showEvents,
             showCalendarEvents: try container.decodeIfPresent(Bool.self, forKey: .showCalendarEvents) ?? showEvents,
             enabledCalendarIDs: try container.decode([String].self, forKey: .enabledCalendarIDs),
@@ -605,6 +617,10 @@ extension MenuBarPreferences {
         try container.encode(enabledHolidayIDs, forKey: .enabledHolidayIDs)
         try container.encode(weekStart, forKey: .weekStart)
         try container.encode(highlightWeekends, forKey: .highlightWeekends)
+        try container.encode(compactPopover, forKey: .compactPopover)
+        try container.encode(fixedSixWeeks, forKey: .fixedSixWeeks)
+        try container.encode(showDayMarkers, forKey: .showDayMarkers)
+        try container.encode(showGridLunar, forKey: .showGridLunar)
         try container.encode(showEvents, forKey: .showEvents)
         try container.encode(showCalendarEvents, forKey: .showCalendarEvents)
         try container.encode(enabledCalendarIDs, forKey: .enabledCalendarIDs)

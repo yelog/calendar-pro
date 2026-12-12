@@ -6,13 +6,13 @@ struct GeneralSettingsView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 22) {
-                GeneralSettingsSection(L("Launch")) {
+            VStack(alignment: .leading, spacing: 18) {
+                GeneralSettingsSection(L("App")) {
                     GeneralSettingsRow(
                         title: L("App Language"),
                         description: L("App Language Description")
                     ) {
-                        Picker("", selection: appLanguageBinding) {
+                        Picker(L("App Language"), selection: appLanguageBinding) {
                             Text(L("Follow System")).tag(AppLanguage.followSystem)
                             Text(L("Simplified Chinese")).tag(AppLanguage.simplifiedChinese)
                             Text(L("English")).tag(AppLanguage.english)
@@ -27,7 +27,7 @@ struct GeneralSettingsView: View {
                         title: L("Launch at Login"),
                         description: L("Launch at Login Description")
                     ) {
-                        Toggle("", isOn: launchAtLoginBinding)
+                        Toggle(L("Launch at Login"), isOn: launchAtLoginBinding)
                             .labelsHidden()
                     } detail: {
                         VStack(alignment: .leading, spacing: 6) {
@@ -44,34 +44,23 @@ struct GeneralSettingsView: View {
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                     }
-                }
 
-                GeneralSettingsSection(L("Calendar Display")) {
+                    Divider()
+
                     TimeZoneSettings(store: store)
 
                     Divider()
 
                     GeneralSettingsRow(
-                        title: L("Week Starts On"),
-                        description: L("Week Starts On Description")
+                        title: L("Hide event and reminder titles"),
+                        description: L("Hide titles in the menu bar, calendar panel, and search results. Details and editors still show them.")
                     ) {
-                        Picker("", selection: weekStartBinding) {
-                            Text(L("Monday First")).tag(WeekStart.monday)
-                            Text(L("Sunday First")).tag(WeekStart.sunday)
-                        }
+                        Toggle(L("Hide event and reminder titles"), isOn: Binding(
+                            get: { store.menuBarPreferences.hideMeetingTitles },
+                            set: store.setHideMeetingTitles
+                        ))
                         .labelsHidden()
-                        .pickerStyle(.segmented)
-                        .frame(width: 210)
-                    }
-
-                    Divider()
-
-                    GeneralSettingsRow(
-                        title: L("Highlight Weekends"),
-                        description: L("Highlight Weekends Description")
-                    ) {
-                        Toggle("", isOn: highlightWeekendsBinding)
-                            .labelsHidden()
+                        .accessibilityIdentifier("settings-hideMeetingTitles")
                     }
                 }
 
@@ -86,9 +75,10 @@ struct GeneralSettingsView: View {
                 GlobalShortcutSettingsView(controller: shortcutController)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 30)
-            .padding(.vertical, 24)
+            .padding(.horizontal, 24)
+            .padding(.vertical, 16)
         }
+        .accessibilityIdentifier("settings-general-scroll")
     }
 
     private var launchAtLoginBinding: Binding<Bool> {
@@ -105,24 +95,137 @@ struct GeneralSettingsView: View {
         )
     }
 
-    private var weekStartBinding: Binding<WeekStart> {
-        Binding(
-            get: { store.menuBarPreferences.weekStart },
-            set: { store.setWeekStart($0) }
-        )
-    }
-
-    private var highlightWeekendsBinding: Binding<Bool> {
-        Binding(
-            get: { store.menuBarPreferences.highlightWeekends },
-            set: { store.setHighlightWeekends($0) }
-        )
-    }
-
     private var launchAtLoginDetail: String? {
         store.launchAtLoginStatus.detailText
     }
+}
 
+struct CalendarDisplaySettingsView: View {
+    @ObservedObject var store: SettingsStore
+    @StateObject private var preview = CalendarPopoverViewModel()
+
+    var body: some View {
+        ScrollView {
+            HStack(alignment: .top, spacing: 16) {
+                displayControls
+                    .frame(maxWidth: 240, alignment: .leading)
+                calendarPreview
+                    .frame(width: PopoverSurfaceMetrics.calendarWidth(compact: false))
+            }
+            .padding(20)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private var displayControls: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(L("Week Starts On"))
+                Picker(L("Week Starts On"), selection: Binding(
+                    get: { store.menuBarPreferences.weekStart },
+                    set: { day in Task { @MainActor in store.setWeekStart(day) } }
+                )) {
+                    Text(L("Monday")).tag(WeekStart.monday)
+                    Text(L("Sunday")).tag(WeekStart.sunday)
+                }
+                .labelsHidden()
+                .pickerStyle(.segmented)
+            }
+            VStack(alignment: .leading, spacing: 6) {
+                Text(L("Panel Width"))
+                Picker(L("Panel Width"), selection: Binding(
+                    get: { store.menuBarPreferences.compactPopover },
+                    // Resizing the open calendar must wait for the segmented control to finish updating.
+                    set: { compact in Task { @MainActor in store.setCompactPopover(compact) } }
+                )) {
+                    Text(L("Standard")).tag(false)
+                    Text(L("Compact")).tag(true)
+                }
+                .labelsHidden()
+                .pickerStyle(.segmented)
+                .accessibilityIdentifier("settings-compactPopover")
+            }
+            Divider()
+            Toggle(L("Always show six weeks"), isOn: Binding(
+                get: { store.menuBarPreferences.fixedSixWeeks },
+                set: store.setFixedSixWeeks
+            ))
+            .accessibilityIdentifier("settings-fixedSixWeeks")
+            Toggle(L("Highlight Weekends"), isOn: Binding(
+                get: { store.menuBarPreferences.highlightWeekends },
+                set: store.setHighlightWeekends
+            ))
+            Toggle(L("Mark scheduled days"), isOn: Binding(
+                get: { store.menuBarPreferences.showDayMarkers },
+                set: store.setShowDayMarkers
+            ))
+            .accessibilityIdentifier("settings-showDayMarkers")
+            if LocaleFeatureAvailability.showLunarFeatures {
+                Toggle(L("Show lunar dates"), isOn: Binding(
+                    get: { store.menuBarPreferences.showGridLunar },
+                    set: store.setShowGridLunar
+                ))
+                .accessibilityIdentifier("settings-showGridLunar")
+            }
+            Divider()
+            Button(L("Restore Defaults"), action: store.resetCalendarDisplay)
+                .accessibilityIdentifier("settings-resetCalendarDisplay")
+        }
+        .toggleStyle(.checkbox)
+    }
+
+    private var calendarPreview: some View {
+        let calendar = store.displayCalendar
+        let preferences = store.menuBarPreferences
+        let factory = CalendarDayFactory(calendar: calendar, registry: .live)
+        let days = (try? factory.makeMonthGrid(
+            for: preview.displayedMonth,
+            preferences: preferences,
+            selectedDate: preview.selectedDate
+        )) ?? factory.monthService.makeMonthGrid(for: preview.displayedMonth)
+        let weekends = Set(days.prefix(7).indices.filter { days[$0].isWeekend })
+        let sampleDates = days.filter {
+            $0.isInDisplayedMonth && [3, 9, 14, 22].contains(calendar.component(.day, from: $0.date))
+        }.map(\.date)
+
+        return VStack(spacing: PopoverSurfaceMetrics.sectionSpacing) {
+            HStack {
+                Button {
+                    preview.showPreviousMonth(using: calendar)
+                } label: {
+                    Image(systemName: "chevron.left")
+                }
+                .accessibilityLabel(L("Previous Month"))
+                Spacer()
+                Text(verbatim: preview.displayedMonth.formatted(Date.FormatStyle(
+                    locale: AppLocalization.locale, calendar: calendar, timeZone: calendar.timeZone
+                ).year().month(.wide)))
+                    .font(.headline)
+                Spacer()
+                Button {
+                    preview.showNextMonth(using: calendar)
+                } label: {
+                    Image(systemName: "chevron.right")
+                }
+                .accessibilityLabel(L("Next Month"))
+            }
+            CalendarGridView(
+                weekdaySymbols: preview.weekdaySymbols(using: calendar),
+                monthDays: MonthCalendarService.visibleDays(days, fixedSixWeeks: preferences.fixedSixWeeks),
+                highlightWeekends: preferences.highlightWeekends,
+                weekendIndices: weekends,
+                onSelectDate: { preview.selectDate($0) },
+                markedDays: preferences.showDayMarkers ? Set(sampleDates) : [],
+                showLunar: preferences.showGridLunar
+            )
+        }
+        .padding(PopoverSurfaceMetrics.outerPadding)
+        .frame(width: PopoverSurfaceMetrics.calendarWidth(compact: preferences.compactPopover))
+        .background(Color(nsColor: .controlBackgroundColor), in: .rect(cornerRadius: PopoverSurfaceMetrics.cornerRadius))
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(L("Calendar Preview"))
+        .accessibilityIdentifier("settings-calendarPreview")
+    }
 }
 
 private struct TimeZoneSettings: View {

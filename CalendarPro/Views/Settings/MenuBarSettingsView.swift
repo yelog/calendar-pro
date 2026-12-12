@@ -11,17 +11,28 @@ struct MenuBarSettingsView: View {
     private let textImageRenderer = MenuBarTextImageRenderer()
 
     var body: some View {
+        VStack(spacing: 0) {
+            GroupBox(L("Menu Bar Preview")) {
+                if store.menuBarPreferences.requiresSecondRefresh {
+                    TimelineView(.periodic(from: .now, by: 1)) { context in
+                        previewMenuBarText(at: context.date)
+                    }
+                } else {
+                    TimelineView(.everyMinute) { context in
+                        previewMenuBarText(at: context.date)
+                    }
+                }
+            }
+            .padding(.horizontal, 30)
+            .padding(.top, 16)
+
+            settingsContent
+        }
+    }
+
+    private var settingsContent: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                GroupBox(L("Menu Bar Preview")) {
-                    HStack {
-                        previewMenuBarText
-
-                        Spacer(minLength: 0)
-                    }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-
                 GroupBox(L("Upcoming Meetings")) {
                     upcomingIndicatorSection
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -158,10 +169,6 @@ struct MenuBarSettingsView: View {
                     get: { store.menuBarPreferences.showMeetingCountdown },
                     set: store.setShowMeetingCountdown
                 ))
-                Toggle(L("Hide titles in meeting alerts"), isOn: Binding(
-                    get: { store.menuBarPreferences.hideMeetingTitles },
-                    set: store.setHideMeetingTitles
-                ))
                 HStack {
                     Text(L("Remind Before"))
                     Spacer()
@@ -259,23 +266,23 @@ struct MenuBarSettingsView: View {
         store.menuBarPreferences.textStyle
     }
 
-    private var previewMenuBarText: some View {
-        let text = previewText(at: Date(), calendar: calendar, timeZone: timeZone)
+    private func previewMenuBarText(at date: Date) -> some View {
+        let text = previewText(at: date, calendar: calendar, timeZone: timeZone)
         let renderResult = textImageRenderer.render(text: text, style: textStyle, indicator: nil)
 
-        return RoundedRectangle(cornerRadius: 8, style: .continuous)
-            .fill(previewBackgroundColor)
-            .overlay(
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .strokeBorder(previewBorderColor, lineWidth: 0.5)
-            )
-            .overlay(alignment: .leading) {
-                previewImage(for: renderResult)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 4)
-            }
-            .frame(minWidth: 160, minHeight: 28, alignment: .leading)
-            .shadow(color: previewShadowColor, radius: 2, y: 1)
+        return ScrollView(.horizontal) {
+            previewImage(for: renderResult)
+                .padding(.horizontal, 10)
+                .frame(height: 28)
+                .accessibilityLabel(text)
+        }
+        .frame(height: 28)
+        .background(previewBackgroundColor, in: .rect(cornerRadius: 8))
+        .overlay {
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .strokeBorder(previewBorderColor, lineWidth: 0.5)
+        }
+        .shadow(color: previewShadowColor, radius: 2, y: 1)
     }
 
     @ViewBuilder

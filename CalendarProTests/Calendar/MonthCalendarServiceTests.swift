@@ -9,6 +9,26 @@ final class MonthCalendarServiceTests: XCTestCase {
         XCTAssertEqual(cells.count, 42)
     }
 
+    func testVisibleDaysTrimsOnlyCompleteTrailingWeeks() {
+        let service = MonthCalendarService(calendar: .gregorianMondayFirst)
+        for (year, month, count) in [(2027, 2, 28), (2027, 3, 35), (2027, 5, 42), (2028, 2, 35)] {
+            let grid = service.makeMonthGrid(for: makeDate(year: year, month: month, day: 1))
+            let visible = MonthCalendarService.visibleDays(grid, fixedSixWeeks: false)
+            XCTAssertEqual(visible.count, count)
+            XCTAssertEqual(visible.filter(\.isInDisplayedMonth), grid.filter(\.isInDisplayedMonth))
+            XCTAssertEqual(MonthCalendarService.visibleDays(grid, fixedSixWeeks: true), grid)
+        }
+    }
+
+    func testFirstWeekdayAffectsVisibleWeeks() {
+        var calendar = Calendar.gregorianMondayFirst
+        calendar.firstWeekday = 1
+        let grid = MonthCalendarService(calendar: calendar).makeMonthGrid(for: makeDate(year: 2027, month: 2, day: 1))
+        let visible = MonthCalendarService.visibleDays(grid, fixedSixWeeks: false)
+        XCTAssertEqual(visible.first?.solarText, "31")
+        XCTAssertEqual(visible.count, 35)
+    }
+
     func testMonthGridIncludesLeadingAndTrailingSpilloverDays() {
         let service = MonthCalendarService(calendar: .gregorianMondayFirst)
         let cells = service.makeMonthGrid(for: makeDate(year: 2026, month: 3, day: 1))

@@ -59,6 +59,9 @@ final class UpcomingEventMonitorTests: XCTestCase {
         ))
         XCTAssertEqual(indicator.count, 1)
         XCTAssertEqual(indicator.meetings.first?.timeText, "00:00")
+        XCTAssertEqual(indicator.meetings.first?.dayText, CalendarDayDisplayMetadata.selectedDaySummaryTitle(
+            for: days[1], calendar: calendar, locale: AppLocalization.locale
+        ))
         XCTAssertEqual(indicator.meetings.first?.minutesUntilStart, 5)
         XCTAssertNil(indicator.countdownText)
     }
@@ -78,6 +81,7 @@ final class UpcomingEventMonitorTests: XCTestCase {
         XCTAssertEqual(indicator.count, 4)
         XCTAssertEqual(indicator.dots.map(\.status), [.ongoing, .upcoming, .upcoming])
         XCTAssertEqual(indicator.meetings.map(\.title), ["Current", "Next"])
+        XCTAssertEqual(indicator.meetings.first?.dayText, L("Today Nav"))
         XCTAssertEqual(indicator.meetings.map(\.minutesUntilStart), [0, 5])
         XCTAssertTrue(indicator.countdownText?.contains("Next") == true)
         XCTAssertTrue(indicator.tooltipText.contains("+1"))

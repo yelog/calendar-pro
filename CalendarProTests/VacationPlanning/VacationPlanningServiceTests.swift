@@ -164,6 +164,47 @@ final class VacationPlanningServiceTests: XCTestCase {
         XCTAssertEqual(moon.plans.flatMap(\.leaveDates), [14, 16].map { makeDate(year: 2027, month: 9, day: $0) })
     }
 
+    func testSelectingAnAlternativeUpdatesLeaveDatesAndPlaceholdersEvenWithTheSameSummary() throws {
+        let calendar = Calendar.gregorianMondayFirst
+        let service = VacationPlanningService(registry: .default, calendar: calendar, maxLeaveDays: 1)
+        let groups = try service.options(forYear: 2027, activeRegionIDs: ["mainland-cn"], enabledHolidaySetIDs: [])
+        let moon = try XCTUnwrap(groups.first { $0.recommended.holidayName == "中秋节" })
+        let alternative = try XCTUnwrap(moon.alternatives.first)
+
+        XCTAssertEqual(moon.plan(selectedID: nil), moon.recommended)
+        let selected = moon.plan(selectedID: alternative.id)
+        XCTAssertEqual(selected.leaveDates, [makeDate(year: 2027, month: 9, day: 16)])
+        let requests = try selected.placeholderRequests(calendarIdentifier: "work", calendar: calendar)
+        XCTAssertEqual(requests.map(\.startDate), selected.leaveDates)
+        let refreshed = VacationOptions(recommended: moon.recommended, alternatives: [])
+        XCTAssertEqual(refreshed.plan(selectedID: alternative.id), moon.recommended)
+    }
+
+    func testPreviewChecksDestinationAndAllVisibleAlternativesWithoutReusingOldResults() throws {
+        let calendar = Calendar.gregorianMondayFirst
+        let service = VacationPlanningService(registry: .default, calendar: calendar, maxLeaveDays: 1)
+        let groups = try service.options(forYear: 2027, activeRegionIDs: ["mainland-cn"], enabledHolidaySetIDs: [])
+        let moon = try XCTUnwrap(groups.first { $0.recommended.holidayName == "中秋节" })
+
+        func check(_ target: String, sources: [String] = ["work"], revision: Int = 1) -> VacationConflictCheck? {
+            VacationConflictCheck(
+                options: moon, calendar: calendar, eventRevision: revision,
+                sourceIDs: sources, targetID: target, writableIDs: ["work", "personal"]
+            )
+        }
+
+        XCTAssertNil(check(""))
+        XCTAssertNil(check("read-only"))
+        XCTAssertEqual(check("personal", sources: [])?.calendarIDs, ["personal"])
+        XCTAssertEqual(check("work")?.calendarIDs, ["work"])
+        let combined = try XCTUnwrap(check("personal"))
+        XCTAssertEqual(combined.calendarIDs, ["work", "personal"])
+        XCTAssertEqual(combined.range.start, makeDate(year: 2027, month: 9, day: 14))
+        XCTAssertEqual(combined.range.end, makeDate(year: 2027, month: 9, day: 17))
+        XCTAssertNotEqual(check("personal"), check("personal", revision: 2))
+        XCTAssertNotEqual(check("personal"), check("work", sources: ["work", "personal"]))
+    }
+
     func testConflictFreeRecommendationKeepsTheLongerAlternative() throws {
         let service = VacationPlanningService(registry: .default, calendar: .gregorianMondayFirst, maxLeaveDays: 4)
         let meeting = makeDate(year: 2027, month: 9, day: 14)

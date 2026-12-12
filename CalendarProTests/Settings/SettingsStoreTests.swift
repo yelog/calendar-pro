@@ -814,6 +814,44 @@ final class SettingsStoreTests: XCTestCase {
         )
     }
 
+    func testCalendarDisplayPersistsAndResetsWithoutChangingPrivacyOrPanelLayout() {
+        let defaults = makeIsolatedUserDefaults()
+        let store = makeStore(userDefaults: defaults)
+        let initial = MenuBarPreferences.defaultsForCurrentLocale()
+        XCTAssertFalse(store.menuBarPreferences.compactPopover)
+        XCTAssertFalse(store.menuBarPreferences.fixedSixWeeks)
+        XCTAssertTrue(store.menuBarPreferences.showDayMarkers)
+        XCTAssertTrue(store.menuBarPreferences.showGridLunar)
+
+        store.setWeekStart(initial.weekStart == .monday ? .sunday : .monday)
+        store.setHighlightWeekends(false)
+        store.setCompactPopover(true)
+        store.setFixedSixWeeks(true)
+        store.setShowDayMarkers(false)
+        store.setShowGridLunar(false)
+        store.setHideMeetingTitles(true)
+        store.applyPanelPreset(.minimal)
+
+        let reloaded = makeStore(userDefaults: defaults)
+        XCTAssertNotEqual(reloaded.menuBarPreferences.weekStart, initial.weekStart)
+        XCTAssertFalse(reloaded.menuBarPreferences.highlightWeekends)
+        XCTAssertTrue(reloaded.menuBarPreferences.compactPopover)
+        XCTAssertTrue(reloaded.menuBarPreferences.fixedSixWeeks)
+        XCTAssertFalse(reloaded.menuBarPreferences.showDayMarkers)
+        XCTAssertFalse(reloaded.menuBarPreferences.showGridLunar)
+
+        reloaded.resetCalendarDisplay()
+        let restored = makeStore(userDefaults: defaults).menuBarPreferences
+        XCTAssertEqual(restored.weekStart, initial.weekStart)
+        XCTAssertTrue(restored.highlightWeekends)
+        XCTAssertFalse(restored.compactPopover)
+        XCTAssertFalse(restored.fixedSixWeeks)
+        XCTAssertTrue(restored.showDayMarkers)
+        XCTAssertTrue(restored.showGridLunar)
+        XCTAssertTrue(restored.hideMeetingTitles)
+        XCTAssertNil(restored.effectiveEventListMode)
+    }
+
     func testPanelPresetsPersistWithoutChangingTimerOrSelectedCalendars() {
         let defaults = makeIsolatedUserDefaults()
         let store = makeStore(userDefaults: defaults)
@@ -890,11 +928,17 @@ final class SettingsStoreTests: XCTestCase {
           "enabledReminderCalendarIDs": []
         }
         """
-        try userDefaults.set(Data(legacyJSON.utf8), forKey: "menuBarPreferences")
+        let legacyData = Data(legacyJSON.utf8)
+        userDefaults.set(legacyData, forKey: "menuBarPreferences")
 
         let store = makeStore(userDefaults: userDefaults)
 
+        XCTAssertEqual(store.menuBarPreferences, try JSONDecoder().decode(MenuBarPreferences.self, from: legacyData))
         XCTAssertEqual(store.menuBarPreferences.panelOrder, PanelModule.allCases)
+        XCTAssertFalse(store.menuBarPreferences.compactPopover)
+        XCTAssertFalse(store.menuBarPreferences.fixedSixWeeks)
+        XCTAssertTrue(store.menuBarPreferences.showDayMarkers)
+        XCTAssertTrue(store.menuBarPreferences.showGridLunar)
         XCTAssertFalse(store.menuBarPreferences.boardDefaultExpanded)
         XCTAssertFalse(store.menuBarPreferences.showMeetingCountdown)
         XCTAssertFalse(store.menuBarPreferences.showHolidayCountdown)

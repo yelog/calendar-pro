@@ -367,6 +367,39 @@ final class SettingsStore: ObservableObject {
         persistMenuBarPreferences()
     }
 
+    func setCompactPopover(_ enabled: Bool) {
+        menuBarPreferences.compactPopover = enabled
+        persistMenuBarPreferences()
+    }
+
+    func setFixedSixWeeks(_ enabled: Bool) {
+        menuBarPreferences.fixedSixWeeks = enabled
+        persistMenuBarPreferences()
+    }
+
+    func setShowDayMarkers(_ enabled: Bool) {
+        menuBarPreferences.showDayMarkers = enabled
+        persistMenuBarPreferences()
+    }
+
+    func setShowGridLunar(_ enabled: Bool) {
+        menuBarPreferences.showGridLunar = enabled
+        persistMenuBarPreferences()
+    }
+
+    func resetCalendarDisplay() {
+        let defaults = MenuBarPreferences.defaultsForCurrentLocale()
+        var prefs = menuBarPreferences
+        prefs.weekStart = defaults.weekStart
+        prefs.highlightWeekends = defaults.highlightWeekends
+        prefs.compactPopover = defaults.compactPopover
+        prefs.fixedSixWeeks = defaults.fixedSixWeeks
+        prefs.showDayMarkers = defaults.showDayMarkers
+        prefs.showGridLunar = defaults.showGridLunar
+        menuBarPreferences = prefs
+        persistMenuBarPreferences()
+    }
+
     func setShowAlmanac(_ enabled: Bool) {
         var prefs = menuBarPreferences
         prefs.showAlmanac = enabled

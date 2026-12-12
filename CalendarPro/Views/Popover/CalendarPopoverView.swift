@@ -23,6 +23,8 @@ enum CalendarPopoverEventCountFormatter {
 struct CalendarPopoverView: View {
     @Environment(\.calendar) private var calendar
     @ObservedObject var eventService: EventService
+    @ObservedObject var settingsStore: SettingsStore
+    let markedDays: Set<Date>
     let upcomingEventMonitor: UpcomingEventMonitor?
     let panelOrder: [PanelModule]
     let boardDefaultExpanded: Bool
@@ -49,9 +51,6 @@ struct CalendarPopoverView: View {
     let isLoadingUpcomingFuture: Bool
     let hasMoreUpcomingPast: Bool
     let hasMoreUpcomingFuture: Bool
-    // Bumped on every pagination reset; the section scrolls back to its top
-    // anchor because data resets leave stale scroll offsets behind
-    let upcomingResetGeneration: Int
     let selectedDate: Date?
     let items: [CalendarItem]
     let selectedEventIdentifier: String?
@@ -108,93 +107,147 @@ struct CalendarPopoverView: View {
     let onEndPomodoro: () -> Void
     let onQuit: () -> Void
     @FocusState private var calendarFocused: Bool
+    @AppStorage("showDayTimeline") private var showDayTimeline = false
+
+    private var preferences: MenuBarPreferences { settingsStore.menuBarPreferences }
+    private var canSearch: Bool { eventListMode != nil || showRemindersBoard }
 
     var body: some View {
         mainPanel
-            .frame(width: PopoverSurfaceMetrics.width)
-            .fixedSize(horizontal: false, vertical: true)
-            .background(popoverBackground)
+            .frame(width: PopoverSurfaceMetrics.calendarWidth(compact: preferences.compactPopover))
+            .background(Color(nsColor: .windowBackgroundColor))
             .focusable()
             .focused($calendarFocused)
-            .focusEffectDisabled()
+            // The selected day shows keyboard navigation. Keep focus rings for individual controls.
+            .focusEffectDisabled(calendarFocused)
             .onChange(of: presentationGeneration, initial: true) { _, _ in
                 calendarFocused = true
             }
-            .onKeyPress(keys: [.leftArrow, .rightArrow, "n", "N"]) { press in
-                guard selectionMode == .calendar else { return .ignored }
-                let modifiers = press.modifiers.intersection([.command, .shift, .control, .option])
-                if press.key == .leftArrow || press.key == .rightArrow {
-                    let next = press.key == .rightArrow
-                    if modifiers == .command {
-                        next ? onNextMonth() : onPreviousMonth()
-                    } else if modifiers.isEmpty {
-                        onMoveDay(next ? 1 : -1)
-                    } else {
-                        return .ignored
-                    }
-                } else if modifiers == .command {
-                    onCreateItem(.event)
-                } else if modifiers == [.command, .shift] {
-                    onCreateItem(.reminder)
-                } else {
-                    return .ignored
-                }
+            .onKeyPress(keys: [.leftArrow, .rightArrow, .upArrow, .downArrow, .escape, "n", "N"]) { press in
+                guard let action = keyboardAction(for: press) else { return .ignored }
+                // SwiftUI may dispatch key presses while updating the focus tree.
+                Task { @MainActor in action() }
                 return .handled
             }
     }
 
+    private func keyboardAction(for press: KeyPress) -> (() -> Void)? {
+        if selectionMode != .calendar {
+            return press.key == .escape ? onDismissPicker : nil
+        }
+        let modifiers = press.modifiers.intersection([.command, .shift, .control, .option])
+        switch (press.key, modifiers) {
+        case (.leftArrow, []): return { onMoveDay(-1) }
+        case (.rightArrow, []): return { onMoveDay(1) }
+        case (.upArrow, []): return { onMoveDay(-7) }
+        case (.downArrow, []): return { onMoveDay(7) }
+        case (.leftArrow, .command): return onPreviousMonth
+        case (.rightArrow, .command): return onNextMonth
+        case ("n", .command), ("N", .command): return { onCreateItem(.event) }
+        case ("n", [.command, .shift]), ("N", [.command, .shift]): return { onCreateItem(.reminder) }
+        default: return nil
+        }
+    }
+
     private var mainPanel: some View {
         VStack(alignment: .leading, spacing: 8) {
-            if let upcomingEventMonitor {
-                UpcomingMeetingView(monitor: upcomingEventMonitor)
-            }
-            switch selectionMode {
-            case .calendar:
+            if selectionMode == .calendar {
                 calendarView
-            case .year:
-                YearPickerView(
-                    displayedYear: displayedYear,
-                    currentYear: currentYear,
-                    onSelectYear: onSelectYearValue,
-                    onDismiss: onDismissPicker
-                )
-            case .month:
-                MonthPickerView(
-                    displayedYear: displayedYear,
-                    displayedMonth: displayedMonthNumber,
-                    currentMonth: currentMonthNumber,
-                    onSelectMonth: onSelectMonthValue,
-                    onDismiss: onDismissPicker,
-                    onEnterYearSelection: onSelectYear
-                )
+            } else {
+                ScrollView {
+                    if let upcomingEventMonitor {
+                        UpcomingMeetingView(monitor: upcomingEventMonitor)
+                    }
+                    picker
+                }
             }
         }
         .padding(.horizontal, PopoverSurfaceMetrics.outerPadding)
         .padding(.vertical, 12)
     }
 
+    @ViewBuilder
+    private var picker: some View {
+        if selectionMode == .year {
+            YearPickerView(
+                displayedYear: displayedYear,
+                currentYear: currentYear,
+                onSelectYear: onSelectYearValue,
+                onDismiss: onDismissPicker
+            )
+        } else {
+            MonthPickerView(
+                displayedYear: displayedYear,
+                displayedMonth: displayedMonthNumber,
+                currentMonth: currentMonthNumber,
+                onSelectMonth: onSelectMonthValue,
+                onDismiss: onDismissPicker,
+                onEnterYearSelection: onSelectYear
+            )
+        }
+    }
+
     private var calendarView: some View {
         VStack(alignment: .leading, spacing: 8) {
             MonthHeaderView(
                 displayedMonth: displayedMonth,
-                showVacationGuideButton: showVacationGuideButton,
-                isVacationGuideEnabled: isVacationGuideEnabled,
-                vacationGuideDisabledReason: vacationGuideDisabledReason,
                 onPreviousMonth: onPreviousMonth,
                 onNextMonth: onNextMonth,
                 onSelectYear: onSelectYear,
                 onSelectMonth: onSelectMonth,
-                onOpenVacationGuide: onOpenVacationGuide,
                 onResetToToday: onResetToToday
-            )
+            ) {
+                if canSearch || canCreateEvent || canCreateReminder {
+                    Divider().frame(height: 16).padding(.horizontal, 3)
+                }
+                if canSearch {
+                    Button(action: onSearch) {
+                        Image(systemName: "magnifyingglass")
+                            .frame(width: 27, height: 28)
+                            .contentShape(Rectangle())
+                    }
+                    .accessibilityLabel(L("Search"))
+                    .help(L("Search"))
+                    .keyboardShortcut("f", modifiers: .command)
+                    .accessibilityIdentifier("calendar-search")
+                }
+                creationButton
+            }
 
+            ScrollViewReader { scroll in
+                ScrollView(.vertical) {
+                    calendarContent
+                        .id("calendar-top")
+                }
+                .frame(maxHeight: 610)
+                .scrollBounceBehavior(.basedOnSize)
+                .onChange(of: presentationGeneration) { _, _ in
+                    scroll.scrollTo("calendar-top", anchor: .top)
+                }
+                .onChange(of: displayedMonth) { _, _ in
+                    scroll.scrollTo("calendar-top", anchor: .top)
+                }
+            }
+            Divider().padding(.horizontal, -PopoverSurfaceMetrics.outerPadding)
+            footerButtons
+        }
+    }
+
+    private var calendarContent: some View {
+        VStack(alignment: .leading, spacing: PopoverSurfaceMetrics.sectionSpacing) {
             CalendarGridView(
                 weekdaySymbols: weekdaySymbols,
                 monthDays: monthDays,
                 highlightWeekends: highlightWeekends,
                 weekendIndices: weekendIndices,
-                onSelectDate: onSelectDate
+                onSelectDate: onSelectDate,
+                markedDays: markedDays,
+                showLunar: preferences.showGridLunar
             )
+
+            if let upcomingEventMonitor {
+                UpcomingMeetingView(monitor: upcomingEventMonitor)
+            }
 
             if let holidayDataNotice {
                 Text(holidayDataNotice)
@@ -214,12 +267,8 @@ struct CalendarPopoverView: View {
             ForEach(panelOrder, id: \.self) { module in
                 panelSection(module)
             }
-
-            Divider()
-                .padding(.horizontal, -PopoverSurfaceMetrics.outerPadding)
-
-            footerButtons
         }
+        .padding(.vertical, 2)
     }
 
     @ViewBuilder
@@ -261,38 +310,58 @@ struct CalendarPopoverView: View {
     }
 
     private var footerButtons: some View {
-        HStack {
+        HStack(spacing: 12) {
+            if showVacationGuideButton {
+                Button(action: onOpenVacationGuide) {
+                    Label(L("Leave planner"), systemImage: "beach.umbrella")
+                        .foregroundStyle(isVacationGuideEnabled ? Color.accentColor : .secondary)
+                }
+                .disabled(!isVacationGuideEnabled)
+                .accessibilityIdentifier("vacation-guide-button")
+                .help(vacationGuideDisabledReason ?? L("Leave planner"))
+            }
+            Spacer(minLength: 0)
             Button {
                 NSApp.sendAction(#selector(AppDelegate.openSettings), to: nil, from: nil)
             } label: {
-                Label(L("Settings"), systemImage: "gearshape")
-                    .font(.system(size: 12))
+                Image(systemName: "gearshape")
+                    .frame(width: 24, height: 24)
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .accessibilityLabel(L("Settings"))
+            .help(L("Settings"))
             .keyboardShortcut(",", modifiers: .command)
             .accessibilityIdentifier("calendar-popover-settings")
 
-            Spacer()
-            if eventListMode != nil || showRemindersBoard {
-                Button(action: onSearch) {
-                    Label(L("Search"), systemImage: "magnifyingglass")
-                        .font(.system(size: 12))
+            Menu {
+                if LocaleFeatureAvailability.showLunarFeatures {
+                    Toggle(L("Show lunar dates"), isOn: Binding(
+                        get: { preferences.showGridLunar }, set: settingsStore.setShowGridLunar
+                    ))
                 }
-                .buttonStyle(.plain)
-                .keyboardShortcut("f", modifiers: .command)
-                .accessibilityIdentifier("calendar-search")
-                Spacer()
-            }
-            Button(action: onQuit) {
-                Label(L("Quit"), systemImage: "power")
-                    .font(.system(size: 12))
+                Toggle(L("Mark scheduled days"), isOn: Binding(
+                    get: { preferences.showDayMarkers }, set: settingsStore.setShowDayMarkers
+                ))
+                Toggle(L("Hide event and reminder titles"), isOn: Binding(
+                    get: { preferences.hideMeetingTitles }, set: settingsStore.setHideMeetingTitles
+                ))
+                Divider()
+                Button(L("Quit"), action: onQuit)
+            } label: {
+                Image(systemName: preferences.hideMeetingTitles ? "eye.slash" : "slider.horizontal.3")
+                    .frame(width: 24, height: 24)
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .menuStyle(.borderlessButton)
+            .menuIndicator(.hidden)
+            .fixedSize()
+            .accessibilityLabel(L("Display options"))
+            .help(L("Display options"))
+            .accessibilityIdentifier("calendar-display-options")
         }
+        .buttonStyle(.plain)
+        .font(.system(size: 13))
         .foregroundStyle(.secondary)
-        .padding(.bottom, 4)
     }
 
     @ViewBuilder
@@ -341,9 +410,9 @@ struct CalendarPopoverView: View {
                     onSelectEvent: onSelectEvent,
                     onToggleReminder: onToggleReminder,
                     onOpenReminder: onOpenReminder,
-                    onCreateEventAt: onCreateEventAt
+                    onCreateEventAt: onCreateEventAt,
+                    showTimeline: showDayTimeline
                 )
-                .frame(maxHeight: 200)
             }
         case .overview:
             UpcomingEventsSection(
@@ -353,7 +422,6 @@ struct CalendarPopoverView: View {
                 isLoadingFuture: isLoadingUpcomingFuture,
                 hasMorePast: hasMoreUpcomingPast,
                 hasMoreFuture: hasMoreUpcomingFuture,
-                resetGeneration: upcomingResetGeneration,
                 timeRefreshCoordinator: timeRefreshCoordinator,
                 selectedEventIdentifier: selectedEventIdentifier,
                 onLoadMorePast: onLoadMoreUpcomingPast,
@@ -384,9 +452,20 @@ struct CalendarPopoverView: View {
                 .help(eventCountText)
             }
 
-            creationButton
+            Spacer(minLength: 4)
 
-            Spacer(minLength: 8)
+            if mode == .day && !missingAllSources {
+                Button {
+                    showDayTimeline.toggle()
+                } label: {
+                    Image(systemName: showDayTimeline ? "list.bullet" : "clock")
+                        .frame(width: 22, height: 22)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(showDayTimeline ? L("Show agenda") : L("Show timeline"))
+                .help(showDayTimeline ? L("Show agenda") : L("Show timeline"))
+                .accessibilityIdentifier("calendar-day-layout")
+            }
 
             if showEvents && showUpcomingSection {
                 Picker(L("Event View"), selection: Binding(
@@ -443,12 +522,13 @@ struct CalendarPopoverView: View {
                 onCreateItem(nil)
             } label: {
                 Image(systemName: "plus")
-                    .font(.system(size: 11, weight: .semibold))
-                    .frame(width: 22, height: 22)
+                    .font(.system(size: 15, weight: .medium))
+                    .frame(width: 27, height: 28)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .help(L("Add"))
+            .accessibilityLabel(L("Add"))
             .contextMenu {
                 if canCreateEvent {
                     Button(L("New Event")) { onCreateItem(.event) }
@@ -504,16 +584,5 @@ struct CalendarPopoverView: View {
             return eventCountText
         }
         return "\(activeIndex) / \(activeInfo.timedCount)"
-    }
-
-    private var popoverBackground: some View {
-        LinearGradient(
-            colors: [
-                Color(nsColor: .windowBackgroundColor),
-                Color.accentColor.opacity(0.04)
-            ],
-            startPoint: .topLeading,
-            endPoint: .bottomTrailing
-        )
     }
 }

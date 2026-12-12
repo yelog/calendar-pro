@@ -51,6 +51,7 @@ struct RootPopoverView: View {
     let onQuit: () -> Void
 
     @State private var itemsForSelectedDate: [CalendarItem] = []
+    @State private var markedDays: Set<Date> = []
     @State private var isSearching = false
     @State private var creationError: String?
     @State private var isLoadingEvents: Bool = false
@@ -66,9 +67,6 @@ struct RootPopoverView: View {
     // popover presentation.
     @State private var upcomingFutureCursor: Date?
     @State private var upcomingPastCursor: Date?
-    // Bumped on every pagination reset; the section scrolls back to its top
-    // anchor because data resets leave stale scroll offsets behind
-    @State private var upcomingResetGeneration: Int = 0
     // Per-direction race IDs: each entry bumps its own and each completion
     // block validates and resets only its own direction, so a concurrent
     // past load and future load never cancel each other; reset/clear bumps
@@ -199,6 +197,7 @@ struct RootPopoverView: View {
     var body: some View {
         panel
             .appTimeContext(settingsStore)
+            .environment(\.hideCalendarTitles, settingsStore.menuBarPreferences.hideMeetingTitles)
             .onChange(of: viewModel.pendingCreation, initial: true) { _, kind in
                 guard let kind else { return }
                 viewModel.pendingCreation = nil
@@ -305,7 +304,8 @@ struct RootPopoverView: View {
                 CalendarSearchView(
                     service: eventService,
                     preferences: settingsStore.menuBarPreferences,
-                    now: timeRefreshCoordinator.currentDate,
+                    selectedDate: viewModel.selectedDate ?? timeRefreshCoordinator.currentDate,
+                    compact: settingsStore.menuBarPreferences.compactPopover,
                     onSelectEvent: handleEventSelection,
                     onOpenReminder: handleOpenReminder,
                     onClose: {
@@ -314,7 +314,7 @@ struct RootPopoverView: View {
                     }
                 )
             }
-            .frame(width: PopoverSurfaceMetrics.width)
+            .frame(width: PopoverSurfaceMetrics.calendarWidth(compact: settingsStore.menuBarPreferences.compactPopover))
         } else {
             popoverContent
         }
@@ -322,11 +322,14 @@ struct RootPopoverView: View {
 
     private var popoverContent: some View {
         let preferences = settingsStore.menuBarPreferences
-        let displayedMonthDays = monthDays
+        let displayedMonthDays = MonthCalendarService.visibleDays(monthDays, fixedSixWeeks: preferences.fixedSixWeeks)
+        let markerRequest = dayMarkerRequest(for: displayedMonthDays)
         let selectedDateSummary = makeSelectedDateSummary(visibleDays: displayedMonthDays)
 
         return CalendarPopoverView(
             eventService: eventService,
+            settingsStore: settingsStore,
+            markedDays: markerRequest == nil ? [] : markedDays,
             upcomingEventMonitor: upcomingEventMonitor,
             panelOrder: preferences.panelOrder,
             boardDefaultExpanded: preferences.boardDefaultExpanded,
@@ -356,7 +359,6 @@ struct RootPopoverView: View {
             isLoadingUpcomingFuture: isLoadingUpcomingFuture,
             hasMoreUpcomingPast: upcomingPastCursor != nil,
             hasMoreUpcomingFuture: upcomingFutureCursor != nil,
-            upcomingResetGeneration: upcomingResetGeneration,
             selectedDate: viewModel.selectedDate,
             items: itemsForSelectedDate,
             selectedEventIdentifier: viewModel.selectedEventIdentifier,
@@ -465,6 +467,46 @@ struct RootPopoverView: View {
                 pomodoroTimer.end()
             },
             onQuit: onQuit
+        )
+        .task(id: markerRequest) {
+            markedDays = []
+            guard let markerRequest else { return }
+            // Avoid querying intermediate months during rapid keyboard navigation.
+            do { try await Task.sleep(for: .milliseconds(120)) } catch { return }
+            let days = await eventService.scheduledDays(
+                in: markerRequest.range,
+                eventIDs: markerRequest.events,
+                reminderIDs: markerRequest.reminders,
+                calendar: markerRequest.calendar
+            )
+            guard !Task.isCancelled else { return }
+            markedDays = days
+        }
+    }
+
+    private struct DayMarkerRequest: Equatable {
+        let range: DateInterval
+        let calendar: Calendar
+        let events: [String]?
+        let reminders: [String]?
+        let revision: Int
+    }
+
+    private func dayMarkerRequest(for days: [CalendarDay]) -> DayMarkerRequest? {
+        let preferences = settingsStore.menuBarPreferences
+        guard preferences.showDayMarkers, viewModel.selectionMode == .calendar,
+              let first = days.first, let last = days.last,
+              let end = displayCalendar.dateInterval(of: .day, for: last.date)?.end else { return nil }
+        let scope = CalendarSearchScope(preferences)
+        let events = eventService.isAuthorized ? scope.calendars : nil
+        let reminders = eventService.remindersAuthorized ? scope.reminders : nil
+        guard events != nil || reminders != nil else { return nil }
+        return DayMarkerRequest(
+            range: DateInterval(start: displayCalendar.startOfDay(for: first.date), end: end),
+            calendar: CalendarItemDateResolver.snapshot(displayCalendar),
+            events: events,
+            reminders: reminders,
+            revision: eventService.storeChangeRevision
         )
     }
 
@@ -753,7 +795,7 @@ struct RootPopoverView: View {
     }
 
     /// Resets pagination and loads page one: clears loaded items, returns
-    /// both cursors to today's midnight, bumps the reset generation and
+    /// both cursors to today's midnight and
     /// loads the first future page (10 items, today's all-day included).
     /// Fired by the popover presentation generation (onAppear as the
     /// first-open fallback) and by authorization, settings, store and
@@ -791,7 +833,6 @@ struct RootPopoverView: View {
         upcomingPastCursor = displayCalendar.startOfDay(
             for: timeRefreshCoordinator.currentDate
         )
-        upcomingResetGeneration += 1
         loadUpcomingPage(direction: .future)
     }
 
@@ -1269,7 +1310,7 @@ struct RootPopoverView: View {
             displayedMonth: viewModel.displayedMonth,
             preferences: settingsStore.menuBarPreferences,
             locale: AppLocalization.locale,
-            showsLunarDate: LocaleFeatureAvailability.showLunarFeatures,
+            showsLunarDate: LocaleFeatureAvailability.showLunarFeatures && settingsStore.menuBarPreferences.showGridLunar,
             offText: L("OFF"),
             workText: L("WRK"),
             visibleDays: visibleDays

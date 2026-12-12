@@ -35,6 +35,12 @@ struct MonthCalendarService {
         }
     }
 
+    /// The factory still produces a complete grid for consumers that require six weeks.
+    static func visibleDays(_ days: [CalendarDay], fixedSixWeeks: Bool) -> [CalendarDay] {
+        guard !fixedSixWeeks, let last = days.lastIndex(where: \.isInDisplayedMonth) else { return days }
+        return Array(days.prefix((last / 7 + 1) * 7))
+    }
+
     private func startOfMonth(for date: Date) -> Date {
         let components = calendar.dateComponents([.year, .month], from: date)
         return calendar.date(from: components) ?? date

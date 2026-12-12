@@ -91,6 +91,18 @@ extension EKCalendar {
 }
 
 extension EKEvent {
+    var blocksTime: Bool {
+        guard !isAllDay, !isCanceled else { return false }
+        return Self.blocksTime(
+            availability: availability,
+            declined: attendees?.contains(where: { $0.isCurrentUser && $0.participantStatus == .declined }) == true
+        )
+    }
+
+    static func blocksTime(availability: EKEventAvailability, declined: Bool) -> Bool {
+        availability != .free && !declined
+    }
+
     var isCanceled: Bool {
         status == .canceled
     }
@@ -319,6 +331,10 @@ enum CalendarItem: Identifiable {
         }
     }
     
+    func displayTitle(hidingTitles: Bool) -> String {
+        hidingTitles ? L(isReminder ? "Reminder" : "Event") : title
+    }
+
     var startDate: Date? {
         startDate(using: .autoupdatingCurrent)
     }

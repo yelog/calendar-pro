@@ -39,7 +39,7 @@ struct VacationGuideScrollTargetResolver {
 struct VacationGuideWindowView: View {
     private enum ContentState {
         case loading
-        case list([VacationOptions])
+        case list([VacationOptions], checkedIDs: [String])
         case message(title: String, detail: String)
     }
 
@@ -141,6 +141,8 @@ struct VacationGuideWindowView: View {
         .frame(width: 460, alignment: .topLeading)
         .frame(maxHeight: .infinity, alignment: .topLeading)
         .background(surfaceBackground)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("vacation-guide-content")
         .appTimeContext(settingsStore)
         .onChange(of: input, initial: true) { _, request in
             contentState = loadContent(for: request)
@@ -156,7 +158,7 @@ struct VacationGuideWindowView: View {
     private var header: some View {
         HStack(alignment: .top, spacing: 12) {
             VStack(alignment: .leading, spacing: 6) {
-                Text("休假建议")
+                Text(L("Leave planner"))
                     .font(.system(size: 18, weight: .bold, design: .rounded))
 
                 Text("\(workRegionName) · 按周六、周日双休计算")
@@ -197,8 +199,8 @@ struct VacationGuideWindowView: View {
         switch contentState {
         case .loading:
             ProgressView()
-        case let .list(opportunities):
-            opportunityList(opportunities)
+        case let .list(opportunities, checkedIDs):
+            opportunityList(opportunities, checkedIDs: checkedIDs)
 
         case let .message(title, detail):
             VStack(alignment: .leading, spacing: 8) {
@@ -222,7 +224,7 @@ struct VacationGuideWindowView: View {
         }
     }
 
-    private func opportunityList(_ groups: [VacationOptions]) -> some View {
+    private func opportunityList(_ groups: [VacationOptions], checkedIDs: [String]) -> some View {
         let opportunities = groups.map(\.recommended)
         return ScrollViewReader { proxy in
             ScrollView {
@@ -232,7 +234,7 @@ struct VacationGuideWindowView: View {
                             options: group,
                             workRegionName: workRegionName,
                             eventService: eventService,
-                            checkedSchedule: input.calendarIDs != nil,
+                            checkedIDs: checkedIDs,
                             onLocate: onLocateDate
                         )
                         .id(group.id)
@@ -265,10 +267,15 @@ struct VacationGuideWindowView: View {
             Text(dataStatusText)
             if eventService.authorizationStatus != .fullAccess {
                 Text("未接入日历，暂不检查冲突或写入占位。")
-            } else if input.calendarIDs == nil {
-                Text("未启用日程来源，暂不检查冲突。")
-            } else {
-                Text("仅检查所选日历中有具体时间的忙碌日程。")
+            } else if case let .list(_, checkedIDs) = contentState {
+                if checkedIDs.isEmpty {
+                    Text(L("No sources checked. Choosing a destination checks that calendar only."))
+                } else {
+                    VacationCalendarScopeView(
+                        title: L("Plan conflicts"),
+                        calendars: eventService.calendars.filter { checkedIDs.contains($0.calendarIdentifier) }
+                    )
+                }
             }
         }
         .font(.system(size: 11, weight: .medium, design: .rounded))
@@ -351,6 +358,7 @@ struct VacationGuideWindowView: View {
             let calendar = request.calendar
             let service = VacationPlanningService(registry: registry, calendar: calendar, maxLeaveDays: request.budget)
             var busyDays = Set<Date>()
+            var checkedIDs: [String] = []
             if let ids = request.calendarIDs,
                let start = calendar.date(from: DateComponents(year: request.year, month: 1, day: 1)),
                let year = calendar.dateInterval(of: .year, for: start),
@@ -361,6 +369,7 @@ struct VacationGuideWindowView: View {
                     enabledCalendarIDs: ids,
                     calendar: calendar
                 )
+                checkedIDs = ids
             }
 
             // A calendar display preference should not turn a compensatory workday into a free day.
@@ -370,7 +379,7 @@ struct VacationGuideWindowView: View {
                 enabledHolidaySetIDs: [],
                 busyDays: busyDays
             )
-            return options.isEmpty ? missingDataState : .list(options)
+            return options.isEmpty ? missingDataState : .list(options, checkedIDs: checkedIDs)
         } catch {
             return .message(title: "休假建议暂时无法生成", detail: "请稍后重试，或检查当前节假日数据。")
         }
@@ -556,6 +565,58 @@ struct VacationGuideWindowView: View {
                 RoundedRectangle(cornerRadius: PopoverSurfaceMetrics.cornerRadius, style: .continuous)
                     .stroke(PopoverSurfaceMetrics.floatingPanelBorderColor(for: colorScheme), lineWidth: 1)
             )
+    }
+}
+
+struct VacationCalendarScopeView: View {
+    let title: String
+    let calendars: [EKCalendar]
+    @State private var showingSources = false
+
+    static func name(for calendar: EKCalendar) -> String {
+        [calendar.source?.title, calendar.title].compactMap { $0 }.joined(separator: " · ")
+    }
+
+    var body: some View {
+        let names = calendars.map { Self.name(for: $0) }
+        Button {
+            showingSources.toggle()
+        } label: {
+            HStack(spacing: 4) {
+                Text(title)
+                Text(LF("%d calendars", calendars.count))
+                    .foregroundStyle(Color.accentColor)
+                Image(systemName: "chevron.down")
+                    .imageScale(.small)
+                Text(names.joined(separator: "、"))
+                    .lineLimit(1)
+                    .layoutPriority(-1)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .font(.caption)
+        .accessibilityValue(names.joined(separator: "、"))
+        .popover(isPresented: $showingSources, arrowEdge: .bottom) {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(L("Only timed busy events on leave dates are checked."))
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                Divider()
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 6) {
+                        ForEach(calendars, id: \.calendarIdentifier) { calendar in
+                            Text(Self.name(for: calendar))
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .frame(maxHeight: 180)
+                .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(12)
+            .frame(width: 268)
+        }
     }
 }
 

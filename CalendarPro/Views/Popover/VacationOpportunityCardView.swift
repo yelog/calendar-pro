@@ -6,71 +6,73 @@ struct VacationOpportunityCardView: View {
     let options: VacationOptions
     let workRegionName: String
     @ObservedObject var eventService: EventService
-    let checkedSchedule: Bool
+    let checkedIDs: [String]
     let onLocate: (Date) -> Void
     @Environment(\.colorScheme) private var colorScheme
 
-    @State private var planIndex = 0
+    @State private var selectedID: DateInterval?
     @State private var previewing = false
     @State private var calendarID = ""
+    @State private var checkedPreview: (request: VacationConflictCheck, busyDays: Set<Date>)?
     @State private var saveMessage: String?
 
     private var opportunity: VacationOpportunity {
-        let plans = options.plans
-        return plans.indices.contains(planIndex) ? plans[planIndex] : options.recommended
+        options.plan(selectedID: selectedID)
+    }
+
+    private var previewRequest: VacationConflictCheck? {
+        guard previewing, eventService.authorizationStatus == .fullAccess, !calendarID.isEmpty else { return nil }
+        return VacationConflictCheck(
+            options: options, calendar: calendar, eventRevision: eventService.storeChangeRevision,
+            sourceIDs: checkedIDs, targetID: calendarID,
+            writableIDs: eventService.writableCalendars.map(\.calendarIdentifier)
+        )
+    }
+
+    private var previewBusyDays: Set<Date>? {
+        guard let checkedPreview, checkedPreview.request == previewRequest else { return nil }
+        return checkedPreview.busyDays
+    }
+
+    private func conflicts(for plan: VacationOpportunity) -> [Date]? {
+        guard eventService.authorizationStatus == .fullAccess else { return nil }
+        if previewing && !calendarID.isEmpty {
+            return previewBusyDays.map { busy in plan.leaveDates.filter(busy.contains) }
+        }
+        return checkedIDs.isEmpty ? nil : plan.conflictDates
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(opportunity.holidayName)
-                    .font(.system(size: 15, weight: .semibold, design: .rounded))
-
-                Spacer(minLength: 8)
-
-                Text(starText)
-                    .font(.system(size: 13, weight: .semibold, design: .rounded))
-                    .foregroundStyle(Color.orange)
-            }
-
+        VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline) {
-                Text(opportunity.summary)
-                    .font(.system(size: 23, weight: .bold, design: .rounded))
-                Text(dateRangeText)
-                    .font(.system(size: 12, weight: .medium, design: .rounded))
-                    .foregroundStyle(.secondary)
+                Text(opportunity.holidayName)
+                    .font(.headline)
                 Spacer()
-                if !options.alternatives.isEmpty {
-                    Button("换方案 \(planIndex + 1)/\(options.plans.count)") {
-                        planIndex = (planIndex + 1) % options.plans.count
-                        clearPreview()
-                    }
-                    .buttonStyle(.link)
-                    .accessibilityIdentifier("vacation-switch-plan")
+                Text(opportunity.summary)
+                    .font(.headline.monospacedDigit())
+            }
+
+            comparison
+
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 21, maximum: 32), spacing: 3)], alignment: .leading, spacing: 3) {
+                ForEach(opportunity.segments) { segment in
+                    segmentView(segment)
                 }
             }
 
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 4) {
-                    ForEach(opportunity.segments) { segment in
-                        segmentView(segment)
-                    }
-                }
-            }
-
-            VStack(alignment: .leading, spacing: 5) {
+            VStack(alignment: .leading, spacing: 4) {
                 Text("请假日 · \(datesText(opportunity.leaveDates))")
-                if checkedSchedule {
-                    if opportunity.conflictDates.isEmpty {
-                        Label("请假日未发现定时日程冲突", systemImage: "checkmark.circle")
-                            .foregroundStyle(.secondary)
-                    } else {
-                        Label("\(datesText(opportunity.conflictDates)) 已有日程", systemImage: "calendar.badge.exclamationmark")
-                            .foregroundStyle(.orange)
-                    }
+                let adjusted = opportunity.segments.filter { $0.kind == .adjustmentWorkday }.map(\.date)
+                if !adjusted.isEmpty {
+                    Text("\(datesText(adjusted)) · \(L("Leave required on a make-up workday"))")
+                        .foregroundStyle(PopoverSurfaceMetrics.workdayColor)
+                }
+                if let dates = conflicts(for: opportunity), !dates.isEmpty {
+                    Label(LF("Busy on %@", datesText(dates)), systemImage: "calendar.badge.exclamationmark")
+                        .foregroundStyle(.orange)
                 }
             }
-            .font(.system(size: 12, weight: .medium, design: .rounded))
+            .font(.callout.monospacedDigit())
 
             if previewing && eventService.authorizationStatus == .fullAccess {
                 reservationPreview
@@ -101,11 +103,29 @@ struct VacationOpportunityCardView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .onChange(of: options) { _, _ in
-            planIndex = 0
+        .onChange(of: options) { previous, current in
+            let selected = previous.plan(selectedID: selectedID)
+            if selectedID != nil || previewing,
+               current.plans.contains(where: { $0.id == selected.id && $0.leaveDates == selected.leaveDates }) {
+                selectedID = selected.id
+                return
+            }
+            selectedID = nil
             clearPreview()
         }
         .onChange(of: eventService.authorizationStatus) { _, _ in clearPreview() }
+        .onChange(of: previewRequest) { _, request in
+            if previewing { saveMessage = nil }
+            guard let request else {
+                checkedPreview = nil
+                calendarID = ""
+                return
+            }
+            let days = eventService.fetchBusyDays(
+                in: request.range, enabledCalendarIDs: request.calendarIDs, calendar: request.calendar
+            )
+            checkedPreview = (request, days)
+        }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background {
@@ -118,27 +138,93 @@ struct VacationOpportunityCardView: View {
         }
     }
 
+    private var comparison: some View {
+        VStack(spacing: 2) {
+            HStack(spacing: 6) {
+                Text(L("Date")).padding(.leading, 20).frame(maxWidth: .infinity, alignment: .leading)
+                Text(L("Leave")).frame(width: 48)
+                Text(L("Days off")).frame(width: 48)
+                Text(L("Conflicts")).frame(width: 68)
+            }
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, 8)
+
+            ForEach(options.plans) { plan in
+                planRow(plan)
+            }
+        }
+    }
+
+    private func planRow(_ plan: VacationOpportunity) -> some View {
+        let selected = plan.id == opportunity.id
+        let range = datesText([plan.startDate, plan.endDate], separator: " – ")
+        let dates = conflicts(for: plan)
+        let status = dates.map { $0.isEmpty ? L("No conflicts") : LF("%d days", $0.count) } ?? L("Not checked")
+        let recommended = plan.id == options.recommended.id && calendarID.isEmpty
+        return Button {
+            selectedID = plan.id
+            saveMessage = nil
+        } label: {
+            HStack(spacing: 6) {
+                Image(systemName: selected ? "checkmark.circle.fill" : "circle")
+                    .foregroundStyle(selected ? Color.accentColor : .secondary)
+                Text(range)
+                if recommended {
+                    Text(L("Top pick"))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 0)
+                Text(LF("%d days", plan.leaveDaysRequired)).frame(width: 48)
+                Text(LF("%d days", plan.continuousRestDays)).frame(width: 48)
+                Text(status)
+                    .foregroundStyle(dates?.isEmpty == false ? Color.orange : .secondary)
+                    .frame(width: 68)
+            }
+            .font(.callout.monospacedDigit().weight(selected ? .semibold : .regular))
+            .padding(.horizontal, 8)
+            .frame(minHeight: 28)
+            .background(Color.accentColor.opacity(selected ? 0.12 : 0), in: RoundedRectangle(cornerRadius: 6))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel([range, recommended ? L("Top pick") : "", plan.summary, L("Conflicts"), status].joined(separator: " "))
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityIdentifier("vacation-plan-\(plan.holidayName)-\(range)")
+    }
+
     private var reservationPreview: some View {
         VStack(alignment: .leading, spacing: 8) {
             Divider()
-            Text("每天新增一个全天「\(VacationOpportunity.placeholderTitle)」，跳过已有同名占位。")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            Text(datesText(opportunity.leaveDates, includeYear: true))
-                .font(.caption)
             Picker("写入日历", selection: $calendarID) {
                 Text("请选择日历").tag("")
                 ForEach(eventService.writableCalendars, id: \.calendarIdentifier) { target in
-                    Text([target.source?.title, target.title].compactMap { $0 }.joined(separator: " · "))
-                        .tag(target.calendarIdentifier)
+                    Text(VacationCalendarScopeView.name(for: target)).tag(target.calendarIdentifier)
                 }
             }
             .accessibilityIdentifier("vacation-target-calendar")
+
+            if let request = previewRequest, previewBusyDays != nil {
+                VacationCalendarScopeView(
+                    title: L("Timed events checked"),
+                    calendars: eventService.calendars.filter { request.calendarIDs.contains($0.calendarIdentifier) }
+                )
+                Text("每天新增一个全天「\(VacationOpportunity.placeholderTitle)」，跳过已有同名占位。")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                Text(datesText(opportunity.leaveDates, includeYear: true))
+                    .font(.caption.monospacedDigit())
+            } else {
+                Text(L("Select a calendar to check timed conflicts and preview leave dates."))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
             HStack {
                 Spacer()
                 Button("取消", action: clearPreview)
                 Button("确认添加", action: reserve)
-                    .disabled(!eventService.writableCalendars.contains { $0.calendarIdentifier == calendarID })
+                    .disabled(previewBusyDays == nil)
                     .buttonStyle(.borderedProminent)
                     .accessibilityIdentifier("vacation-confirm")
             }
@@ -148,6 +234,7 @@ struct VacationOpportunityCardView: View {
 
     private func clearPreview() {
         previewing = false
+        checkedPreview = nil
         calendarID = ""
         saveMessage = nil
     }
@@ -173,6 +260,7 @@ struct VacationOpportunityCardView: View {
     }
 
     private func reserve() {
+        guard previewBusyDays != nil else { return }
         do {
             let inserted = try eventService.createLeavePlaceholders(
                 for: opportunity, calendarIdentifier: calendarID, calendar: calendar
@@ -192,37 +280,21 @@ struct VacationOpportunityCardView: View {
         return dates.map { formatter.string(from: $0) }.joined(separator: separator)
     }
 
-    private var starText: String {
-        String(repeating: "★", count: opportunity.starRating) + String(repeating: "☆", count: max(0, 5 - opportunity.starRating))
-    }
-
-    private var dateRangeText: String {
-        let formatter = DateFormatter()
-        formatter.locale = AppLocalization.locale
-        formatter.calendar = calendar
-        formatter.timeZone = calendar.timeZone
-        formatter.setLocalizedDateFormatFromTemplate("MMMd")
-        return "\(formatter.string(from: opportunity.startDate)) - \(formatter.string(from: opportunity.endDate))"
-    }
-
     private func segmentView(_ segment: VacationSegment) -> some View {
         VStack(spacing: 2) {
             Text(dayText(for: segment.date))
-                .font(.system(size: 9, weight: .semibold, design: .rounded))
+                .font(.system(size: 11, weight: .semibold, design: .rounded))
 
             Text(segment.label)
-                .font(.system(size: 9, weight: .bold, design: .rounded))
+                .font(.system(size: 11, weight: .medium, design: .rounded))
         }
-        .foregroundStyle(segmentForegroundColor(for: segment.kind))
-        .frame(width: 24, height: 36)
+        .foregroundStyle(.primary)
+        .frame(maxWidth: .infinity, minHeight: 33)
         .background {
             RoundedRectangle(cornerRadius: 7, style: .continuous)
                 .fill(segmentFillColor(for: segment.kind))
         }
-        .overlay {
-            RoundedRectangle(cornerRadius: 7, style: .continuous)
-                .strokeBorder(segmentBorderColor(for: segment.kind), lineWidth: 0.6)
-        }
+        .help(segment.kind == .adjustmentWorkday ? L("Leave required on a make-up workday") : segment.label)
     }
 
     private func dayText(for date: Date) -> String {
@@ -231,37 +303,9 @@ struct VacationOpportunityCardView: View {
 
     private func segmentFillColor(for kind: VacationSegmentKind) -> Color {
         switch kind {
-        case .weekend:
-            return colorScheme == .dark
-                ? Color.white.opacity(0.1)
-                : Color(nsColor: .controlBackgroundColor).opacity(0.92)
-        case .statutoryHoliday:
-            return Color(red: 0.95, green: 0.61, blue: 0.18)
-        case .leaveRequired:
-            return colorScheme == .dark
-                ? Color(red: 0.48, green: 0.14, blue: 0.18)
-                : Color(red: 0.67, green: 0.19, blue: 0.24)
-        case .adjustmentWorkday:
-            return colorScheme == .dark
-                ? Color(red: 0.15, green: 0.36, blue: 0.70)
-                : Color(red: 0.20, green: 0.48, blue: 0.88)
-        case .bridgeRestDay:
-            return Color.accentColor.opacity(0.2)
-        }
-    }
-
-    private func segmentBorderColor(for kind: VacationSegmentKind) -> Color {
-        segmentFillColor(for: kind).opacity(colorScheme == .dark ? 0.7 : 0.4)
-    }
-
-    private func segmentForegroundColor(for kind: VacationSegmentKind) -> Color {
-        switch kind {
-        case .weekend:
-            return .secondary
-        case .statutoryHoliday, .leaveRequired, .adjustmentWorkday:
-            return Color.white.opacity(0.96)
-        case .bridgeRestDay:
-            return .primary
+        case .weekend, .bridgeRestDay: Color.primary.opacity(0.05)
+        case .statutoryHoliday: Color.green.opacity(0.13)
+        case .leaveRequired, .adjustmentWorkday: Color.accentColor.opacity(0.17)
         }
     }
 

@@ -4,6 +4,18 @@ import EventKit
 
 final class CalendarItemTests: XCTestCase {
 
+    func testPrivacyMakesItemsGenericWithoutChangingSourceTitles() {
+        let store = EKEventStore()
+        let event = EKEvent(eventStore: store)
+        event.title = "Private event"
+        let reminder = EKReminder(eventStore: store)
+        reminder.title = "Private reminder"
+        XCTAssertEqual(CalendarItem.event(event).displayTitle(hidingTitles: true), L("Event"))
+        XCTAssertEqual(CalendarItem.reminder(reminder).displayTitle(hidingTitles: true), L("Reminder"))
+        XCTAssertEqual(CalendarItem.event(event).displayTitle(hidingTitles: false), event.title)
+        XCTAssertEqual(CalendarItem.reminder(reminder).displayTitle(hidingTitles: false), reminder.title)
+    }
+
     // MARK: - remindersAppURL
 
     func testRemindersAppURL_eventReturnsNil() {

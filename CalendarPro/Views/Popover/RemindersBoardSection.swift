@@ -1,11 +1,10 @@
 import SwiftUI
 import EventKit
 
-/// Collapsible reminders board section; expanded content scrolls above 240pt.
+/// The parent panel owns vertical scrolling for the expanded board.
 struct RemindersBoardSection: View {
     @Environment(\.calendar) private var calendar
     private enum Metrics {
-        static let expandedMaxHeight: CGFloat = 240
         static let chevronWidth: CGFloat = 12
         static let priorityDotSize: CGFloat = 6
         static let rowLeadingIndent: CGFloat = 18
@@ -24,6 +23,7 @@ struct RemindersBoardSection: View {
     @ObservedObject var timeRefreshCoordinator: TimeRefreshCoordinator
     let onToggleReminder: (EKReminder) -> Void
 
+    @Environment(\.hideCalendarTitles) private var hideCalendarTitles
     @State private var isExpanded = false
 
     private func makeSnapshot() -> BoardSnapshot {
@@ -106,16 +106,13 @@ struct RemindersBoardSection: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.vertical, 4)
         } else {
-            ScrollView(.vertical) {
-                VStack(alignment: .leading, spacing: 10) {
-                    ForEach(snapshot.groups) { group in
-                        boardGroup(group)
-                    }
+            LazyVStack(alignment: .leading, spacing: 10) {
+                ForEach(snapshot.groups) { group in
+                    boardGroup(group)
                 }
-                .padding(.vertical, 1)
-                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .frame(maxHeight: Metrics.expandedMaxHeight)
+            .padding(.vertical, 1)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
@@ -171,7 +168,7 @@ struct RemindersBoardSection: View {
                     .help(row.priority.displayTitle)
             }
 
-            Text(row.title)
+            Text(hideCalendarTitles ? L("Reminder") : row.title)
                 .font(.system(size: 12))
                 .lineLimit(1)
                 .truncationMode(.tail)
@@ -182,7 +179,7 @@ struct RemindersBoardSection: View {
 
             if let dueText = row.dueText {
                 Text(dueText)
-                    .font(.system(size: 10, weight: .medium, design: .rounded))
+                    .font(.system(size: 11, weight: .medium, design: .rounded))
                     .monospacedDigit()
                     .foregroundStyle(Color(boardColorHex: row.colorHex))
                     .lineLimit(1)

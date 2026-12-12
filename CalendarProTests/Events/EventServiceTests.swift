@@ -4,6 +4,33 @@ import EventKit
 
 @MainActor
 final class EventServiceTests: XCTestCase {
+    func testFreeAndDeclinedEventsDoNotBlockTime() {
+        // A calendar without an account returns .notSupported even after setting .free.
+        XCTAssertFalse(EKEvent.blocksTime(availability: .free, declined: false))
+        XCTAssertFalse(EKEvent.blocksTime(availability: .busy, declined: true))
+        XCTAssertTrue(EKEvent.blocksTime(availability: .busy, declined: false))
+        XCTAssertTrue(EKEvent.blocksTime(availability: .notSupported, declined: false))
+    }
+
+    func testScheduleMarkersIncludeAllDayEventsButExcludeCancellationAndExclusiveEnd() {
+        let calendar = CalendarItemDateResolver.systemCalendar
+        let start = makeDate(2027, 2, 1, calendar: calendar)
+        let end = makeDate(2027, 3, 1, calendar: calendar)
+        let range = DateInterval(start: start, end: end)
+        let midnight = makeDate(2027, 2, 3, calendar: calendar)
+        let overlap = makeEvent(start: start.addingTimeInterval(-3600), end: midnight)
+        let dayOff = makeEvent(start: makeDate(2027, 2, 5, calendar: calendar), end: makeDate(2027, 2, 6, calendar: calendar))
+        dayOff.isAllDay = true
+        let clipped = makeEvent(start: end.addingTimeInterval(-3600), end: end.addingTimeInterval(3600))
+        let cancelled = makeEvent(start: midnight, end: midnight.addingTimeInterval(3600))
+        cancelled.setValue(EKEventStatus.canceled.rawValue, forKey: "status")
+        let events = [overlap, dayOff, clipped, cancelled]
+        let markers = EventService.scheduledEventDays(events, in: range, calendar: calendar)
+        let busy = EventService.busyDays(for: events, in: range, enabledCalendarIDs: [], calendar: calendar)
+        XCTAssertEqual(markers, Set([1, 2, 5, 28].map { makeDate(2027, 2, $0, calendar: calendar) }))
+        XCTAssertEqual(busy, Set([1, 2, 28].map { makeDate(2027, 2, $0, calendar: calendar) }))
+    }
+
     func testInitialAuthorizationStatusIsNotDetermined() {
         let service = EventService()
         XCTAssertEqual(service.authorizationStatus, .notDetermined)

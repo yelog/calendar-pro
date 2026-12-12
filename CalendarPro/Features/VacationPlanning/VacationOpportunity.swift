@@ -27,7 +27,6 @@ struct VacationOpportunity: Equatable, Identifiable {
     let segments: [VacationSegment]
     let conflictDates: [Date]
     let rankingScore: Int
-    let starRating: Int
     let summary: String
     let note: String
 
@@ -64,6 +63,36 @@ struct VacationOptions: Identifiable, Equatable {
 
     var id: DateInterval { recommended.id }
     var plans: [VacationOpportunity] { [recommended] + alternatives }
+
+    func plan(selectedID: DateInterval?) -> VacationOpportunity {
+        plans.first { $0.id == selectedID } ?? recommended
+    }
+}
+
+/// A preview checks every visible alternative so changing the selected row
+/// never mixes conflict counts from two different calendar selections.
+struct VacationConflictCheck: Equatable {
+    let targetID: String
+    let calendarIDs: [String]
+    let range: DateInterval
+    let calendar: Calendar
+    let eventRevision: Int
+
+    init?(
+        options: VacationOptions, calendar: Calendar, eventRevision: Int,
+        sourceIDs: [String], targetID: String, writableIDs: [String]
+    ) {
+        guard !targetID.isEmpty, writableIDs.contains(targetID) else { return nil }
+        let dates = options.plans.flatMap(\.leaveDates)
+        guard let start = dates.min(), let last = dates.max(),
+              let end = calendar.dateInterval(of: .day, for: last)?.end else { return nil }
+
+        self.targetID = targetID
+        calendarIDs = sourceIDs.contains(targetID) ? sourceIDs : sourceIDs + [targetID]
+        range = DateInterval(start: start, end: end)
+        self.calendar = calendar
+        self.eventRevision = eventRevision
+    }
 }
 
 struct WorkdaySummary: Equatable {

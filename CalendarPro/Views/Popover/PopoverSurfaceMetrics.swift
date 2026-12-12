@@ -3,6 +3,9 @@ import SwiftUI
 
 enum PopoverSurfaceMetrics {
     static let width: CGFloat = 340
+    static func calendarWidth(compact: Bool) -> CGFloat { compact ? width : 360 }
+
+    static let workdayColor = Color(nsColor: .systemOrange)
     static let outerPadding: CGFloat = 16
     static let sectionSpacing: CGFloat = 10
     static let cornerRadius: CGFloat = 16
@@ -43,4 +46,9 @@ enum PopoverSurfaceMetrics {
             ? Color.white.opacity(0.08)
             : Color(nsColor: .separatorColor).opacity(0.18)
     }
+}
+
+
+extension EnvironmentValues {
+    @Entry var hideCalendarTitles = false
 }

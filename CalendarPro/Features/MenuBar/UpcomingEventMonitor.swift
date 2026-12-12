@@ -16,6 +16,7 @@ struct MenuBarEventIndicatorDot: Equatable {
 struct UpcomingMeeting: Equatable {
     let title: String
     let timeText: String
+    let dayText: String
     let minutesUntilStart: Int
     let action: MeetingAction
 
@@ -89,6 +90,9 @@ struct MenuBarEventIndicator: Equatable {
                 meetings.append(UpcomingMeeting(
                     title: title.components(separatedBy: .newlines).joined(separator: " "),
                     timeText: time,
+                    dayText: calendar.isDate(start, inSameDayAs: now)
+                        ? L("Today Nav")
+                        : CalendarDayDisplayMetadata.selectedDaySummaryTitle(for: start, calendar: calendar, locale: AppLocalization.locale),
                     minutesUntilStart: max(0, Int(ceil(start.timeIntervalSince(now) / 60))),
                     action: action
                 ))

@@ -15,14 +15,25 @@ private enum EventCardMetadata {
 
 struct EventCardView: View {
     @Environment(\.calendar) private var calendar
+    @Environment(\.hideCalendarTitles) private var hideCalendarTitles
     let item: CalendarItem
     let isSelected: Bool
     let showsDisclosure: Bool
     let timelineState: EventCardTimelineState
+    let isCompact: Bool
+    @State private var hovered = false
     var onToggleReminder: ((EKReminder) -> Void)?
     @Environment(\.colorScheme) private var colorScheme
 
-    init(item: CalendarItem, isSelected: Bool = false, showsDisclosure: Bool = true, timelineState: EventCardTimelineState = .regular, onToggleReminder: ((EKReminder) -> Void)? = nil) {
+    init(
+        item: CalendarItem,
+        isSelected: Bool = false,
+        showsDisclosure: Bool = true,
+        timelineState: EventCardTimelineState = .regular,
+        isCompact: Bool = false,
+        onToggleReminder: ((EKReminder) -> Void)? = nil
+    ) {
+        self.isCompact = isCompact
         self.item = item
         self.isSelected = isSelected
         self.showsDisclosure = showsDisclosure
@@ -35,75 +46,84 @@ struct EventCardView: View {
     }
     
     var body: some View {
-        HStack(alignment: .top, spacing: 10) {
+        HStack(alignment: isCompact ? .center : .top, spacing: 8) {
             if item.isReminder {
                 reminderCheckbox
-                    .padding(.top, 1)
-            } else {
-                Circle()
-                    .fill(indicatorColor)
-                    .frame(width: 5, height: 5)
-                    .padding(.top, 6)
             }
+            if isCompact {
+                itemTitle
+                Text(timeRangeText)
+                    .font(.system(size: 12))
+                    .monospacedDigit()
+                    .foregroundStyle(timeTextColor)
+                    .fixedSize()
+            } else {
+                details
+            }
+        }
+        .padding(.leading, item.isReminder ? 2 : 10)
+        .padding(.trailing, 6)
+        .padding(.vertical, isCompact ? 5 : 7)
+        .background(hovered ? Color.primary.opacity(0.06) : .clear)
+        .background(backgroundTintColor)
+        .overlay(alignment: .leading) {
+            if !item.isReminder { calendarColorRail }
+        }
+        .overlay {
+            RoundedRectangle(cornerRadius: 7)
+                .strokeBorder(borderColor, lineWidth: 1)
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 7))
+        .contentShape(Rectangle())
+        .opacity(contentOpacity)
+        .onHover { hovered = $0 }
+    }
 
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(alignment: .center, spacing: 8) {
-                    Text(timeRangeText)
-                        .font(.system(size: 11, weight: .medium, design: .rounded))
-                        .foregroundStyle(timeTextColor)
+    private var itemTitle: some View {
+        let title = item.displayTitle(hidingTitles: hideCalendarTitles)
+        return Text(title)
+            .font(.system(size: 13, weight: .medium))
+            .lineLimit(2)
+            .strikethrough(item.isCompleted || item.isCanceled)
+            .foregroundStyle(titleColor)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .help(title)
+    }
 
-                    Spacer(minLength: 8)
+    private var details: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .center, spacing: 8) {
+                Text(timeRangeText)
+                    .font(.system(size: 11, weight: .medium, design: .rounded))
+                    .foregroundStyle(timeTextColor)
 
-                    if showsDisclosure, !metadataItems.isEmpty {
-                        HStack(spacing: 6) {
-                            ForEach(Array(metadataItems.enumerated()), id: \.offset) { _, metadata in
-                                metadataView(metadata)
-                            }
+                Spacer(minLength: 8)
+
+                if showsDisclosure, !hideCalendarTitles, !metadataItems.isEmpty {
+                    HStack(spacing: 6) {
+                        ForEach(Array(metadataItems.enumerated()), id: \.offset) { _, metadata in
+                            metadataView(metadata)
                         }
-                        .opacity(metadataOpacity)
-                        .fixedSize(horizontal: true, vertical: false)
                     }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-
-                Text(item.title)
-                    .font(.system(size: 13, weight: .medium))
-                    .lineLimit(2)
-                    .strikethrough(item.isCompleted || item.isCanceled)
-                    .foregroundStyle(titleColor)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-
-                if let secondaryText {
-                    Text(secondaryText)
-                        .font(.system(size: 10, weight: .regular))
-                        .foregroundStyle(secondaryTextColor)
-                        .lineLimit(1)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                    .opacity(metadataOpacity)
+                    .fixedSize(horizontal: true, vertical: false)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .padding(.leading, 14)
-        .padding(.trailing, 12)
-        .padding(.vertical, 10)
-        .background {
-            ZStack {
-                baseCardColor
-                backgroundTintColor
+
+            itemTitle
+
+            if let secondaryText {
+                Text(secondaryText)
+                    .font(.system(size: 11, weight: .regular))
+                    .foregroundStyle(secondaryTextColor)
+                    .lineLimit(1)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
-        .overlay(alignment: .leading) {
-            calendarColorRail
-        }
-        .overlay {
-            RoundedRectangle(cornerRadius: 10)
-                .strokeBorder(borderColor, lineWidth: 1)
-        }
-        .clipShape(RoundedRectangle(cornerRadius: 10))
-        .contentShape(RoundedRectangle(cornerRadius: 10))
-        .opacity(contentOpacity)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
-    
+
     private var timeRangeText: String {
         if item.isAllDay {
             return L("All Day")
@@ -143,7 +163,7 @@ struct EventCardView: View {
         if timelineState == .past {
             return Color(nsColor: .windowBackgroundColor).opacity(0.18)
         }
-        return itemAccentColor.opacity(colorScheme == .dark ? 0.08 : 0.055)
+        return .clear
     }
 
     private var borderColor: Color {
@@ -156,7 +176,7 @@ struct EventCardView: View {
         if timelineState == .ongoing {
             return itemAccentColor.opacity(colorScheme == .dark ? 0.42 : 0.3)
         }
-        return itemAccentColor.opacity(colorScheme == .dark ? 0.18 : 0.14)
+        return .clear
     }
 
     private var contentOpacity: Double {
@@ -169,16 +189,8 @@ struct EventCardView: View {
         return 1
     }
 
-    private var indicatorColor: Color {
-        item.isCanceled ? itemAccentColor.opacity(0.4) : itemAccentColor
-    }
-
     private var itemAccentColor: Color {
         Color(nsColor: item.color)
-    }
-
-    private var baseCardColor: Color {
-        Color(nsColor: .controlBackgroundColor)
     }
 
     private var calendarColorRail: some View {
@@ -246,6 +258,7 @@ struct EventCardView: View {
     }
 
     private var secondaryText: String? {
+        guard !hideCalendarTitles else { return nil }
         if let location = item.location, !location.isEmpty {
             return location
         }
@@ -265,6 +278,7 @@ struct EventCardView: View {
                 .foregroundStyle(item.isCompleted ? itemAccentColor : .secondary)
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(L("Toggle reminder completion"))
     }
 
     @ViewBuilder

@@ -807,6 +807,7 @@ struct EventDayTimelineLayout {
 }
 
 struct EventListView: View {
+    @Environment(\.hideCalendarTitles) private var hideCalendarTitles
     @Environment(\.calendar) private var calendar
     private enum Metrics {
         static let timeLaneWidth: CGFloat = 46
@@ -838,6 +839,7 @@ struct EventListView: View {
     let onToggleReminder: (EKReminder) -> Void
     let onOpenReminder: (EKReminder) -> Void
     let onCreateEventAt: (CalendarItemCreationTimeRange) -> Void
+    var showTimeline = false
 
     var body: some View {
         if isLoading {
@@ -848,6 +850,19 @@ struct EventListView: View {
                 Spacer()
             }
             .frame(height: 60)
+        } else if !showTimeline {
+            if items.isEmpty {
+                Text(emptyStateText)
+                    .font(.system(size: 12))
+                    .foregroundStyle(.secondary)
+                    .padding(.vertical, 4)
+            } else {
+                VStack(alignment: .leading, spacing: 3) {
+                    ForEach(items, id: \.selectionIdentifier) { item in
+                        itemButton(item, timelineState: timelineState(for: item))
+                    }
+                }
+            }
         } else {
             VStack(alignment: .leading, spacing: 0) {
                 if !dayTimelineLayout.allDayItems.isEmpty {
@@ -873,6 +888,7 @@ struct EventListView: View {
                 .padding(.top, dayTimelineLayout.allDayItems.isEmpty ? 0 : Metrics.contentSpacing)
                 .layoutPriority(-1)
             }
+            .frame(height: 200)
         }
     }
 
@@ -922,7 +938,7 @@ struct EventListView: View {
                         .frame(width: 3)
                         .accessibilityHidden(true)
 
-                    Text(event.title ?? L("Untitled"))
+                    Text(CalendarItem.event(event).displayTitle(hidingTitles: hideCalendarTitles))
                         .font(.system(size: 12, weight: .medium))
                         .lineLimit(1)
                         .truncationMode(.tail)
@@ -945,7 +961,7 @@ struct EventListView: View {
             .buttonStyle(.plain)
             .help(allDayEventHelp(for: event))
             .accessibilityLabel(allDayEventHelp(for: event))
-            .accessibilityIdentifier("calendar-popover-all-day-event-\(event.selectionIdentifier)")
+            .accessibilityIdentifier("calendar-popover-all-day-event-\(event.eventIdentifier ?? event.calendarItemIdentifier)")
         }
     }
 
@@ -961,7 +977,7 @@ struct EventListView: View {
                             systemImage: selectedEventIdentifier == event.selectionIdentifier ? "checkmark" : "calendar"
                         )
                     }
-                    .accessibilityIdentifier("calendar-popover-all-day-event-\(event.selectionIdentifier)")
+                    .accessibilityIdentifier("calendar-popover-all-day-event-\(event.eventIdentifier ?? event.calendarItemIdentifier)")
                 }
             }
         } label: {
@@ -980,12 +996,14 @@ struct EventListView: View {
     }
 
     private func allDayMenuTitle(for event: EKEvent) -> String {
+        if hideCalendarTitles { return L("All Day") + " · " + L("Event") }
         let title = event.title ?? L("Untitled")
         let titleAndCalendar = LF("%1$@ — %2$@", title, event.calendar.title)
         return event.isCanceled ? "\(titleAndCalendar) — \(L("Canceled"))" : titleAndCalendar
     }
 
     private func allDayEventHelp(for event: EKEvent) -> String {
+        if hideCalendarTitles { return L("All Day") + " · " + L("Event") }
         let title = event.title ?? L("Untitled")
         let status = event.isCanceled ? " — \(L("Canceled"))" : ""
         return "\(title), \(event.calendar.title), \(L("All Day"))\(status)"
@@ -1297,8 +1315,8 @@ struct EventListView: View {
                 EventCardView(
                     item: item,
                     isSelected: selectedEventIdentifier == event.selectionIdentifier,
-                    showsDisclosure: true,
-                    timelineState: timelineState
+                    timelineState: timelineState,
+                    isCompact: !showTimeline
                 )
             }
             .buttonStyle(.plain)
@@ -1309,8 +1327,8 @@ struct EventListView: View {
                 EventCardView(
                     item: item,
                     isSelected: selectedEventIdentifier == CalendarItem.reminder(reminder).selectionIdentifier,
-                    showsDisclosure: true,
                     timelineState: timelineState,
+                    isCompact: !showTimeline,
                     onToggleReminder: onToggleReminder
                 )
             }
@@ -1360,6 +1378,8 @@ struct EventListView: View {
 }
 
 private struct EventDayTimelineCardView: View {
+    @Environment(\.hideCalendarTitles) private var hideCalendarTitles
+    private var displayTitle: String { item.displayTitle(hidingTitles: hideCalendarTitles) }
     @Environment(\.calendar) private var calendar
     private enum Density {
         case full
@@ -1420,7 +1440,7 @@ private struct EventDayTimelineCardView: View {
                         .monospacedDigit()
                         .lineLimit(1)
 
-                    Text(item.title)
+                    Text(displayTitle)
                         .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(titleColor)
                         .lineLimit(renderedHeight >= 68 ? 2 : 1)
@@ -1450,7 +1470,7 @@ private struct EventDayTimelineCardView: View {
                         .monospacedDigit()
                         .lineLimit(1)
 
-                    Text(item.title)
+                    Text(displayTitle)
                         .font(.system(size: 9.5, weight: .semibold))
                         .foregroundStyle(titleColor)
                         .lineLimit(1)
@@ -1465,7 +1485,7 @@ private struct EventDayTimelineCardView: View {
             HStack(alignment: .center, spacing: 4) {
                 marker
 
-                Text(item.title)
+                Text(displayTitle)
                     .font(.system(size: 9, weight: .semibold))
                     .foregroundStyle(titleColor)
                     .lineLimit(1)
@@ -1557,6 +1577,7 @@ private struct EventDayTimelineCardView: View {
     }
 
     private var secondaryText: String? {
+        guard !hideCalendarTitles else { return nil }
         if let location = item.location, !location.isEmpty {
             return location
         }
@@ -1567,9 +1588,9 @@ private struct EventDayTimelineCardView: View {
     private var accessibilityText: String {
         if let currentProgress {
             let elapsedPercent = Int((clampedProgress(currentProgress) * 100).rounded())
-            return "\(timeRangeText), \(item.title), \(elapsedPercent)%"
+            return "\(timeRangeText), \(displayTitle), \(elapsedPercent)%"
         }
-        return "\(timeRangeText), \(item.title)"
+        return "\(timeRangeText), \(displayTitle)"
     }
 
     private func clampedProgress(_ progress: Double) -> Double {

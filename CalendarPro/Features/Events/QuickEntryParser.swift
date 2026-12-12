@@ -5,9 +5,34 @@ struct QuickEntrySuggestion: Equatable {
     let title: String
     let startDate: Date
     let duration: TimeInterval?
+
+    func applying(to schedule: CalendarEventScheduleDraft) -> CalendarEventScheduleDraft {
+        let currentDuration = schedule.endDate.timeIntervalSince(schedule.startDate)
+        let defaultDuration = schedule.isAllDay || currentDuration <= 0 ? 3600 : currentDuration
+        return CalendarEventScheduleDraft(
+            startDate: startDate,
+            endDate: startDate.addingTimeInterval(duration ?? defaultDuration),
+            isAllDay: false,
+            calendar: schedule.calendar
+        )
+    }
 }
 
 enum QuickEntryParser {
+    static func pendingSuggestion(
+        _ title: String,
+        reviewedTitle: String?,
+        kind: CalendarItemCreationKind,
+        selectedDate: Date,
+        now: Date = Date(),
+        calendar: Calendar
+    ) -> QuickEntrySuggestion? {
+        guard title != reviewedTitle,
+              let suggestion = parse(title, selectedDate: selectedDate, now: now, calendar: calendar),
+              kind == .event || suggestion.duration == nil else { return nil }
+        return suggestion
+    }
+
     static func parse(
         _ input: String,
         selectedDate: Date,

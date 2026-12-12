@@ -29,13 +29,30 @@ final class CalendarPopoverUITests: XCTestCase {
         app.typeKey("f", modifierFlags: .command)
         let text = app.textFields["calendar-search-title"]
         XCTAssertTrue(text.waitForExistence(timeout: 5))
-        text.typeKey("r", modifierFlags: [])
+        app.typeKey("r", modifierFlags: [])
         XCTAssertEqual(text.value as? String, "r")
+        attachScreenshot(app, name: "calendar-search-focused")
         app.typeKey(.escape, modifierFlags: [])
         XCTAssertTrue(search.waitForExistence(timeout: 5))
+        let summary = app.descendants(matching: .any)["calendar-popover-selected-date-summary"]
+        let original = summary.label
+        app.typeKey(.rightArrow, modifierFlags: [])
+        XCTAssertNotEqual(summary.label, original)
+        app.typeKey(.leftArrow, modifierFlags: [])
+        XCTAssertEqual(summary.label, original)
+        attachScreenshot(app, name: "calendar-after-search")
         app.buttons["vacation-guide-button"].click()
         let picker = app.descendants(matching: .any)["vacation-mode"]
         XCTAssertTrue(picker.waitForExistence(timeout: 5))
+        let plans = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "vacation-plan-春节-"))
+        XCTAssertTrue(plans.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertGreaterThan(plans.count, 1)
+        plans.element(boundBy: 1).click()
+        let planner = app.descendants(matching: .any)["vacation-guide-content"]
+        let screenshot = XCTAttachment(screenshot: planner.screenshot())
+        screenshot.name = "leave-comparison"
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
         picker.radioButtons.element(boundBy: 1).click()
         XCTAssertTrue(app.descendants(matching: .any)["workday-result"].waitForExistence(timeout: 5))
     }
@@ -94,7 +111,7 @@ final class CalendarPopoverUITests: XCTestCase {
         app.buttons["calendar-popover-settings"].click()
         let minimal = app.buttons["panel-preset-minimal"]
         XCTAssertTrue(minimal.waitForExistence(timeout: 5))
-        let scroll = app.windows["设置"].scrollViews.firstMatch
+        let scroll = app.windows["设置"].scrollViews["settings-general-scroll"]
         if minimal.frame.maxY > scroll.frame.maxY {
             scroll.scroll(byDeltaX: 0, deltaY: -240)
         }
@@ -142,9 +159,11 @@ final class CalendarPopoverUITests: XCTestCase {
         try launchApplication(app, environment: ["CALENDAR_PRO_UI_TEST_DEFAULTS_SUITE": suiteName], preferences: preferences)
         let settingsButton = app.buttons["calendar-popover-settings"]
         XCTAssertTrue(settingsButton.waitForExistence(timeout: 5))
-        settingsButton.click()
-
-        let picker = app.popUpButtons["weatherProviderPicker"]
+        // Weather can change the panel height between locating and clicking its footer.
+        app.typeKey(",", modifierFlags: .command)
+        let settings = app.windows["设置"]
+        XCTAssertTrue(settings.waitForExistence(timeout: 5))
+        let picker = settings.popUpButtons["weatherProviderPicker"]
         XCTAssertTrue(picker.waitForExistence(timeout: 5))
         picker.click()
 
@@ -188,6 +207,61 @@ final class CalendarPopoverUITests: XCTestCase {
         XCTAssertTrue(app.buttons["previous-month-button"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["next-month-button"].exists)
         XCTAssertTrue(app.descendants(matching: .any)["calendar-popover-selected-date-summary"].exists)
+    }
+
+    @MainActor
+    func testCalendarDisplayAndWeekNavigation() throws {
+        let suiteName = "CalendarDisplayUITests-\(UUID().uuidString)"
+        defer {
+            terminateExistingInstances()
+            UserDefaults(suiteName: suiteName)?.removePersistentDomain(forName: suiteName)
+        }
+        let app = XCUIApplication(url: try applicationURL())
+        try launchApplication(app, environment: [
+            "CALENDAR_PRO_UI_TEST_DEFAULTS_SUITE": suiteName,
+            "CALENDAR_PRO_UI_TEST_NOW": "2027-02-03T04:00:00Z"
+        ], initialZone: "Asia/Shanghai", preferences: holidayPreferences(activeRegionIDs: ["mainland-cn"]))
+        let panel = app.windows["Calendar Pro"]
+        let summary = panel.descendants(matching: .any)["calendar-popover-selected-date-summary"]
+        XCTAssertTrue(summary.waitForExistence(timeout: 5))
+        XCTAssertEqual(panel.frame.width, 360, accuracy: 1)
+        let march = panel.descendants(matching: .any)["calendar-day-2027-03-01"]
+        XCTAssertFalse(march.exists)
+        let original = summary.label
+        app.typeKey(.rightArrow, modifierFlags: [])
+        XCTAssertNotEqual(summary.label, original)
+        app.typeKey(.leftArrow, modifierFlags: [])
+        XCTAssertEqual(summary.label, original)
+        app.typeKey(.rightArrow, modifierFlags: .command)
+        XCTAssertTrue(march.waitForExistence(timeout: 3))
+        app.typeKey(.leftArrow, modifierFlags: .command)
+        XCTAssertFalse(march.exists)
+        XCTAssertEqual(summary.label, original)
+        app.typeKey(.downArrow, modifierFlags: [])
+        XCTAssertNotEqual(summary.label, original, summary.debugDescription)
+        app.typeKey(.upArrow, modifierFlags: [])
+        XCTAssertEqual(summary.label, original)
+        panel.descendants(matching: .any)["calendar-day-2027-02-14"].click()
+        XCTAssertNotEqual(summary.label, original)
+        attachScreenshot(app, name: "calendar-adjusted-workday")
+        app.typeKey("t", modifierFlags: .command)
+        XCTAssertEqual(summary.label, original)
+        app.buttons["calendar-popover-settings"].click()
+        let settings = app.windows["设置"]
+        let calendar = settings.descendants(matching: .any)["settings-calendar"]
+        XCTAssertTrue(calendar.waitForExistence(timeout: 5))
+        calendar.click()
+        let fixed = settings.checkBoxes["settings-fixedSixWeeks"]
+        XCTAssertTrue(fixed.waitForExistence(timeout: 5))
+        XCTAssertGreaterThanOrEqual(settings.frame.height, 520)
+        XCTAssertGreaterThanOrEqual(settings.frame.width, 760)
+        fixed.click()
+        XCTAssertTrue(march.waitForExistence(timeout: 3))
+        let width = settings.descendants(matching: .any)["settings-compactPopover"]
+        XCTAssertTrue(width.waitForExistence(timeout: 3))
+        width.radioButtons.element(boundBy: 1).click()
+        XCTAssertEqual(panel.frame.width, 340, accuracy: 1)
+        attachScreenshot(app, name: "calendar-display-settings")
     }
 
     @MainActor

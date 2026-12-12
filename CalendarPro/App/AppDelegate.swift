@@ -131,6 +131,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 holidayRefreshScheduler: holidayFeedRefreshScheduler
             )
         )
+        // A sidebar selection should never shrink the resizable settings window to its content.
+        hostingController.sizingOptions = []
         let window = NSWindow(
             contentRect: NSRect(origin: .zero, size: SettingsWindowConfiguration.defaultSize),
             styleMask: [.titled, .closable, .resizable],
@@ -138,6 +140,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             defer: false
         )
         window.contentViewController = hostingController
+        window.setContentSize(SettingsWindowConfiguration.defaultSize)
         window.title = L("Settings")
         window.minSize = SettingsWindowConfiguration.minimumSize
         window.isReleasedWhenClosed = false
@@ -330,7 +333,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             hostingController.sizingOptions = NSHostingSizingOptions.preferredContentSize
         }
         let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 340, height: 400),
+            contentRect: NSRect(
+                x: 0, y: 0,
+                width: PopoverSurfaceMetrics.calendarWidth(compact: settingsStore.menuBarPreferences.compactPopover),
+                height: 400
+            ),
             styleMask: [.titled, .closable, .miniaturizable],
             backing: .buffered,
             defer: false

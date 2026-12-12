@@ -194,7 +194,10 @@ final class CalendarPopoverViewModel: ObservableObject {
     func weekdaySymbols(using calendar: Calendar) -> [String] {
         let formatter = DateFormatter()
         formatter.locale = AppLocalization.locale
-        let symbols = formatter.shortStandaloneWeekdaySymbols ?? makeFallbackWeekdaySymbols()
+        let localized = LocaleFeatureAvailability.isChineseLocale
+            ? formatter.veryShortStandaloneWeekdaySymbols
+            : formatter.shortStandaloneWeekdaySymbols
+        let symbols = localized ?? makeFallbackWeekdaySymbols()
 
         let firstWeekdayIndex = max(0, calendar.firstWeekday - 1)
         return Array(symbols[firstWeekdayIndex...] + symbols[..<firstWeekdayIndex])

@@ -3,8 +3,6 @@ import SwiftUI
 struct SelectedDateSummaryView: View {
     let summary: SelectedDateSummary
 
-    @Environment(\.colorScheme) private var colorScheme
-
     var body: some View {
         ViewThatFits(in: .horizontal) {
             HStack(alignment: .center, spacing: 8) {
@@ -36,7 +34,7 @@ struct SelectedDateSummaryView: View {
     private var dateLine: some View {
         HStack(alignment: .firstTextBaseline, spacing: 4) {
             Text(summary.solarDateText)
-                .font(.system(size: 12, weight: .medium, design: .rounded))
+                .font(.system(size: 14, weight: .semibold))
                 .foregroundStyle(.primary)
                 .fixedSize(horizontal: true, vertical: false)
 
@@ -70,7 +68,7 @@ struct SelectedDateSummaryView: View {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(alignment: .firstTextBaseline, spacing: 4) {
                     Text(summary.solarDateText)
-                        .font(.system(size: 12, weight: .medium, design: .rounded))
+                        .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(.primary)
                     Text(summary.weekdayText)
                         .font(.system(size: 12, weight: .regular, design: .rounded))
@@ -99,22 +97,10 @@ struct SelectedDateSummaryView: View {
 
     private func chipView(_ chip: CalendarDayDisplayMetadata.Chip) -> some View {
         Text(chip.text)
-            .font(.system(size: chipFontSize(for: chip.style), weight: .medium, design: .rounded))
+            .font(.system(size: 11, weight: .medium))
             .foregroundStyle(chipForegroundColor(for: chip.style))
-            .multilineTextAlignment(.leading)
-            .lineLimit(nil)
             .fixedSize(horizontal: false, vertical: true)
-            .padding(.horizontal, chipHorizontalPadding(for: chip.style))
-            .padding(.vertical, 3)
-            .frame(minHeight: chipMinimumHeight(for: chip.style), alignment: .center)
-            .background {
-                Capsule(style: .continuous)
-                    .fill(chipFillColor(for: chip.style))
-            }
-            .overlay {
-                Capsule(style: .continuous)
-                    .strokeBorder(chipBorderColor(for: chip.style), lineWidth: 0.5)
-            }
+            .padding(.horizontal, 3)
             .accessibilityHidden(true)
     }
 
@@ -136,62 +122,11 @@ struct SelectedDateSummaryView: View {
         return components.joined(separator: ", ")
     }
 
-    private func chipFontSize(for style: CalendarDayDisplayMetadata.Chip.Style) -> CGFloat {
-        style == .dayOff || style == .workday ? 9.5 : 10
-    }
-
-    private func chipHorizontalPadding(for style: CalendarDayDisplayMetadata.Chip.Style) -> CGFloat {
-        style == .dayOff || style == .workday ? 5 : 6
-    }
-
-    private func chipMinimumHeight(for style: CalendarDayDisplayMetadata.Chip.Style) -> CGFloat {
-        style == .dayOff || style == .workday ? 17 : 19
-    }
-
     private func chipForegroundColor(for style: CalendarDayDisplayMetadata.Chip.Style) -> Color {
         switch style {
-        case .primary:
-            colorScheme == .dark
-                ? Color(red: 1.0, green: 0.64, blue: 0.64)
-                : Color(red: 0.70, green: 0.20, blue: 0.23)
-        case .supplemental:
-            colorScheme == .dark
-                ? Color(red: 1.0, green: 0.70, blue: 0.46)
-                : Color(red: 0.58, green: 0.32, blue: 0.08)
-        case .dayOff:
-            colorScheme == .dark
-                ? Color(red: 1.0, green: 0.68, blue: 0.70)
-                : Color(red: 0.74, green: 0.19, blue: 0.25)
-        case .workday:
-            colorScheme == .dark
-                ? Color(red: 0.58, green: 0.74, blue: 0.96)
-                : Color(red: 0.12, green: 0.36, blue: 0.68)
-        }
-    }
-
-    private func chipFillColor(for style: CalendarDayDisplayMetadata.Chip.Style) -> Color {
-        switch style {
-        case .primary:
-            Color(red: 1.0, green: 0.24, blue: 0.30).opacity(colorScheme == .dark ? 0.13 : 0.07)
-        case .supplemental:
-            Color(red: 1.0, green: 0.58, blue: 0.18).opacity(colorScheme == .dark ? 0.12 : 0.07)
-        case .dayOff:
-            Color(red: 1.0, green: 0.22, blue: 0.30).opacity(colorScheme == .dark ? 0.16 : 0.08)
-        case .workday:
-            Color(red: 0.18, green: 0.48, blue: 0.88).opacity(colorScheme == .dark ? 0.18 : 0.09)
-        }
-    }
-
-    private func chipBorderColor(for style: CalendarDayDisplayMetadata.Chip.Style) -> Color {
-        switch style {
-        case .primary:
-            Color(red: 0.88, green: 0.20, blue: 0.26).opacity(colorScheme == .dark ? 0.24 : 0.15)
-        case .supplemental:
-            Color(red: 0.86, green: 0.42, blue: 0.04).opacity(colorScheme == .dark ? 0.22 : 0.14)
-        case .dayOff:
-            Color(red: 0.88, green: 0.18, blue: 0.26).opacity(colorScheme == .dark ? 0.26 : 0.16)
-        case .workday:
-            Color(red: 0.24, green: 0.54, blue: 0.90).opacity(colorScheme == .dark ? 0.30 : 0.18)
+        case .primary, .dayOff: .red
+        case .supplemental: .secondary
+        case .workday: PopoverSurfaceMetrics.workdayColor
         }
     }
 }

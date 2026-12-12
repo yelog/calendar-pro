@@ -30,6 +30,41 @@ final class QuickEntryParserTests: XCTestCase {
         XCTAssertNil(proposal.duration)
     }
 
+    func testReviewAppliesOnceAndOnlyForSupportedItemTypes() throws {
+        let day = try date(2027, 8, 9)
+        let original = "09:15 10:00 会议的准备工作"
+        func pending(_ title: String, reviewed: String? = nil, kind: CalendarItemCreationKind = .event) -> QuickEntrySuggestion? {
+            QuickEntryParser.pendingSuggestion(
+                title, reviewedTitle: reviewed, kind: kind, selectedDate: day, now: day, calendar: calendar
+            )
+        }
+
+        let suggestion = try XCTUnwrap(pending(original))
+        XCTAssertEqual(suggestion.title, "10:00 会议的准备工作")
+        XCTAssertNil(pending(original, reviewed: original))
+        XCTAssertNil(pending(suggestion.title, reviewed: suggestion.title))
+        XCTAssertNotNil(pending("09:30 新会议", reviewed: original))
+        XCTAssertNotNil(pending(original, kind: .reminder))
+        XCTAssertNil(pending("09:15 会议，持续半小时", kind: .reminder))
+    }
+
+    func testApplyingTimePreservesExistingDurationUnlessExplicitOrAllDay() throws {
+        let day = try date(2027, 8, 9)
+        let timed = CalendarEventScheduleDraft(
+            startDate: day, endDate: day.addingTimeInterval(2700), isAllDay: false, calendar: calendar
+        )
+        let allDay = CalendarEventScheduleDraft(
+            startDate: day, endDate: try date(2027, 8, 10), isAllDay: true, calendar: calendar
+        )
+        let start = try date(2027, 8, 9, 23, 30)
+        let suggestion = QuickEntrySuggestion(title: "Review", startDate: start, duration: nil)
+        let explicit = QuickEntrySuggestion(title: "Review", startDate: start, duration: 900)
+        XCTAssertEqual(suggestion.applying(to: timed).endDate, try date(2027, 8, 10, 0, 15))
+        XCTAssertFalse(suggestion.applying(to: allDay).isAllDay)
+        XCTAssertEqual(suggestion.applying(to: allDay).endDate, try date(2027, 8, 10, 0, 30))
+        XCTAssertEqual(explicit.applying(to: timed).endDate, try date(2027, 8, 9, 23, 45))
+    }
+
     func testDateAndDurationFormats() throws {
         let selected = try date(2028, 1, 2)
         for (text, day, duration) in [

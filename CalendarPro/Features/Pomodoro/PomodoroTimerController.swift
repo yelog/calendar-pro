@@ -14,10 +14,7 @@ struct PomodoroScheduleConflict: Equatable {
     ) -> Self? {
         let end = now.addingTimeInterval(TimeInterval(focusMinutes) * 60)
         let starts = events.compactMap { event -> Date? in
-            guard !event.isAllDay, !event.isCanceled, event.availability != .free,
-                  event.attendees?.contains(where: {
-                      $0.isCurrentUser && $0.participantStatus == .declined
-                  }) != true else { return nil }
+            guard event.blocksTime else { return nil }
             let start = CalendarItemDateResolver.eventDate(event.startDate, event: event, calendar: calendar)
             let finish = CalendarItemDateResolver.eventDate(event.endDate, event: event, calendar: calendar)
             return start < end && finish > now ? start : nil

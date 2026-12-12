@@ -38,6 +38,7 @@ struct CalendarItemComposerView: View {
     @Environment(\.colorScheme) private var colorScheme
     @State private var selectedKind: CalendarItemCreationKind
     @State private var title: String = ""
+    @State private var reviewedTitle: String?
     @State private var selectedEventCalendarIdentifier: String
     @State private var selectedReminderCalendarIdentifier: String
     @State private var schedule: CalendarEventScheduleDraft
@@ -184,9 +185,13 @@ struct CalendarItemComposerView: View {
             }
         }
         .onChange(of: selectedKind) { _, _ in
+            reviewedTitle = nil
             validationMessage = nil
         }
-        .onChange(of: title) { _, _ in validationMessage = nil }
+        .onChange(of: title) { _, newTitle in
+            if reviewedTitle != newTitle { reviewedTitle = nil }
+            validationMessage = nil
+        }
         .onChange(of: selectedCalendarIdentifier) { _, _ in validationMessage = nil }
         .onChange(of: schedule) { _, _ in validationMessage = nil }
         .onChange(of: AppLocalization.locale.identifier) { _, _ in
@@ -250,15 +255,8 @@ struct CalendarItemComposerView: View {
             )
             .textFieldStyle(.roundedBorder)
             .focused($focusedField, equals: .title)
+            .onSubmit(submit)
             .accessibilityIdentifier("calendar-item-composer-title-field")
-
-            if !isEditing, let suggestion = QuickEntryParser.parse(
-                title,
-                selectedDate: selectedKind == .event ? schedule.startDate : dueDate,
-                calendar: editingCalendar
-            ), selectedKind == .event || suggestion.duration == nil {
-                quickEntryButton(suggestion)
-            }
 
             if selectedKind == .event {
                 eventFields
@@ -429,28 +427,42 @@ struct CalendarItemComposerView: View {
     }
 
     private var footer: some View {
-        HStack(spacing: 8) {
-            Button(L("Cancel"), action: onClose)
-                .keyboardShortcut(.cancelAction)
+        let preview = pendingEntry
+        return VStack(alignment: .leading, spacing: 8) {
+            if let preview {
+                quickEntrySummary(preview)
+            }
+            HStack(spacing: 8) {
+                Button(L("Cancel"), action: onClose)
+                    .keyboardShortcut(.cancelAction)
 
-            Spacer(minLength: 0)
+                Spacer(minLength: 0)
 
-            Button {
-                save()
-            } label: {
-                if isSaving {
-                    ProgressView()
-                        .scaleEffect(0.65)
-                        .frame(width: 42)
+                if preview != nil {
+                    Button(L("Keep Original")) { reviewedTitle = title }
+                        .accessibilityIdentifier("calendar-item-composer-keep-original")
+                    Button(L("Apply Time"), action: submit)
+                        .buttonStyle(.borderedProminent)
+                        .keyboardShortcut(focusedField == .title ? nil : .defaultAction)
+                        .accessibilityIdentifier("calendar-item-composer-apply-quick-entry")
                 } else {
-                    Text(saveButtonTitle)
-                        .frame(minWidth: 42)
+                    Button(action: submit) {
+                        if isSaving {
+                            ProgressView()
+                                .scaleEffect(0.65)
+                                .frame(width: 42)
+                        } else {
+                            Text(saveButtonTitle)
+                                .frame(minWidth: 42)
+                        }
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .keyboardShortcut(focusedField == .title ? nil : .defaultAction)
+                    .accessibilityIdentifier("calendar-item-composer-save-button")
+                    .disabled(!canSave)
+                    .focused($focusedField, equals: .actions)
                 }
             }
-            .keyboardShortcut(.defaultAction)
-            .accessibilityIdentifier("calendar-item-composer-save-button")
-            .disabled(!canSave)
-            .focused($focusedField, equals: .actions)
         }
     }
 
@@ -548,42 +560,32 @@ struct CalendarItemComposerView: View {
         return eventSummary(schedule)
     }
 
-    private func quickEntryButton(_ suggestion: QuickEntrySuggestion) -> some View {
-        let duration = schedule.endDate.timeIntervalSince(schedule.startDate)
-        let proposed = CalendarEventScheduleDraft(
-            startDate: suggestion.startDate,
-            endDate: suggestion.startDate.addingTimeInterval(
-                suggestion.duration ?? (schedule.isAllDay || duration <= 0 ? 3600 : duration)
-            ),
-            isAllDay: false,
+    private var pendingEntry: QuickEntrySuggestion? {
+        guard !isEditing else { return nil }
+        return QuickEntryParser.pendingSuggestion(
+            title, reviewedTitle: reviewedTitle, kind: selectedKind,
+            selectedDate: selectedKind == .event ? schedule.startDate : dueDate,
             calendar: editingCalendar
         )
+    }
+
+    private func quickEntrySummary(_ suggestion: QuickEntrySuggestion) -> some View {
         let summary = selectedKind == .event
-            ? eventSummary(proposed)
+            ? eventSummary(suggestion.applying(to: schedule))
             : "\(formatters.date.string(from: suggestion.startDate)) · \(formatters.time.string(from: suggestion.startDate))"
 
-        return Button {
-            title = suggestion.title
-            if selectedKind == .event {
-                schedule = proposed
-            } else {
-                dueDate = suggestion.startDate
-                reminderIncludesTime = true
-            }
-        } label: {
-            VStack(alignment: .leading, spacing: 3) {
-                Label(L("Apply Detected Time"), systemImage: "calendar.badge.clock")
-                    .foregroundStyle(Color.accentColor)
-                Text(verbatim: "\(suggestion.title) · \(summary)")
-                    .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .font(.system(size: 11))
-            .contentShape(Rectangle())
+        return VStack(alignment: .leading, spacing: 3) {
+            Label(L("Detected time · Review before saving"), systemImage: "calendar.badge.clock")
+                .foregroundStyle(Color.accentColor)
+            Text(verbatim: summary)
+                .fontWeight(.medium)
+                .fixedSize(horizontal: false, vertical: true)
+            Text(verbatim: suggestion.title)
+                .lineLimit(2)
+                .help(suggestion.title)
         }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier("calendar-item-composer-apply-quick-entry")
+        .font(.system(size: 12))
+        .accessibilityIdentifier("calendar-item-composer-quick-entry-preview")
     }
 
     private func eventSummary(_ schedule: CalendarEventScheduleDraft) -> String {
@@ -753,7 +755,21 @@ struct CalendarItemComposerView: View {
         }
     }
 
-    private func save() {
+    private func submit() {
+        // Let the native field editor commit a candidate first. A single Return can
+        // apply a suggestion or save an already reviewed draft, never both.
+        guard !isSaving, (NSApp.keyWindow?.firstResponder as? NSTextInputClient)?.hasMarkedText() != true else { return }
+        if let suggestion = pendingEntry {
+            reviewedTitle = suggestion.title
+            title = suggestion.title
+            if selectedKind == .event {
+                schedule = suggestion.applying(to: schedule)
+            } else {
+                dueDate = suggestion.startDate
+                reminderIncludesTime = true
+            }
+            return
+        }
         let normalizedTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !normalizedTitle.isEmpty else {
             validationMessage = L("Title is required.")

@@ -144,7 +144,10 @@ final class PopoverController: NSObject, NSPopoverDelegate {
 
         popover.behavior = .transient
         popover.animates = true
-        popover.contentSize = NSSize(width: 340, height: 400)
+        popover.contentSize = NSSize(
+            width: PopoverSurfaceMetrics.calendarWidth(compact: settingsStore.menuBarPreferences.compactPopover),
+            height: 400
+        )
         popover.delegate = self
         updateContentView()
     }
@@ -177,8 +180,7 @@ final class PopoverController: NSObject, NSPopoverDelegate {
     }
 
     private func updateContentView() {
-        // 内容包一层 ScrollView：弹层高度被屏幕钳制后，超出的内容在弹层内滚动，
-        // 而不是把弹层顶出屏幕上缘。
+        // Each panel owns its scrolling content so the toolbar stays reachable at the height limit.
         let rootPopoverView =
             RootPopoverView(
                 settingsStore: settingsStore,
@@ -246,9 +248,7 @@ final class PopoverController: NSObject, NSPopoverDelegate {
                 }
         )
         let controller = PopoverSizingHostingController(
-            rootView: AnyView(
-                ScrollView { rootPopoverView }
-            )
+            rootView: AnyView(rootPopoverView)
         )
         if #available(macOS 13.0, *) {
             controller.sizingOptions = .preferredContentSize

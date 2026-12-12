@@ -242,21 +242,7 @@ struct VacationPlanningService {
         }.count
         let holidayDayCount = windowStatuses.filter(\.isHoliday).count
         let continuousRestDays = windowStatuses.count
-        let efficiencyScore = (continuousRestDays * 100) / leaveDaysRequired
         let rankingScore = (continuousRestDays * 12) + (holidayDayCount * 2) - (leaveDaysRequired * 14) - (adjustmentWorkdayCount * 2)
-        let starRating: Int
-        switch (efficiencyScore, continuousRestDays) {
-        case (430..., _), (_, 14...):
-            starRating = 5
-        case (300..., _), (_, 11...):
-            starRating = 4
-        case (230..., _), (_, 9...):
-            starRating = 3
-        case (180..., _), (_, 7...):
-            starRating = 2
-        default:
-            starRating = 1
-        }
 
         return VacationOpportunity(
             year: targetYear,
@@ -269,7 +255,6 @@ struct VacationPlanningService {
             segments: windowStatuses.map(makeSegment(from:)),
             conflictDates: windowStatuses.filter { $0.requiresLeave && busyDays.contains($0.date) }.map(\.date),
             rankingScore: rankingScore,
-            starRating: starRating,
             summary: "请\(leaveDaysRequired)休\(continuousRestDays)",
             note: note(
                 continuousRestDays: continuousRestDays,

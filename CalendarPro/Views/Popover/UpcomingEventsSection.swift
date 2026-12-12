@@ -1,8 +1,7 @@
 import SwiftUI
 import EventKit
 
-// Overview content inside the shared event section. Pagination and scroll
-// position reset together when the overview is opened or its data changes.
+// The main panel owns the vertical viewport. Reloading data must not jump to the month header.
 
 struct UpcomingDayGroup: Identifiable {
     let id: String
@@ -104,22 +103,12 @@ struct UpcomingSnapshot {
 
 struct UpcomingEventsSection: View {
     @Environment(\.calendar) private var calendar
-    private enum Metrics {
-        // Keep multi-date browsing inside the popover's available height.
-        static let expandedMaxHeight: CGFloat = 240
-        // Scroll-to-top anchor id (view-internal only)
-        static let topAnchorID = "upcomingEventsTopAnchor"
-    }
-
     let items: [CalendarItem]
     let isLoadingPast: Bool
     let emptyStateText: String
     let isLoadingFuture: Bool
     let hasMorePast: Bool
     let hasMoreFuture: Bool
-    // Bumped on every pagination reset; the section scrolls back to its top
-    // anchor because data resets leave stale scroll offsets behind
-    let resetGeneration: Int
     let timeRefreshCoordinator: TimeRefreshCoordinator
     let selectedEventIdentifier: String?
     let onLoadMorePast: () -> Void
@@ -135,48 +124,26 @@ struct UpcomingEventsSection: View {
             calendar: calendar
         )
 
-        return expandedContent(snapshot)
-            .frame(maxHeight: Metrics.expandedMaxHeight)
-    }
-
-    /// Day-grouped scrolling list with count-based paging
-    /// (bottom sentinel auto-loads the next future page; past pages load via
-    /// the explicit top entry row). The empty-state text stays inside the
-    /// ScrollView so the past-direction entry row remains reachable when the
-    /// future window is empty.
-    @ViewBuilder
-    private func expandedContent(_ snapshot: UpcomingSnapshot) -> some View {
-        ScrollViewReader { proxy in
-            ScrollView(.vertical) {
-                // LazyVStack over VStack: a plain VStack materializes every
-                // child at once, so the bottom sentinel's onAppear would fire
-                // the moment the section expands; lazy rendering keeps it a
-                // real "scrolled near the bottom" signal
-                LazyVStack(alignment: .leading, spacing: 10) {
-                    topRow
-
-                    if items.isEmpty, !(isLoadingPast || isLoadingFuture) {
-                        emptyStateRow
-                    } else {
-                        ForEach(snapshot.dayGroups) { group in
-                            dayGroupView(group)
-                        }
-                    }
-
-                    if isLoadingFuture {
-                        progressRow
-                    } else if hasMoreFuture {
-                        loadFutureTrigger
-                    }
-                }
-                .padding(.vertical, 1)
+        return LazyVStack(alignment: .leading, spacing: 10) {
+            if isLoadingPast {
+                progressRow
+            } else if hasMorePast {
+                loadEarlierRow
             }
-            .onChange(of: resetGeneration) { _, _ in
-                // Data resets leave the stale scroll offset behind; scroll
-                // back to the top anchor explicitly
-                proxy.scrollTo(Metrics.topAnchorID, anchor: .top)
+            if items.isEmpty, !(isLoadingPast || isLoadingFuture) {
+                emptyStateRow
+            } else {
+                ForEach(snapshot.dayGroups) { group in
+                    dayGroupView(group)
+                }
+            }
+            if isLoadingFuture {
+                progressRow
+            } else if hasMoreFuture {
+                loadFutureTrigger
             }
         }
+        .padding(.vertical, 1)
     }
 
     private var emptyStateRow: some View {
@@ -185,26 +152,6 @@ struct UpcomingEventsSection: View {
             .foregroundStyle(.secondary)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.vertical, 4)
-    }
-
-    /// List top: the scroll-to-top anchor plus the past-direction row
-    /// (progress while loading, otherwise the explicit load-earlier entry
-    /// row; rendered only while past pages remain).
-    /// macOS ScrollView has no rubber-band overscroll, so the previous
-    /// pull-down probe never fired on real hardware — past-direction loading
-    /// goes through this clickable row instead of a gesture.
-    @ViewBuilder
-    private var topRow: some View {
-        // scrollTo target for reset-driven scroll-to-top
-        Color.clear
-            .frame(height: 0)
-            .id(Metrics.topAnchorID)
-
-        if isLoadingPast {
-            progressRow
-        } else if hasMorePast {
-            loadEarlierRow
-        }
     }
 
     /// Explicit entry row for loading one past page; replaced by the
