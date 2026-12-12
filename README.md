@@ -5,11 +5,17 @@
 <h1 align="center">Calendar Pro</h1>
 
 <p align="center">
-  原生 macOS 菜单栏日历工具，整合菜单栏时钟、月历、农历、节假日、天气、番茄钟、老黄历、拼假建议、日程与提醒事项。
+  在 Mac 菜单栏看班休、查日程、进会议、排假期。
 </p>
 
 <p align="center">
   macOS 14+ · SwiftUI + AppKit · EventKit · Sparkle
+</p>
+
+<p align="center">
+  <a href="https://github.com/yelog/calendar-pro/releases/latest">下载稳定版 DMG</a> ·
+  <a href="#快速开始">安装与本地开发</a> ·
+  <a href="./CHANGELOG.md">更新记录</a>
 </p>
 
 <table>
@@ -37,9 +43,25 @@
 
 ## 概览
 
-Calendar Pro 是一个以菜单栏为核心的 macOS 原生效率工具。它不是完整的日历客户端，而是一个更轻量、更适合高频查看的桌面入口：抬头看菜单栏即可获取时间与日期信息，点击状态栏即可展开月历面板，进一步查看农历、节假日、天气、当天日程和提醒事项。
+Calendar Pro 是 macOS 原生菜单栏日历。点开时钟即可查看今天的安排、周末是否补班和下个假期。已有的日历与提醒事项继续由系统管理。
 
-当前仓库对应的已发布版本为 `0.3.4`，详细变更见 [CHANGELOG.md](./CHANGELOG.md)。
+最近发布版本为 `0.3.4`。以下工作流已在开发版实现，稳定版的功能以 [更新记录](./CHANGELOG.md) 为准。
+
+## 开发版使用指南
+
+| 想做的事 | 操作 |
+| --- | --- |
+| 只看班休 | 打开「设置 → 通用 → 面板布局」，选择「极简」。还可以切换到「办公」「生活」，按习惯移动模块。番茄钟单独开关。 |
+| 接入日程与待办 | 分别点击「连接日历」「连接提醒事项」。不授权也可以使用月历和节假日。开机启动由你决定。 |
+| 找一条安排 | 用 ⌘F 打开搜索，按标题、日期区间和来源筛选。默认前后各 30 天，最长 366 天。按 Esc 返回。 |
+| 快速新建 | 在月历中按 ⌘N 新建日程，按 ⇧⌘N 新建提醒。输入「明天下午三点项目评审，持续半小时」，核对后点击「应用识别结果」并保存。时间识别在本机完成。 |
+| 快速入会 | 在「设置 → 菜单栏」开启即将开始提示。只有一场可加入的会议时可直接加入，多场时先选择。可以显示倒计时、隐藏提示中的标题。 |
+| 从其他应用操作 | 在「设置 → 通用 → 全局快捷键」为显示月历、新建日程、新建提醒和入会选择组合键。默认均未设置。 |
+| 跨地区约时间 | 在地区设置中指定工作地区，其他已启用地区的假期会在选中日期和日程编辑器中提示。 |
+| 安排休假 | 中文界面下，工作地区选中国大陆或香港，点击「休假」。按 1 到 5 天的请假预算比较方案、复制方案图或计算工作日。确认日历和日期后才会写入请假占位。 |
+| 在开会前专注 | 自定义专注与休息时长。开始专注时如遇已授权日历中的忙碌日程，可选择提前 5 分钟结束的短专注。 |
+
+月历获得键盘焦点后，按 ← / → 移动一天，按 ⌘← / ⌘→ 切换月份。更多边界和手工验证步骤见[开发记录](./docs/plans/2026-12-12-work-calendar.md)。
 
 ## 核心特性
 
@@ -97,22 +119,25 @@ flowchart TD
     E --> F[HolidayResolver]
     G[MenuBarPreferences\nactiveRegionIDs / enabledHolidayIDs] --> F
     F --> H[CalendarDayFactory.makeMonthGrid]
-    H --> I[HolidayOccurrence -> DayBadge]
-    I --> J[CalendarDay.badges]
+    H --> I{是否为工作地区}
+    I -->|是| J[CalendarDay.badges]
+    I -->|否| S[地区名称与班休提示]
     J --> K[CalendarDayCellView]
     K --> L{badge kind}
-    L -->|statutoryHoliday / publicHoliday| M[显示节假日名称\n红色字幕 + OFF 标记]
-    L -->|workingAdjustmentDay| N[显示调休逻辑\n蓝色字幕 + WRK 标记]
-    L -->|无 badge| O[回退显示农历/节气文本]
+    L -->|statutoryHoliday / publicHoliday| M[节假日名称与休假标记]
+    L -->|workingAdjustmentDay| W[补班标记]
+    L -->|无 badge| R[回退显示农历/节气文本]
 ```
 
 ## 快速开始
 
+从[稳定版发布页](https://github.com/yelog/calendar-pro/releases/latest)下载 DMG。打开后将 Calendar Pro 拖到「应用程序」，启动应用，点击菜单栏中的日期或时间。
+
 ### 环境要求
 
 - macOS `14.0+`
-- Xcode `16+`
-- 首次运行时，如需查看日程或提醒事项，需要授予对应系统权限
+- 本地编译需要 Xcode `16+`
+- 查看和编辑日程或提醒事项时，需要分别授予对应的系统权限
 
 ### 本地开发
 
@@ -140,15 +165,13 @@ xcodebuild test \
 
 当前仓库包含较完整的单元测试与 UI 测试。
 
-单独验收 2027 年英国和美国假日时，用独立的应用标识和临时构建目录运行下面三条用例。签名参数只对这次测试生效。
+已安装并运行 Calendar Pro 时，请用独立的应用标识和临时构建目录验收界面。签名参数只对这次测试生效。
 
 ```bash
 xcodebuild test -project CalendarPro.xcodeproj -scheme CalendarPro \
   -destination 'platform=macOS' -derivedDataPath "$(mktemp -d)" \
   -parallel-testing-enabled NO \
-  -only-testing:CalendarProUITests/CalendarPopoverUITests/testPopoverRendersMonthNavigation \
-  -only-testing:CalendarProUITests/CalendarPopoverUITests/testUnitedKingdom2027ObservedHolidaysAppearInCalendar \
-  -only-testing:CalendarProUITests/CalendarPopoverUITests/testUnitedStates2027FederalHolidaysUseOriginalDates \
+  -only-testing:CalendarProUITests \
   CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- \
   'PRODUCT_BUNDLE_IDENTIFIER=com.yelog.holidaycheck.$(PRODUCT_NAME:rfc1034identifier)'
 ```

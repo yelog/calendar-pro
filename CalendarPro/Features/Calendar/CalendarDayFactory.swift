@@ -29,7 +29,7 @@ struct CalendarDayFactory {
             activeRegionIDs: preferences.activeRegionIDs,
             enabledHolidaySetIDs: preferences.enabledHolidayIDs
         )
-        let badges = holidays.map(\.dayBadge)
+        let badges = holidays.filter { $0.regionID == preferences.workRegionID }.map(\.dayBadge)
         let lunarText = lunarDescriptor.displayText(style: lunarDisplayStyle(from: preferences))
         let subtitle = subtitleText(for: date, lunarText: lunarText, badges: badges)
 
@@ -43,7 +43,8 @@ struct CalendarDayFactory {
             lunarText: lunarText,
             lunarTextSemantic: lunarDescriptor.displaySemantic,
             subtitleText: subtitle,
-            supplementalBadges: supplementalBadges(primarySubtitleText: subtitle, badges: badges),
+            supplementalBadges: supplementalBadges(primarySubtitleText: subtitle, badges: badges)
+                + regionalNotes(holidays, workRegionID: preferences.workRegionID),
             badges: badges
         )
     }
@@ -62,7 +63,8 @@ struct CalendarDayFactory {
 
         return baseDays.map { day in
             let lunarDescriptor = lunarService.describe(date: day.date, timeZone: calendar.timeZone)
-            let resolvedBadges = holidayMap[calendar.startOfDay(for: day.date)]?.map(\.dayBadge) ?? []
+            let holidays = holidayMap[calendar.startOfDay(for: day.date)] ?? []
+            let resolvedBadges = holidays.filter { $0.regionID == preferences.workRegionID }.map(\.dayBadge)
             let lunarText = lunarDescriptor.displayText(style: lunarDisplayStyle(from: preferences))
             let subtitle = subtitleText(for: day.date, lunarText: lunarText, badges: resolvedBadges)
 
@@ -76,9 +78,25 @@ struct CalendarDayFactory {
                 lunarText: lunarText,
                 lunarTextSemantic: lunarDescriptor.displaySemantic,
                 subtitleText: subtitle,
-                supplementalBadges: supplementalBadges(primarySubtitleText: subtitle, badges: resolvedBadges),
+                supplementalBadges: supplementalBadges(primarySubtitleText: subtitle, badges: resolvedBadges)
+                    + regionalNotes(holidays, workRegionID: preferences.workRegionID),
                 badges: resolvedBadges
             )
+        }
+    }
+
+    func regionalNotes(_ holidays: [HolidayOccurrence], workRegionID: String?) -> [DayBadge] {
+        holidays.compactMap { holiday in
+            guard holiday.regionID != workRegionID,
+                  let region = holidayResolver.registry.provider(for: holiday.regionID)?.descriptor.displayName
+            else { return nil }
+            let description: String
+            switch holiday.kind {
+            case .publicHoliday, .statutoryHoliday: description = L("OFF")
+            case .workingAdjustmentDay: description = L("WRK")
+            case .festival: description = holiday.name
+            }
+            return DayBadge(kind: holiday.kind.badgeKind, text: "\(region) · \(description)", priority: holiday.kind.priority)
         }
     }
 

@@ -56,16 +56,50 @@ enum PomodoroMenuBarStyle: String, Codable, CaseIterable, Identifiable {
     var id: String { rawValue }
 }
 
+enum PomodoroDuration: CaseIterable {
+    case focus, shortBreak, longBreak
+
+    var range: ClosedRange<Int> {
+        self == .focus ? 1...120 : 1...60
+    }
+}
+
 struct PomodoroPreferences: Codable, Equatable {
     var isEnabled: Bool
     var menuBarStyle: PomodoroMenuBarStyle
     var reminders: PomodoroReminderPreferences
+    private(set) var focusMinutes = PomodoroTimerController.focusDuration / 60
+    private(set) var shortBreakMinutes = PomodoroTimerController.shortBreakDuration / 60
+    private(set) var longBreakMinutes = PomodoroTimerController.longBreakDuration / 60
+
+    mutating func setDuration(_ minutes: Int, for kind: PomodoroDuration) {
+        let value = min(max(minutes, kind.range.lowerBound), kind.range.upperBound)
+        switch kind {
+        case .focus: focusMinutes = value
+        case .shortBreak: shortBreakMinutes = value
+        case .longBreak: longBreakMinutes = value
+        }
+    }
 
     static let `default` = PomodoroPreferences(
         isEnabled: false,
         menuBarStyle: .countdown,
         reminders: .default
     )
+}
+
+extension PomodoroPreferences {
+    init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            isEnabled: try values.decode(Bool.self, forKey: .isEnabled),
+            menuBarStyle: try values.decode(PomodoroMenuBarStyle.self, forKey: .menuBarStyle),
+            reminders: try values.decode(PomodoroReminderPreferences.self, forKey: .reminders)
+        )
+        setDuration(try values.decodeIfPresent(Int.self, forKey: .focusMinutes) ?? focusMinutes, for: .focus)
+        setDuration(try values.decodeIfPresent(Int.self, forKey: .shortBreakMinutes) ?? shortBreakMinutes, for: .shortBreak)
+        setDuration(try values.decodeIfPresent(Int.self, forKey: .longBreakMinutes) ?? longBreakMinutes, for: .longBreak)
+    }
 }
 
 struct PomodoroReminderPreferences: Codable, Equatable {
@@ -166,6 +200,37 @@ struct WeatherLocation: Codable, Equatable, Sendable {
     let admin1: String?
 }
 
+enum PanelModule: String, Codable, CaseIterable {
+    case weather, almanac, pomodoro, events, reminders
+
+    var title: String {
+        switch self {
+        case .weather: L("Weather")
+        case .almanac: L("Almanac")
+        case .pomodoro: L("Pomodoro")
+        case .events: L("Events")
+        case .reminders: L("Reminders")
+        }
+    }
+
+    static func normalized(_ stored: [String]) -> [Self] {
+        var seen = Set<Self>()
+        return (stored.compactMap(Self.init(rawValue:)) + allCases).filter { seen.insert($0).inserted }
+    }
+}
+
+enum PanelPreset: String, CaseIterable {
+    case minimal, office, personal
+
+    var title: String {
+        switch self {
+        case .minimal: L("Minimal")
+        case .office: L("Office")
+        case .personal: L("Personal")
+        }
+    }
+}
+
 struct MenuBarPreferences: Codable, Equatable {
     var tokens: [DisplayTokenPreference]
     var separator: String
@@ -206,6 +271,31 @@ struct MenuBarPreferences: Codable, Equatable {
     var upcomingEnabledCalendarIDs: [String]
     var upcomingEnabledReminderCalendarIDs: [String]
     var eventListMode: EventListMode = .day
+    var showMeetingCountdown = false
+    var hideMeetingTitles = false
+    var panelOrder = PanelModule.allCases
+    var boardDefaultExpanded = false
+    var showHolidayCountdown = false
+
+    // The first selected region determines the user's work calendar.
+    var workRegionID: String? { activeRegionIDs.first }
+
+    mutating func apply(_ preset: PanelPreset) {
+        let office = preset == .office
+        showEvents = office
+        showUpcomingSection = office
+        showRemindersBoard = office
+        showWeather = preset == .personal
+        showAlmanac = preset == .personal
+        boardDefaultExpanded = false
+        panelOrder = office ? [.events, .reminders, .pomodoro, .weather, .almanac] : PanelModule.allCases
+        if office {
+            showCalendarEvents = true
+            showReminders = true
+            showUpcomingIndicator = true
+            eventListMode = .day
+        }
+    }
 
     var effectiveEventListMode: EventListMode? {
         switch eventListMode {
@@ -226,6 +316,25 @@ struct MenuBarPreferences: Codable, Equatable {
 
     var hasEnabledEventSources: Bool {
         showCalendarEvents || showReminders
+    }
+
+    var needsCalendar: Bool {
+        effectiveEventListMode == .overview || (effectiveEventListMode == .day && showCalendarEvents)
+    }
+
+    var needsReminders: Bool {
+        switch effectiveEventListMode {
+        case .day: showReminders
+        case .overview: upcomingIncludeReminders
+        case nil: false
+        }
+    }
+
+    func emptyText(calendarAuthorized: Bool, remindersAuthorized: Bool) -> String {
+        if (needsCalendar && !calendarAuthorized) || (needsReminders && !remindersAuthorized) {
+            return L("No items in connected sources")
+        }
+        return effectiveEventListMode == .overview ? L("No Events") : eventListEmptyStateText
     }
 
     var eventsSummaryText: String {
@@ -386,6 +495,11 @@ extension MenuBarPreferences {
         case upcomingEnabledCalendarIDs
         case upcomingEnabledReminderCalendarIDs
         case eventListMode
+        case showMeetingCountdown
+        case hideMeetingTitles
+        case panelOrder
+        case boardDefaultExpanded
+        case showHolidayCountdown
     }
 
     init(from decoder: Decoder) throws {
@@ -452,7 +566,12 @@ extension MenuBarPreferences {
             upcomingEnabledReminderCalendarIDs: try container.decodeIfPresent([String].self, forKey: .upcomingEnabledReminderCalendarIDs) ?? [],
             eventListMode: EventListMode(
                 rawValue: try container.decodeIfPresent(String.self, forKey: .eventListMode) ?? ""
-            ) ?? .day
+            ) ?? .day,
+            showMeetingCountdown: try container.decodeIfPresent(Bool.self, forKey: .showMeetingCountdown) ?? false,
+            hideMeetingTitles: try container.decodeIfPresent(Bool.self, forKey: .hideMeetingTitles) ?? false,
+            panelOrder: PanelModule.normalized(try container.decodeIfPresent([String].self, forKey: .panelOrder) ?? []),
+            boardDefaultExpanded: try container.decodeIfPresent(Bool.self, forKey: .boardDefaultExpanded) ?? false,
+            showHolidayCountdown: try container.decodeIfPresent(Bool.self, forKey: .showHolidayCountdown) ?? false
         )
     }
 
@@ -518,5 +637,10 @@ extension MenuBarPreferences {
         try container.encode(upcomingEnabledCalendarIDs, forKey: .upcomingEnabledCalendarIDs)
         try container.encode(upcomingEnabledReminderCalendarIDs, forKey: .upcomingEnabledReminderCalendarIDs)
         try container.encode(eventListMode, forKey: .eventListMode)
+        try container.encode(showMeetingCountdown, forKey: .showMeetingCountdown)
+        try container.encode(hideMeetingTitles, forKey: .hideMeetingTitles)
+        try container.encode(panelOrder, forKey: .panelOrder)
+        try container.encode(boardDefaultExpanded, forKey: .boardDefaultExpanded)
+        try container.encode(showHolidayCountdown, forKey: .showHolidayCountdown)
     }
 }

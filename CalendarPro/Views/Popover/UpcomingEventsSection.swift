@@ -113,6 +113,7 @@ struct UpcomingEventsSection: View {
 
     let items: [CalendarItem]
     let isLoadingPast: Bool
+    let emptyStateText: String
     let isLoadingFuture: Bool
     let hasMorePast: Bool
     let hasMoreFuture: Bool
@@ -179,7 +180,7 @@ struct UpcomingEventsSection: View {
     }
 
     private var emptyStateRow: some View {
-        Text(L("No Events"))
+        Text(emptyStateText)
             .font(.system(size: 12))
             .foregroundStyle(.secondary)
             .frame(maxWidth: .infinity, alignment: .leading)

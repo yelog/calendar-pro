@@ -6,6 +6,7 @@ protocol VacationGuideWindowPresenting: AnyObject {
     func show(
         referenceMonth: Date,
         settingsStore: SettingsStore,
+        eventService: EventService,
         anchoredTo anchorWindow: NSWindow?,
         onLocateDate: @escaping (Date) -> Void
     )
@@ -15,6 +16,10 @@ protocol VacationGuideWindowPresenting: AnyObject {
 
 @MainActor
 final class VacationGuideWindowController: NSObject, NSWindowDelegate, VacationGuideWindowPresenting {
+    private final class PlanningPanel: NSPanel {
+        override var canBecomeKey: Bool { true }
+    }
+
     private enum Configuration {
         static let width: CGFloat = 460
         static let minHeight: CGFloat = 360
@@ -26,6 +31,7 @@ final class VacationGuideWindowController: NSObject, NSWindowDelegate, VacationG
     func show(
         referenceMonth: Date,
         settingsStore: SettingsStore,
+        eventService: EventService,
         anchoredTo anchorWindow: NSWindow?,
         onLocateDate: @escaping (Date) -> Void
     ) {
@@ -33,6 +39,7 @@ final class VacationGuideWindowController: NSObject, NSWindowDelegate, VacationG
         let hostingController = NSHostingController(
             rootView: VacationGuideWindowView(
                 settingsStore: settingsStore,
+                eventService: eventService,
                 referenceMonth: referenceMonth,
                 onLocateDate: { [weak self] date in
                     onLocateDate(date)
@@ -82,7 +89,7 @@ final class VacationGuideWindowController: NSObject, NSWindowDelegate, VacationG
             return panel
         }
 
-        let panel = NSPanel(
+        let panel = PlanningPanel(
             contentRect: NSRect(
                 x: 0,
                 y: 0,

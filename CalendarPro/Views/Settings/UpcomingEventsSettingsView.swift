@@ -126,14 +126,7 @@ struct UpcomingEventsSettingsView: View {
     @ViewBuilder
     private var upcomingCalendarSourcesSection: some View {
         if !eventService.isAuthorized {
-            permissionRow(
-                title: L("Calendar Access Required"),
-                buttonTitle: L("Request Access")
-            ) {
-                Task {
-                    await eventService.requestAccess()
-                }
-            }
+            CalendarAccessRow(service: eventService, kind: .event)
         } else {
             Text(L("Choose Calendars for Overview"))
                 .font(.system(size: 12, weight: .medium))
@@ -175,14 +168,7 @@ struct UpcomingEventsSettingsView: View {
     @ViewBuilder
     private var upcomingReminderSourcesSection: some View {
         if !eventService.remindersAuthorized {
-            permissionRow(
-                title: L("Reminders Access Required"),
-                buttonTitle: L("Request Access")
-            ) {
-                Task {
-                    await eventService.requestReminderAccess()
-                }
-            }
+            CalendarAccessRow(service: eventService, kind: .reminder)
         } else {
             Text(L("Choose Reminder Lists for Overview"))
                 .font(.system(size: 12, weight: .medium))
@@ -208,21 +194,6 @@ struct UpcomingEventsSettingsView: View {
                     }
                 }
             }
-        }
-    }
-
-    private func permissionRow(title: String, buttonTitle: String, action: @escaping () -> Void) -> some View {
-        HStack(spacing: 8) {
-            Image(systemName: "exclamationmark.triangle.fill")
-                .foregroundStyle(.orange)
-
-            Text(title)
-                .font(.system(size: 12))
-                .foregroundStyle(.secondary)
-
-            Button(buttonTitle, action: action)
-                .buttonStyle(.borderedProminent)
-                .controlSize(.small)
         }
     }
 }

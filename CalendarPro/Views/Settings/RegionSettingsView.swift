@@ -6,6 +6,27 @@ struct RegionSettingsView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
+                if let workRegionID = viewModel.workRegionID {
+                    GroupBox(L("My work region")) {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Picker(L("My work region"), selection: Binding(
+                                get: { workRegionID },
+                                set: viewModel.setWorkRegion
+                            )) {
+                                ForEach(viewModel.availableRegions.filter(\.isEnabled)) { region in
+                                    Text(region.displayName).tag(region.id)
+                                }
+                            }
+                            .labelsHidden()
+                            .accessibilityIdentifier("work-region-picker")
+                            Text(L("Only this region sets your days off. Other enabled regions are shown with their names."))
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
                 GroupBox(L("Holiday Data")) {
                     VStack(alignment: .leading, spacing: 12) {
                         Text(viewModel.refreshStatusMessage)

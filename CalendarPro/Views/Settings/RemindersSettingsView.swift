@@ -18,14 +18,7 @@ struct RemindersSettingsView: View {
                             Divider()
 
                             if !eventService.remindersAuthorized {
-                                permissionRow(
-                                    title: L("Reminders Access Required"),
-                                    buttonTitle: L("Request Access")
-                                ) {
-                                    Task {
-                                        await eventService.requestReminderAccess()
-                                    }
-                                }
+                                CalendarAccessRow(service: eventService, kind: .reminder)
                             } else {
                                 boardListsSection
 
@@ -260,25 +253,6 @@ struct RemindersSettingsView: View {
 
             Text(key.displayTitle)
                 .font(.system(size: 12))
-        }
-    }
-
-    private func permissionRow(
-        title: String,
-        buttonTitle: String,
-        action: @escaping () -> Void
-    ) -> some View {
-        HStack(spacing: 8) {
-            Image(systemName: "exclamationmark.triangle.fill")
-                .foregroundStyle(.orange)
-
-            Text(title)
-                .font(.system(size: 12))
-                .foregroundStyle(.secondary)
-
-            Button(buttonTitle, action: action)
-                .buttonStyle(.borderedProminent)
-                .controlSize(.small)
         }
     }
 }

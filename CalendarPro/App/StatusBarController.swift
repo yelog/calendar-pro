@@ -30,8 +30,8 @@ private let statusItemAutosaveName = "CalendarProStatusBarItem"
 
 @MainActor
 final class StatusBarController {
-    private var statusItems: [NSStatusItem] = []
-    private var popoverController: PopoverController
+    private(set) var statusItems: [NSStatusItem] = []
+    private(set) var popoverController: PopoverController
     private let menuBarViewModel: MenuBarViewModel
     private let upcomingEventMonitor: UpcomingEventMonitor
     private let textImageRenderer = MenuBarTextImageRenderer()
@@ -57,18 +57,8 @@ final class StatusBarController {
         pomodoroTimer = PomodoroTimerController(
             statsStore: pomodoroStatsStore,
             reminderService: pomodoroReminderService,
-            reminderPreferences: { settingsStore.pomodoroPreferences.reminders }
-        )
-        popoverController = PopoverController(
-            settingsStore: settingsStore,
-            eventService: eventService,
-            timeRefreshCoordinator: timeRefreshCoordinator,
-            pomodoroTimer: pomodoroTimer,
-            pomodoroStatsStore: pomodoroStatsStore
-        )
-        menuBarViewModel = MenuBarViewModel(
-            settingsStore: settingsStore,
-            timeRefreshCoordinator: timeRefreshCoordinator
+            reminderPreferences: { settingsStore.pomodoroPreferences.reminders },
+            preferences: { settingsStore.pomodoroPreferences }
         )
         upcomingEventMonitor = UpcomingEventMonitor(
             eventService: eventService,
@@ -76,16 +66,26 @@ final class StatusBarController {
             timeRefreshCoordinator: timeRefreshCoordinator,
             calendar: { settingsStore.displayCalendar }
         )
+        popoverController = PopoverController(
+            settingsStore: settingsStore,
+            eventService: eventService,
+            timeRefreshCoordinator: timeRefreshCoordinator,
+            pomodoroTimer: pomodoroTimer,
+            pomodoroStatsStore: pomodoroStatsStore,
+            upcomingEventMonitor: upcomingEventMonitor
+        )
+        menuBarViewModel = MenuBarViewModel(
+            settingsStore: settingsStore,
+            timeRefreshCoordinator: timeRefreshCoordinator
+        )
+        upcomingEventMonitor.onJoined = { [weak self] in
+            self?.popoverController.closePopover()
+        }
 
         configureStatusItems()
         bindViewModel()
         menuBarViewModel.start()
         upcomingEventMonitor.start()
-        
-        Task {
-            await eventService.requestAccess()
-            await eventService.requestReminderAccess()
-        }
         
         // NOTE: 不监听屏幕变化通知。macOS 会自动处理菜单栏布局，
         // autosaveName 会确保位置持久化。重建 StatusItem 会丢失 window ID
@@ -148,7 +148,11 @@ final class StatusBarController {
             .sink { [weak self] combined, pomodoroPreferences in
                 guard let self else { return }
                 let (text, style, indicator, pomodoroState) = combined
-                let displayText = self.displayText(text, pomodoroState: pomodoroState, pomodoroPreferences: pomodoroPreferences)
+                let displayText = [text, indicator?.countdownText,
+                                   PomodoroMenuBarFormatter.suffix(for: pomodoroState, preferences: pomodoroPreferences)]
+                    .compactMap { $0 }
+                    .filter { !$0.isEmpty }
+                    .joined(separator: "  ")
                 self.statusItems.forEach {
                     if let button = $0.button {
                         self.applyStatusImage(
@@ -174,15 +178,6 @@ final class StatusBarController {
                 }
             }
             .store(in: &cancellables)
-    }
-
-    private func displayText(
-        _ text: String,
-        pomodoroState: PomodoroTimerController.State,
-        pomodoroPreferences: PomodoroPreferences
-    ) -> String {
-        guard let suffix = PomodoroMenuBarFormatter.suffix(for: pomodoroState, preferences: pomodoroPreferences) else { return text }
-        return "\(text)  \(suffix)"
     }
 
     private func applyStatusImage(
@@ -247,6 +242,16 @@ final class StatusBarController {
     private func togglePopover(_ sender: AnyObject?) {
         guard let button = sender as? NSStatusBarButton else { return }
         popoverController.toggle(relativeTo: button)
+    }
+
+    func joinNextMeeting() {
+        guard !upcomingEventMonitor.joinNextMeeting(), let button = statusItems.first?.button else { return }
+        NSApp.activate()
+        if popoverController.isShown {
+            popoverController.popoverContentWindow()?.makeKeyAndOrderFront(nil)
+        } else {
+            popoverController.toggle(relativeTo: button)
+        }
     }
 
     func popoverContentWindow() -> NSWindow? {

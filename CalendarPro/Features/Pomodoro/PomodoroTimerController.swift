@@ -1,5 +1,33 @@
 import Combine
+import EventKit
 import Foundation
+
+struct PomodoroScheduleConflict: Equatable {
+    let minutesUntilStart: Int
+    let suggestedMinutes: Int?
+
+    static func find(
+        in events: [EKEvent],
+        at now: Date,
+        calendar: Calendar,
+        focusMinutes: Int
+    ) -> Self? {
+        let end = now.addingTimeInterval(TimeInterval(focusMinutes) * 60)
+        let starts = events.compactMap { event -> Date? in
+            guard !event.isAllDay, !event.isCanceled, event.availability != .free,
+                  event.attendees?.contains(where: {
+                      $0.isCurrentUser && $0.participantStatus == .declined
+                  }) != true else { return nil }
+            let start = CalendarItemDateResolver.eventDate(event.startDate, event: event, calendar: calendar)
+            let finish = CalendarItemDateResolver.eventDate(event.endDate, event: event, calendar: calendar)
+            return start < end && finish > now ? start : nil
+        }
+        guard let first = starts.min() else { return nil }
+        let minutes = max(0, first.timeIntervalSince(now) / 60)
+        let available = Int(minutes) - 5
+        return Self(minutesUntilStart: Int(ceil(minutes)), suggestedMinutes: available > 0 ? available : nil)
+    }
+}
 
 @MainActor
 final class PomodoroTimerController: ObservableObject {
@@ -16,6 +44,7 @@ final class PomodoroTimerController: ObservableObject {
         var totalSeconds: Int
         var completedFocusCount: Int
         var isPaused: Bool
+        var endsAfterFocus = false
 
         var isActive: Bool {
             phase != .idle
@@ -53,6 +82,7 @@ final class PomodoroTimerController: ObservableObject {
     private let statsStore: PomodoroStatsStore?
     private let reminderService: PomodoroReminderServicing?
     private let reminderPreferences: () -> PomodoroReminderPreferences
+    private let preferences: () -> PomodoroPreferences
     private var endDate: Date?
     private var timerCancellable: AnyCancellable?
 
@@ -61,17 +91,48 @@ final class PomodoroTimerController: ObservableObject {
         startsTimer: Bool = true,
         statsStore: PomodoroStatsStore? = nil,
         reminderService: PomodoroReminderServicing? = nil,
-        reminderPreferences: @escaping () -> PomodoroReminderPreferences = { .default }
+        reminderPreferences: @escaping () -> PomodoroReminderPreferences = { .default },
+        preferences: @escaping () -> PomodoroPreferences = { .default }
     ) {
         self.now = now
         self.startsTimer = startsTimer
         self.statsStore = statsStore
         self.reminderService = reminderService
         self.reminderPreferences = reminderPreferences
+        self.preferences = preferences
     }
 
-    func startFocus() {
-        begin(.focus, duration: Self.focusDuration, completedFocusCount: state.completedFocusCount)
+    func startCheckingSchedule(
+        confirmedMinutes: Int?,
+        eventService: EventService,
+        settings: SettingsStore
+    ) -> PomodoroScheduleConflict? {
+        guard state.phase == .idle else { return nil }
+        let focusMinutes = preferences().focusMinutes
+        let date = now()
+        if confirmedMinutes != focusMinutes, eventService.isAuthorized,
+           let sources = MenuBarEventSources(settings.menuBarPreferences, requireIndicator: false) {
+            let calendar = CalendarItemDateResolver.snapshot(settings.displayCalendar)
+            let days = MenuBarEventSources.queryDays(at: date, minutes: focusMinutes, calendar: calendar)
+            let events = sources.events(on: days, calendar: calendar, service: eventService)
+            if let conflict = PomodoroScheduleConflict.find(
+                in: events, at: date, calendar: calendar, focusMinutes: focusMinutes
+            ) {
+                // A prompt left open may no longer leave time for the proposed session.
+                guard let confirmedMinutes, let available = conflict.suggestedMinutes,
+                      confirmedMinutes <= available else { return conflict }
+            }
+        }
+        startFocus(untilMeetingMinutes: confirmedMinutes == focusMinutes ? nil : confirmedMinutes)
+        return nil
+    }
+
+    func startFocus(untilMeetingMinutes: Int? = nil) {
+        let minutes = untilMeetingMinutes ?? preferences().focusMinutes
+        begin(
+            .focus, duration: minutes * 60, completedFocusCount: state.completedFocusCount,
+            endsAfterFocus: untilMeetingMinutes != nil
+        )
     }
 
     func pause() {
@@ -129,21 +190,32 @@ final class PomodoroTimerController: ObservableObject {
         case .focus:
             switch reason {
             case .naturalCompletion:
-                statsStore?.recordFocusCompleted()
+                statsStore?.recordFocusCompleted(minutes: state.totalSeconds / 60)
             case .skip:
                 statsStore?.recordFocusSkipped()
             }
 
+            if state.endsAfterFocus {
+                // A normal automatic cycle would start another focus during the meeting.
+                state = .idle
+                endDate = nil
+                stopTimerIfNeeded()
+                sendReminderIfNeeded(.focusCompleted(nextPhase: .idle, minutes: 0), reason: reason)
+                return
+            }
+
             let completed = state.completedFocusCount + 1
             if completed >= Self.focusesBeforeLongBreak {
-                begin(.longBreak, duration: Self.longBreakDuration, completedFocusCount: 0)
-                sendReminderIfNeeded(.focusCompleted(nextPhase: .longBreak), reason: reason)
+                let minutes = preferences().longBreakMinutes
+                begin(.longBreak, duration: minutes * 60, completedFocusCount: 0)
+                sendReminderIfNeeded(.focusCompleted(nextPhase: .longBreak, minutes: minutes), reason: reason)
             } else {
-                begin(.shortBreak, duration: Self.shortBreakDuration, completedFocusCount: completed)
-                sendReminderIfNeeded(.focusCompleted(nextPhase: .shortBreak), reason: reason)
+                let minutes = preferences().shortBreakMinutes
+                begin(.shortBreak, duration: minutes * 60, completedFocusCount: completed)
+                sendReminderIfNeeded(.focusCompleted(nextPhase: .shortBreak, minutes: minutes), reason: reason)
             }
         case .shortBreak, .longBreak:
-            begin(.focus, duration: Self.focusDuration, completedFocusCount: state.completedFocusCount)
+            startFocus()
             sendReminderIfNeeded(.breakCompleted, reason: reason)
         }
     }
@@ -156,13 +228,14 @@ final class PomodoroTimerController: ObservableObject {
         }
     }
 
-    private func begin(_ phase: Phase, duration: Int, completedFocusCount: Int) {
+    private func begin(_ phase: Phase, duration: Int, completedFocusCount: Int, endsAfterFocus: Bool = false) {
         state = State(
             phase: phase,
             remainingSeconds: duration,
             totalSeconds: duration,
             completedFocusCount: completedFocusCount,
-            isPaused: false
+            isPaused: false,
+            endsAfterFocus: endsAfterFocus
         )
         if phase == .focus {
             statsStore?.recordFocusStarted()

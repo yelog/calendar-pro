@@ -22,12 +22,22 @@ struct MenuBarSettingsView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
 
+                GroupBox(L("Upcoming Meetings")) {
+                    upcomingIndicatorSection
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+
                 GroupBox(L("Font Style")) {
                     fontStyleControls
                 }
 
                 GroupBox(L("Basic Settings")) {
                     VStack(alignment: .leading, spacing: 12) {
+                        Toggle(L("Show tomorrow's make-up workday and holidays within 7 days"), isOn: Binding(
+                            get: { store.menuBarPreferences.showHolidayCountdown },
+                            set: store.setShowHolidayCountdown
+                        ))
+                        .toggleStyle(.checkbox)
                         if usesCompactLayout {
                             Text(L("Separator"))
 
@@ -119,6 +129,56 @@ struct MenuBarSettingsView: View {
         .onPreferenceChange(MenuBarSettingsContentWidthKey.self) { availableWidth = $0 }
     }
 
+    private var showUpcomingIndicatorBinding: Binding<Bool> {
+        Binding(
+            get: { store.menuBarPreferences.showUpcomingIndicator },
+            set: { store.setShowUpcomingIndicator($0) }
+        )
+    }
+
+    private var upcomingReminderMinutesBinding: Binding<Int> {
+        Binding(
+            get: { store.menuBarPreferences.upcomingReminderMinutes },
+            set: { store.setUpcomingReminderMinutes($0) }
+        )
+    }
+
+    private var upcomingIndicatorSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Toggle(L("Show Upcoming Indicator"), isOn: showUpcomingIndicatorBinding)
+                .toggleStyle(.checkbox)
+
+            Text(L("The indicator and quick join use Single Day sources, or Overview sources when Single Day is off."))
+                .font(.system(size: 11))
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            if store.menuBarPreferences.showUpcomingIndicator {
+                Toggle(L("Meeting countdown in menu bar"), isOn: Binding(
+                    get: { store.menuBarPreferences.showMeetingCountdown },
+                    set: store.setShowMeetingCountdown
+                ))
+                Toggle(L("Hide titles in meeting alerts"), isOn: Binding(
+                    get: { store.menuBarPreferences.hideMeetingTitles },
+                    set: store.setHideMeetingTitles
+                ))
+                HStack {
+                    Text(L("Remind Before"))
+                    Spacer()
+                    Picker(L("Remind Before"), selection: upcomingReminderMinutesBinding) {
+                        Text("5 \(L("minutes"))").tag(5)
+                        Text("10 \(L("minutes"))").tag(10)
+                        Text("15 \(L("minutes"))").tag(15)
+                        Text("30 \(L("minutes"))").tag(30)
+                        Text("60 \(L("minutes"))").tag(60)
+                    }
+                    .frame(width: 120)
+                    .labelsHidden()
+                }
+            }
+        }
+    }
+
     private var sortedTokens: [DisplayTokenPreference] {
         store.menuBarPreferences.tokens.sorted { $0.order < $1.order }
     }
@@ -176,10 +236,11 @@ struct MenuBarSettingsView: View {
             isPaused: false
         )
 
-        guard let suffix = PomodoroMenuBarFormatter.suffix(for: pomodoroState, preferences: store.pomodoroPreferences) else {
-            return baseText
-        }
-        return "\(baseText)  \(suffix)"
+        let hint = MenuBarViewModel.holidayHintText(
+            at: now, preferences: store.menuBarPreferences, calendar: calendar, registry: .live
+        )
+        let suffix = PomodoroMenuBarFormatter.suffix(for: pomodoroState, preferences: store.pomodoroPreferences)
+        return [baseText, hint, suffix].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: "  ")
     }
 
     private static let previewWeatherDescriptor = WeatherDescriptor(

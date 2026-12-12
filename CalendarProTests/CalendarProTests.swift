@@ -145,6 +145,31 @@ final class PopoverControllerTests: XCTestCase {
         XCTAssertEqual(popover.behavior, .transient)
     }
 
+    func testComposerKeepsDraftWhenOtherCommandsOrOutsideClicksArrive() {
+        let popover = FakePopover()
+        let presenter = FakeEventDetailWindowPresenter()
+        let monitor = FakePopoverInteractionMonitor()
+        let controller = makeController(
+            name: #function, popover: popover, interactionMonitor: monitor, eventDetailPresenter: presenter
+        )
+        controller.toggle(relativeTo: NSButton())
+        for kind in [CalendarItemCreationKind.event, .reminder] {
+            controller.showItemComposer(
+                kind: kind, selectedDate: Date(), initialTimeRange: nil, eventCalendars: [], reminderCalendars: [],
+                onSaveEvent: { _ in }, onSaveReminder: { _ in }, onClose: {}
+            )
+        }
+        monitor.triggerInteraction()
+        controller.showEventDetailWindow(for: makeEvent(), onEdit: { _ in }, onDelete: { _ in }, onClose: {})
+        XCTAssertTrue(controller.isShown)
+        XCTAssertTrue(controller.isComposerPresented)
+        XCTAssertEqual(presenter.showCallCount, 1)
+        XCTAssertEqual(presenter.closeCallCount, 0)
+        presenter.lastOnClose?()
+        monitor.triggerInteraction()
+        XCTAssertFalse(controller.isShown)
+    }
+
     func testShowingComposerPassesTimelineTimeRangeToPresenter() {
         let popover = FakePopover()
         let presenter = FakeEventDetailWindowPresenter()

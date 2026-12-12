@@ -11,6 +11,8 @@ struct RemindersBoardSection: View {
         static let rowLeadingIndent: CGFloat = 18
     }
 
+    let defaultExpanded: Bool
+    let presentationGeneration: Int
     let reminders: [EKReminder]
     let groupingMode: RemindersBoardGroupingMode
     let colorMode: RemindersBoardColorMode
@@ -55,6 +57,8 @@ struct RemindersBoardSection: View {
                 boardContent(snapshot)
             }
         }
+        .onChange(of: presentationGeneration, initial: true) { _, _ in isExpanded = defaultExpanded }
+        .onChange(of: defaultExpanded) { _, value in isExpanded = value }
     }
 
     // MARK: - Header

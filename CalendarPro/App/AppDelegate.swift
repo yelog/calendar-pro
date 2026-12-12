@@ -26,6 +26,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     })
 
     private var statusBarController: StatusBarController?
+    private let shortcutController = GlobalShortcutController()
+    private var connectingSource = false
     private var uiTestWindow: NSWindow?
     private var settingsWindow: NSWindow?
     private var holidayFeedRefreshScheduler: HolidayFeedRefreshScheduler?
@@ -41,7 +43,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         now: { Self.uiTestCurrentDate() },
         calendarProvider: { [weak self] in self?.settingsStore.displayCalendar ?? .autoupdatingCurrent }
     )
-    private let uiTestPomodoroTimer = PomodoroTimerController()
+    private lazy var uiTestPomodoroTimer = PomodoroTimerController(
+        preferences: { [weak self] in self?.settingsStore.pomodoroPreferences ?? .default }
+    )
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
         false
@@ -52,14 +56,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        eventService.checkAuthorizationStatus()
         if isUITestPopoverMode {
             presentUITestWindow()
+            return
         } else {
             statusBarController = StatusBarController(
                 settingsStore: settingsStore,
                 eventService: eventService,
                 pomodoroStatsStore: pomodoroStatsStore
             )
+            shortcutController.onAction = { [weak self] action in
+                self?.handleShortcut(action)
+            }
+            shortcutController.start()
         }
 
         // 初始化 Sparkle 自动更新
@@ -71,6 +81,37 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             }
             holidayFeedRefreshScheduler = scheduler
             scheduler.start()
+        }
+    }
+
+    func applicationDidBecomeActive(_ notification: Notification) {
+        eventService.checkAuthorizationStatus()
+        settingsStore.syncLaunchAtLoginState()
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        shortcutController.stop()
+    }
+
+    private func handleShortcut(_ action: GlobalShortcutAction) {
+        guard let statusBarController, let button = statusBarController.statusItems.first?.button else { return }
+        let popover = statusBarController.popoverController
+        guard !popover.isComposerPresented, !connectingSource else { return }
+        switch action {
+        case .togglePopover:
+            if !popover.isShown { NSApp.activate() }
+            popover.toggle(relativeTo: button)
+        case .joinMeeting:
+            statusBarController.joinNextMeeting()
+        case .newEvent, .newReminder:
+            let kind: CalendarItemCreationKind = action == .newEvent ? .event : .reminder
+            connectingSource = true
+            Task {
+                defer { connectingSource = false }
+                guard await kind.connect(to: eventService) else { return }
+                NSApp.activate()
+                popover.quickCreate(kind, relativeTo: button)
+            }
         }
     }
 
@@ -86,6 +127,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 store: settingsStore,
                 eventService: eventService,
                 pomodoroStatsStore: pomodoroStatsStore,
+                shortcutController: shortcutController,
                 holidayRefreshScheduler: holidayFeedRefreshScheduler
             )
         )
@@ -190,6 +232,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 timeRefreshCoordinator: uiTestTimeRefreshCoordinator,
                 pomodoroTimer: uiTestPomodoroTimer,
                 pomodoroStatsStore: pomodoroStatsStore,
+                upcomingEventMonitor: nil,
                 onPresentEventDetailWindow: { [weak self] event, onEdit, onDelete, onClose in
                     self?.uiTestVacationGuideWindowController.close()
                     self?.uiTestWeatherDetailWindowController.close()
@@ -248,6 +291,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                     self.uiTestVacationGuideWindowController.show(
                         referenceMonth: month,
                         settingsStore: self.settingsStore,
+                        eventService: self.eventService,
                         anchoredTo: self.uiTestWindow
                     ) { date in
                         onLocate(date)

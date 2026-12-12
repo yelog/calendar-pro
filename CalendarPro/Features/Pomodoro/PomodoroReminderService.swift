@@ -3,7 +3,7 @@ import Foundation
 import UserNotifications
 
 enum PomodoroReminderKind: Equatable {
-    case focusCompleted(nextPhase: PomodoroTimerController.Phase)
+    case focusCompleted(nextPhase: PomodoroTimerController.Phase, minutes: Int = 5)
     case breakCompleted
 }
 
@@ -81,11 +81,14 @@ final class PomodoroReminderService: PomodoroReminderServicing {
 
     private func body(for kind: PomodoroReminderKind) -> String {
         switch kind {
-        case .focusCompleted(let nextPhase):
-            if nextPhase == .longBreak {
-                return L("Pomodoro Long Break Notification Body")
+        case .focusCompleted(let nextPhase, let minutes):
+            if nextPhase == .idle {
+                return L("Short focus complete. Time to prepare for your event.")
             }
-            return L("Pomodoro Short Break Notification Body")
+            if nextPhase == .longBreak {
+                return LF("Four pomodoros completed. Take a %d-minute break.", minutes)
+            }
+            return LF("Take a %d-minute break.", minutes)
         case .breakCompleted:
             return L("Pomodoro Break Completed Notification Body")
         }

@@ -1208,11 +1208,14 @@ private struct MeetingActionButton: View {
     let calendarColor: Color
     let opener: MeetingActionOpener
     let onJoinMeeting: (() -> Void)?
+    @State private var failed = false
 
     var body: some View {
         Button {
-            _ = opener.open(action)
-            onJoinMeeting?()
+            failed = !opener.open(action)
+            if !failed {
+                onJoinMeeting?()
+            }
         } label: {
             HStack(spacing: 8) {
                 MeetingPlatformMark(platform: action.platform, style: .detail)
@@ -1230,6 +1233,11 @@ private struct MeetingActionButton: View {
             .foregroundStyle(.white)
         }
         .buttonStyle(.plain)
+        .onChange(of: action) { _, _ in failed = false }
+
+        if failed {
+            MeetingOpenFailureView(action: action)
+        }
     }
 }
 

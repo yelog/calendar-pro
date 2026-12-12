@@ -3,6 +3,15 @@ import Foundation
 
 @MainActor
 final class MenuBarViewModel: ObservableObject {
+    private struct HolidayHintKey: Equatable {
+        let day: Date
+        let timeZoneID: String
+        let regionID: String
+        let holidaySetIDs: [String]
+        let revision: Int
+        let language: String
+    }
+
     @Published private(set) var displayText: String = ""
     @Published private(set) var refreshGranularity: RefreshGranularity = .minute
     @Published private(set) var weatherDescriptor: WeatherDescriptor = .empty
@@ -23,6 +32,7 @@ final class MenuBarViewModel: ObservableObject {
     private var weatherNextRefreshDate: Date = .distantPast
     private var weatherFailureCount = 0
     private var isRunning = false
+    private var holidayHintCache: (key: HolidayHintKey, text: String?)?
 
     init(
         settingsStore: SettingsStore,
@@ -126,7 +136,7 @@ final class MenuBarViewModel: ObservableObject {
             weatherText: weatherText
         )
 
-        displayText = renderer.render(
+        let baseText = renderer.render(
             now: currentDate,
             preferences: prefs,
             locale: localeProvider(),
@@ -134,8 +144,60 @@ final class MenuBarViewModel: ObservableObject {
             timeZone: timeZoneProvider(),
             supplementalText: fullSupplemental
         )
+        displayText = [baseText, holidayHint(at: currentDate, preferences: prefs)]
+            .compactMap { $0 }
+            .filter { !$0.isEmpty }
+            .joined(separator: "  ")
 
         fetchWeatherIfNeeded(with: prefs, currentDate: currentDate)
+    }
+
+    private func holidayHint(at now: Date, preferences: MenuBarPreferences) -> String? {
+        guard preferences.showHolidayCountdown, let region = preferences.workRegionID else { return nil }
+        let calendar = calendarProvider()
+        let key = HolidayHintKey(
+            day: calendar.startOfDay(for: now),
+            timeZoneID: calendar.timeZone.identifier,
+            regionID: region,
+            holidaySetIDs: preferences.enabledHolidayIDs,
+            revision: settingsStore.holidayDataRevision,
+            language: AppLocalization.languageCode
+        )
+        // Cache even an empty week. The clock can tick every second.
+        if let cached = holidayHintCache, cached.key == key { return cached.text }
+        let hint = Self.holidayHintText(at: now, preferences: preferences, calendar: calendar, registry: registry)
+        holidayHintCache = (key, hint)
+        return hint
+    }
+
+    static func holidayHintText(
+        at now: Date,
+        preferences: MenuBarPreferences,
+        calendar: Calendar,
+        registry: HolidayProviderRegistry
+    ) -> String? {
+        guard preferences.showHolidayCountdown, let region = preferences.workRegionID else { return nil }
+        let days = (0...7).compactMap { offset in
+            calendar.date(byAdding: .day, value: offset, to: now).map { calendar.startOfDay(for: $0) }
+        }
+        guard days.count == 8, let map = try? HolidayResolver(registry: registry, calendar: calendar).holidaysByDay(
+            for: days,
+            activeRegionIDs: [region],
+            enabledHolidaySetIDs: preferences.enabledHolidayIDs
+        ) else { return nil }
+
+        if map[days[1]]?.contains(where: { $0.kind == .workingAdjustmentDay }) == true {
+            return L("Make-up workday tomorrow")
+        }
+        for (offset, date) in days.enumerated() {
+            guard let holiday = map[date]?.first(where: {
+                $0.kind == .statutoryHoliday || $0.kind == .publicHoliday
+            }) else { continue }
+            guard offset != 0 else { return nil }
+            let name = holiday.name.count <= 12 ? holiday.name : L("Holiday")
+            return offset == 1 ? LF("%@ tomorrow", name) : LF("%@ in %d days", name, offset)
+        }
+        return nil
     }
 
     private func fetchWeatherIfNeeded(with prefs: MenuBarPreferences, currentDate: Date) {

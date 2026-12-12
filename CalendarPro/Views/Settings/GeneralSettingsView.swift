@@ -2,6 +2,7 @@ import SwiftUI
 
 struct GeneralSettingsView: View {
     @ObservedObject var store: SettingsStore
+    let shortcutController: GlobalShortcutController
 
     var body: some View {
         ScrollView {
@@ -74,33 +75,15 @@ struct GeneralSettingsView: View {
                     }
                 }
 
-                if LocaleFeatureAvailability.showAlmanacFeatures {
-                    GeneralSettingsSection(L("Panel Info")) {
-                        GeneralSettingsRow(
-                            title: L("Show Weather"),
-                            description: L("Show Weather Description")
-                        ) {
-                            Toggle("", isOn: showWeatherBinding)
-                                .labelsHidden()
-                        }
+                PanelLayoutSettings(store: store)
 
-                        if store.menuBarPreferences.showWeather {
-                            Divider()
-
-                            WeatherLocationSettings(store: store)
-                        }
-
-                        Divider()
-
-                        GeneralSettingsRow(
-                            title: L("Show Almanac"),
-                            description: L("Show Almanac Description")
-                        ) {
-                            Toggle("", isOn: showAlmanacBinding)
-                                .labelsHidden()
-                        }
+                if store.menuBarPreferences.showWeather {
+                    GeneralSettingsSection(L("Weather")) {
+                        WeatherLocationSettings(store: store)
                     }
                 }
+
+                GlobalShortcutSettingsView(controller: shortcutController)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 30)
@@ -133,20 +116,6 @@ struct GeneralSettingsView: View {
         Binding(
             get: { store.menuBarPreferences.highlightWeekends },
             set: { store.setHighlightWeekends($0) }
-        )
-    }
-
-    private var showAlmanacBinding: Binding<Bool> {
-        Binding(
-            get: { store.menuBarPreferences.showAlmanac },
-            set: { store.setShowAlmanac($0) }
-        )
-    }
-
-    private var showWeatherBinding: Binding<Bool> {
-        Binding(
-            get: { store.menuBarPreferences.showWeather },
-            set: { store.setShowWeather($0) }
         )
     }
 

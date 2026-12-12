@@ -207,6 +207,7 @@ struct ReminderCreationRequest: Equatable {
 @MainActor
 final class EventService: ObservableObject {
     @Published private(set) var authorizationStatus: EKAuthorizationStatus = .notDetermined
+    @Published private(set) var reminderAuthorizationStatus: EKAuthorizationStatus = .notDetermined
     @Published private(set) var calendars: [EKCalendar] = []
     @Published private(set) var isAuthorized: Bool = false
     @Published private(set) var remindersAuthorized: Bool = false
@@ -231,41 +232,28 @@ final class EventService: ObservableObject {
         let eventStatus = EKEventStore.authorizationStatus(for: .event)
         let reminderStatus = EKEventStore.authorizationStatus(for: .reminder)
         
-        isAuthorized = eventStatus == .fullAccess || eventStatus == .writeOnly
-        remindersAuthorized = reminderStatus == .fullAccess
-        authorizationStatus = eventStatus
+        if authorizationStatus != eventStatus {
+            authorizationStatus = eventStatus
+            isAuthorized = eventStatus == .fullAccess
+            calendars = isAuthorized ? eventStore.calendars(for: .event) : []
+        }
+        if reminderAuthorizationStatus != reminderStatus {
+            reminderAuthorizationStatus = reminderStatus
+            remindersAuthorized = reminderStatus == .fullAccess
+            reminderCalendars = remindersAuthorized ? eventStore.calendars(for: .reminder) : []
+        }
     }
     
     func requestAccess() async -> Bool {
-        do {
-            let eventGranted = try await eventStore.requestFullAccessToEvents()
-            isAuthorized = eventGranted
-            authorizationStatus = eventGranted ? .fullAccess : .denied
-            
-            if eventGranted {
-                fetchCalendars()
-            }
-            
-            return eventGranted
-        } catch {
-            isAuthorized = false
-            authorizationStatus = .denied
-            return false
-        }
+        _ = try? await eventStore.requestFullAccessToEvents()
+        checkAuthorizationStatus()
+        return isAuthorized
     }
     
     func requestReminderAccess() async -> Bool {
-        do {
-            let granted = try await eventStore.requestFullAccessToReminders()
-            remindersAuthorized = granted
-            if granted {
-                fetchReminderCalendars()
-            }
-            return granted
-        } catch {
-            remindersAuthorized = false
-            return false
-        }
+        _ = try? await eventStore.requestFullAccessToReminders()
+        checkAuthorizationStatus()
+        return remindersAuthorized
     }
     
     func fetchCalendars() {
@@ -304,6 +292,48 @@ final class EventService: ObservableObject {
             }
     }
     
+    /// Resolve timed commitments in one query, including events that cross
+    /// midnight or started before the window. The end is exclusive.
+    func fetchBusyDays(in range: DateInterval, enabledCalendarIDs: [String], calendar: Calendar) -> Set<Date> {
+        guard authorizationStatus == .fullAccess else { return [] }
+        let selected = enabledCalendarIDs.isEmpty ? calendars : calendars.filter {
+            enabledCalendarIDs.contains($0.calendarIdentifier)
+        }
+        guard !selected.isEmpty else { return [] }
+        let window = CalendarItemDateResolver.queryWindow(from: range.start, through: range.end, calendar: calendar)
+        let predicate = eventStore.predicateForEvents(withStart: window.start, end: window.end, calendars: selected)
+        return Self.busyDays(
+            for: eventStore.events(matching: predicate),
+            in: range,
+            enabledCalendarIDs: enabledCalendarIDs,
+            calendar: calendar
+        )
+    }
+
+    static func busyDays(
+        for events: [EKEvent], in range: DateInterval, enabledCalendarIDs: [String], calendar: Calendar
+    ) -> Set<Date> {
+        var days = Set<Date>()
+        for event in events {
+            guard !event.isAllDay, !event.isCanceled, event.availability != .free,
+                  enabledCalendarIDs.isEmpty || enabledCalendarIDs.contains(event.calendar?.calendarIdentifier ?? ""),
+                  event.attendees?.contains(where: { $0.isCurrentUser && $0.participantStatus == .declined }) != true
+            else { continue }
+            let start = CalendarItemDateResolver.eventDate(event.startDate, event: event, calendar: calendar)
+            let end = CalendarItemDateResolver.eventDate(event.endDate, event: event, calendar: calendar)
+            let lower = max(start, range.start)
+            let upper = min(end, range.end)
+            guard lower < upper else { continue }
+            var date = calendar.startOfDay(for: lower)
+            while date < upper {
+                days.insert(date)
+                guard let next = calendar.dateInterval(of: .day, for: date)?.end, next > date else { break }
+                date = next
+            }
+        }
+        return days
+    }
+
     func fetchReminders(
         for date: Date,
         enabledCalendarIDs: [String],
@@ -496,13 +526,14 @@ final class EventService: ObservableObject {
         enabledCalendarIDs: [String],
         includeReminders: Bool,
         enabledReminderCalendarIDs: [String],
-        calendar: Calendar? = nil
+        calendar: Calendar? = nil,
+        includeEvents: Bool = true
     ) async -> [CalendarItem] {
         let calendar = CalendarItemDateResolver.snapshot(calendar ?? calendarProvider())
         guard pastStart < futureEnd else { return [] }
         var items: [CalendarItem] = []
 
-        if isAuthorized {
+        if includeEvents && isAuthorized {
             let queryWindow = CalendarItemDateResolver.queryWindow(
                 from: pastStart,
                 through: futureEnd,
@@ -618,7 +649,7 @@ final class EventService: ObservableObject {
 
     static func event(_ event: EKEvent, isOn date: Date, calendar: Calendar) -> Bool {
         let dayStart = calendar.startOfDay(for: date)
-        guard let dayEnd = calendar.date(byAdding: .day, value: 1, to: dayStart) else { return false }
+        guard let dayEnd = calendar.dateInterval(of: .day, for: dayStart)?.end else { return false }
         let startDate = CalendarItemDateResolver.eventDate(event.startDate, event: event, calendar: calendar)
         let endDate = CalendarItemDateResolver.eventDate(event.endDate, event: event, calendar: calendar)
         return startDate < dayEnd && endDate > dayStart
@@ -817,6 +848,60 @@ final class EventService: ObservableObject {
         return event
     }
 
+    /// Stage the whole batch in a separate store. On failure its pending
+    /// changes are discarded without invalidating the open editor's objects.
+    func createLeavePlaceholders(
+        for opportunity: VacationOpportunity, calendarIdentifier: String, calendar: Calendar
+    ) throws -> Int {
+        guard authorizationStatus == .fullAccess, EKEventStore.authorizationStatus(for: .event) == .fullAccess else {
+            throw NSError(domain: "CalendarPro.EventCreation", code: 1,
+                          userInfo: [NSLocalizedDescriptionKey: L("Calendar Access Required")])
+        }
+        let store = EKEventStore()
+        guard let target = store.calendar(withIdentifier: calendarIdentifier),
+              target.allowsContentModifications, target.allowedEntityTypes.contains(.event) else {
+            throw NSError(domain: "CalendarPro.EventCreation", code: 2,
+                          userInfo: [NSLocalizedDescriptionKey: L("No writable calendar is available.")])
+        }
+
+        let requests = try opportunity.placeholderRequests(calendarIdentifier: calendarIdentifier, calendar: calendar)
+        guard let start = requests.first?.startDate, let end = requests.last?.endDate else { return 0 }
+        // Check only this destination, using the same fresh store that will commit.
+        let window = CalendarItemDateResolver.queryWindow(from: start, through: end, calendar: calendar)
+        let predicate = store.predicateForEvents(withStart: window.start, end: window.end, calendars: [target])
+        let missing = Self.missingLeaveRequests(requests, existing: store.events(matching: predicate))
+        for request in missing {
+            let event = EKEvent(eventStore: store)
+            event.calendar = target
+            Self.applyLeavePlaceholder(request, to: event)
+            try store.save(event, span: .thisEvent, commit: false)
+        }
+        if !missing.isEmpty { try store.commit() }
+        return missing.count
+    }
+
+    static func applyLeavePlaceholder(_ request: CalendarEventCreationRequest, to event: EKEvent) {
+        event.title = request.title
+        // The exclusive next day can start at 01:00 in the display zone.
+        // EventKit would include that day after rebasing to a zone with a
+        // regular midnight. Assign its normalized inclusive end only here.
+        var normalized = request
+        normalized.endDate = request.endDate.addingTimeInterval(-1)
+        normalized.applySchedule(to: event, isNew: true)
+    }
+
+    static func missingLeaveRequests(
+        _ requests: [CalendarEventCreationRequest], existing: [EKEvent]
+    ) -> [CalendarEventCreationRequest] {
+        requests.filter { request in
+            !existing.contains { event in
+                event.isAllDay && !event.isCanceled && event.title == request.title
+                    && event.calendar?.calendarIdentifier == request.calendarIdentifier
+                    && Self.event(event, isOn: request.startDate, calendar: request.calendar)
+            }
+        }
+    }
+
     func updateEvent(_ event: EKEvent, with request: CalendarEventCreationRequest) throws {
         guard isAuthorized else {
             throw NSError(
@@ -933,6 +1018,7 @@ final class EventService: ObservableObject {
         debounceTask = Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(300))
             guard !Task.isCancelled else { return }
+            checkAuthorizationStatus()
             fetchCalendars()
             fetchReminderCalendars()
             storeChangeRevision += 1

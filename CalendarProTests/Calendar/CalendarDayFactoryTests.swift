@@ -2,6 +2,25 @@ import XCTest
 @testable import CalendarPro
 
 final class CalendarDayFactoryTests: XCTestCase {
+    func testSecondaryRegionHolidayDoesNotOverrideWorkRegion() throws {
+        var preferences = MenuBarPreferences.default
+        preferences.activeRegionIDs = ["mainland-cn", "hong-kong"]
+        let factory = CalendarDayFactory.makePreview()
+        let date = makeDate(year: 2027, month: 9, day: 16)
+        let mainland = try factory.makeDay(for: date, preferences: preferences)
+        XCTAssertFalse(mainland.badges.contains { $0.kind == .publicHoliday })
+        XCTAssertTrue(mainland.supplementalBadges.contains { $0.kind == .publicHoliday && $0.text.contains(" · ") })
+
+        preferences.activeRegionIDs.reverse()
+        let grid = try factory.makeMonthGrid(for: date, preferences: preferences)
+        let hongKong = try XCTUnwrap(grid.first { $0.solarText == "16" && $0.isInDisplayedMonth })
+        XCTAssertTrue(hongKong.badges.contains { $0.kind == .publicHoliday })
+        XCTAssertFalse(hongKong.supplementalBadges.contains { $0.kind == .publicHoliday })
+        let festival = try XCTUnwrap(grid.first { $0.solarText == "15" && $0.isInDisplayedMonth })
+        XCTAssertFalse(festival.badges.contains { $0.kind == .statutoryHoliday })
+        XCTAssertTrue(festival.supplementalBadges.contains { $0.kind == .statutoryHoliday })
+    }
+
     func testDayFactoryAddsHolidayBadgeAndLunarText() throws {
         let factory = CalendarDayFactory.makePreview()
         let day = try factory.makeDay(

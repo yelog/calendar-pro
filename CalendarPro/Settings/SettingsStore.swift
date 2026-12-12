@@ -56,10 +56,6 @@ final class SettingsStore: ObservableObject {
 
         migrateMenuBarPreferencesIfNeeded()
         syncLaunchAtLoginState()
-
-        if !launchAtLoginEnabled {
-            setLaunchAtLoginEnabled(true)
-        }
     }
 
     func setAppLanguage(_ appLanguage: AppLanguage) {
@@ -180,6 +176,11 @@ final class SettingsStore: ObservableObject {
         persistPomodoroPreferences()
     }
 
+    func setPomodoroDuration(_ minutes: Int, for kind: PomodoroDuration) {
+        pomodoroPreferences.setDuration(minutes, for: kind)
+        persistPomodoroPreferences()
+    }
+
     func setPomodoroMenuBarStyle(_ style: PomodoroMenuBarStyle) {
         var prefs = pomodoroPreferences
         prefs.menuBarStyle = style
@@ -231,6 +232,48 @@ final class SettingsStore: ObservableObject {
         var prefs = menuBarPreferences
         prefs.activeRegionIDs = activeRegions
         menuBarPreferences = prefs
+        persistMenuBarPreferences()
+    }
+
+    func setWorkRegion(_ regionID: String) {
+        guard let index = menuBarPreferences.activeRegionIDs.firstIndex(of: regionID), index > 0 else { return }
+        var regions = menuBarPreferences.activeRegionIDs
+        regions.remove(at: index)
+        regions.insert(regionID, at: 0)
+        menuBarPreferences.activeRegionIDs = regions
+        persistMenuBarPreferences()
+    }
+
+    func applyPanelPreset(_ preset: PanelPreset) {
+        menuBarPreferences.apply(preset)
+        persistMenuBarPreferences()
+    }
+
+    func movePanelModule(_ module: PanelModule, by delta: Int) {
+        var order = menuBarPreferences.panelOrder
+        guard let index = order.firstIndex(of: module), order.indices.contains(index + delta) else { return }
+        order.swapAt(index, index + delta)
+        menuBarPreferences.panelOrder = order
+        persistMenuBarPreferences()
+    }
+
+    func setBoardDefaultExpanded(_ enabled: Bool) {
+        menuBarPreferences.boardDefaultExpanded = enabled
+        persistMenuBarPreferences()
+    }
+
+    func setShowMeetingCountdown(_ enabled: Bool) {
+        menuBarPreferences.showMeetingCountdown = enabled
+        persistMenuBarPreferences()
+    }
+
+    func setShowHolidayCountdown(_ enabled: Bool) {
+        menuBarPreferences.showHolidayCountdown = enabled
+        persistMenuBarPreferences()
+    }
+
+    func setHideMeetingTitles(_ enabled: Bool) {
+        menuBarPreferences.hideMeetingTitles = enabled
         persistMenuBarPreferences()
     }
 
@@ -644,7 +687,7 @@ final class SettingsStore: ObservableObject {
         userDefaults.set(data, forKey: pomodoroPreferencesKey)
     }
 
-    private func syncLaunchAtLoginState() {
+    func syncLaunchAtLoginState() {
         let status = launchAtLoginController.status()
         launchAtLoginStatus = status
         launchAtLoginEnabled = status.isEnabled

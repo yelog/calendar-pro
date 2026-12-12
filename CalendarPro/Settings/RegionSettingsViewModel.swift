@@ -17,6 +17,7 @@ final class RegionSettingsViewModel: ObservableObject {
     }
 
     @Published private(set) var availableRegions: [RegionOption] = []
+    @Published private(set) var workRegionID: String?
     @Published private(set) var refreshStatusMessage: String = ""
     @Published private(set) var isRefreshingFeed = false
 
@@ -61,6 +62,10 @@ final class RegionSettingsViewModel: ObservableObject {
 
     func setRegionEnabled(_ isEnabled: Bool, regionID: String) {
         store.setRegionEnabled(isEnabled, regionID: regionID)
+    }
+
+    func setWorkRegion(_ id: String) {
+        store.setWorkRegion(id)
     }
 
     func setHolidaySetEnabled(_ isEnabled: Bool, holidaySetID: String) {
@@ -122,6 +127,7 @@ final class RegionSettingsViewModel: ObservableObject {
     }
 
     private func rebuild(from preferences: MenuBarPreferences) {
+        workRegionID = preferences.workRegionID
         let explicitEnabledSets = Set(preferences.enabledHolidayIDs)
         let useExplicitSets = !preferences.enabledHolidayIDs.isEmpty
 

@@ -1,13 +1,7 @@
 import AppKit
 import XCTest
 
-private final class LaunchState: @unchecked Sendable {
-    var error: Error?
-}
-
 final class CalendarPopoverUITests: XCTestCase {
-    private let bundleIdentifier = "com.yelog.CalendarPro"
-
     override func setUpWithError() throws {
         continueAfterFailure = false
         terminateExistingInstances()
@@ -18,6 +12,35 @@ final class CalendarPopoverUITests: XCTestCase {
     }
 
     @MainActor
+    func testSearchAndReturnToCalendarWithoutGrantingAccess() throws {
+        let suiteName = "CalendarSearchUITests-\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer {
+            terminateExistingInstances()
+            defaults.removePersistentDomain(forName: suiteName)
+        }
+        let app = XCUIApplication(url: try applicationURL())
+        try launchApplication(app, environment: [
+            "CALENDAR_PRO_UI_TEST_DEFAULTS_SUITE": suiteName,
+            "CALENDAR_PRO_UI_TEST_NOW": "2027-02-10T12:00:00Z"
+        ])
+        let search = app.buttons["calendar-search"]
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        app.typeKey("f", modifierFlags: .command)
+        let text = app.textFields["calendar-search-title"]
+        XCTAssertTrue(text.waitForExistence(timeout: 5))
+        text.typeKey("r", modifierFlags: [])
+        XCTAssertEqual(text.value as? String, "r")
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        app.buttons["vacation-guide-button"].click()
+        let picker = app.descendants(matching: .any)["vacation-mode"]
+        XCTAssertTrue(picker.waitForExistence(timeout: 5))
+        picker.radioButtons.element(boundBy: 1).click()
+        XCTAssertTrue(app.descendants(matching: .any)["workday-result"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
     func testTimeZonePickerUpdatesOpenCalendarAndPersistsSelection() throws {
         let suiteName = "CalendarPopoverTimeZonePickerUITests-\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
@@ -25,17 +48,15 @@ final class CalendarPopoverUITests: XCTestCase {
             terminateExistingInstances()
             defaults.removePersistentDomain(forName: suiteName)
         }
-        defaults.set("Pacific/Honolulu", forKey: "appTimeZoneIdentifier")
-        defaults.synchronize()
         let environment = [
             "CALENDAR_PRO_UI_TEST_DEFAULTS_SUITE": suiteName,
-            "CALENDAR_PRO_UI_TEST_NOW": "2026-12-31T12:30:00Z"
+            "CALENDAR_PRO_UI_TEST_NOW": "2027-01-01T04:30:00Z"
         ]
         let app = XCUIApplication(url: try applicationURL())
-        try launchApplication(app, environment: environment)
+        try launchApplication(app, environment: environment, initialZone: "Pacific/Honolulu")
         let year = app.buttons["calendar-popover-year"]
         XCTAssertTrue(year.waitForExistence(timeout: 5))
-        XCTAssertTrue(year.label.contains("2026"))
+        XCTAssertTrue(year.label.contains("2026"), year.debugDescription)
 
         app.buttons["calendar-popover-settings"].click()
         let picker = app.buttons["timeZonePicker"]
@@ -44,11 +65,10 @@ final class CalendarPopoverUITests: XCTestCase {
         picker.click()
         let search = app.textFields["timeZoneSearch"]
         XCTAssertTrue(search.waitForExistence(timeout: 5))
-        search.click()
-        search.typeText("Pacific/Kiritimati")
-        let option = app.buttons["timeZoneOption-Pacific/Kiritimati"]
+        // Use a visible UTC zone. Synthesized text can switch macOS input sources
+        // and dismiss this transient picker before the selection click.
+        let option = app.buttons["timeZoneOption-Africa/Abidjan"]
         XCTAssertTrue(option.waitForExistence(timeout: 5))
-        attachScreenshot(app, name: "time-zone-picker-search")
         option.click()
 
         let yearUpdated = expectation(for: NSPredicate(format: "label CONTAINS %@", "2027"), evaluatedWith: year)
@@ -56,7 +76,35 @@ final class CalendarPopoverUITests: XCTestCase {
         app.terminate()
         try launchApplication(app, environment: environment)
         XCTAssertTrue(year.waitForExistence(timeout: 5))
-        XCTAssertTrue(year.label.contains("2027"))
+        XCTAssertTrue(year.label.contains("2027"), year.debugDescription)
+    }
+
+    @MainActor
+    func testPanelPresetsImmediatelyHideAndRestoreTheSchedule() throws {
+        let suiteName = "CalendarPanelPresetUITests-\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer {
+            terminateExistingInstances()
+            defaults.removePersistentDomain(forName: suiteName)
+        }
+        let app = XCUIApplication(url: try applicationURL())
+        try launchApplication(app, environment: ["CALENDAR_PRO_UI_TEST_DEFAULTS_SUITE": suiteName])
+        let schedule = app.descendants(matching: .any)["calendar-popover-day-events"]
+        XCTAssertTrue(schedule.waitForExistence(timeout: 5))
+        app.buttons["calendar-popover-settings"].click()
+        let minimal = app.buttons["panel-preset-minimal"]
+        XCTAssertTrue(minimal.waitForExistence(timeout: 5))
+        let scroll = app.windows["设置"].scrollViews.firstMatch
+        if minimal.frame.maxY > scroll.frame.maxY {
+            scroll.scroll(byDeltaX: 0, deltaY: -240)
+        }
+        XCTAssertTrue(minimal.isHittable, minimal.debugDescription)
+        minimal.click()
+        XCTAssertTrue(schedule.waitForNonExistence(timeout: 3), minimal.debugDescription)
+        XCTAssertFalse(app.buttons["calendar-search"].exists)
+        app.buttons["panel-preset-office"].click()
+        XCTAssertTrue(schedule.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["calendar-search"].exists)
     }
 
     @MainActor
@@ -89,11 +137,9 @@ final class CalendarPopoverUITests: XCTestCase {
                 "admin1": "Shanghai"
             ]
         ]
-        defaults.set(try JSONSerialization.data(withJSONObject: preferences), forKey: "menuBarPreferences")
-        defaults.synchronize()
 
         let app = XCUIApplication(url: try applicationURL())
-        try launchApplication(app, environment: ["CALENDAR_PRO_UI_TEST_DEFAULTS_SUITE": suiteName])
+        try launchApplication(app, environment: ["CALENDAR_PRO_UI_TEST_DEFAULTS_SUITE": suiteName], preferences: preferences)
         let settingsButton = app.buttons["calendar-popover-settings"]
         XCTAssertTrue(settingsButton.waitForExistence(timeout: 5))
         settingsButton.click()
@@ -109,32 +155,28 @@ final class CalendarPopoverUITests: XCTestCase {
     }
 
     @MainActor
-    func testPopoverUsesPersistedAppTimeZoneAcrossYearBoundary() throws {
+    func testPopoverUsesConfiguredAppTimeZoneAcrossYearBoundary() throws {
         let suiteName = "CalendarPopoverTimeZoneUITests-\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
         defer {
             terminateExistingInstances()
             defaults.removePersistentDomain(forName: suiteName)
         }
-        defaults.set("Pacific/Kiritimati", forKey: "appTimeZoneIdentifier")
-        defaults.synchronize()
         let environment = [
             "CALENDAR_PRO_UI_TEST_DEFAULTS_SUITE": suiteName,
             "CALENDAR_PRO_UI_TEST_NOW": "2026-12-31T12:30:00Z"
         ]
         let app = XCUIApplication(url: try applicationURL())
-        try launchApplication(app, environment: environment)
+        try launchApplication(app, environment: environment, initialZone: "Pacific/Kiritimati")
         let year = app.buttons["calendar-popover-year"]
         XCTAssertTrue(year.waitForExistence(timeout: 5))
-        XCTAssertTrue(year.label.contains("2027"))
+        XCTAssertTrue(year.label.contains("2027"), year.debugDescription)
         attachScreenshot(app, name: "time-zone-kiritimati-new-year")
 
         app.terminate()
-        defaults.set("Pacific/Honolulu", forKey: "appTimeZoneIdentifier")
-        defaults.synchronize()
-        try launchApplication(app, environment: environment)
+        try launchApplication(app, environment: environment, initialZone: "Pacific/Honolulu")
         XCTAssertTrue(year.waitForExistence(timeout: 5))
-        XCTAssertTrue(year.label.contains("2026"))
+        XCTAssertTrue(year.label.contains("2026"), year.debugDescription)
         attachScreenshot(app, name: "time-zone-honolulu-previous-year")
     }
 
@@ -163,14 +205,12 @@ final class CalendarPopoverUITests: XCTestCase {
         let app = XCUIApplication(url: try applicationURL())
         try launchApplication(app, environment: environment)
 
-        let springFestival = app.descendants(matching: .any)["calendar-day-2027-02-06"]
-        XCTAssertTrue(springFestival.waitForExistence(timeout: 5))
-        XCTAssertTrue(springFestival.label.contains("春节"))
-        XCTAssertTrue(springFestival.label.contains("OFF"))
+        let springFestival = try dayText("2027-02-06", in: app)
+        XCTAssertTrue(springFestival.contains("春节"))
+        XCTAssertTrue(springFestival.contains("休"))
 
-        let adjustmentWorkday = app.descendants(matching: .any)["calendar-day-2027-02-14"]
-        XCTAssertTrue(adjustmentWorkday.exists)
-        XCTAssertTrue(adjustmentWorkday.label.contains("WRK"))
+        let adjustmentWorkday = try dayText("2027-02-14", in: app)
+        XCTAssertTrue(adjustmentWorkday.contains("班"))
         attachScreenshot(app, name: "holiday-schedule-2027")
     }
 
@@ -241,19 +281,17 @@ final class CalendarPopoverUITests: XCTestCase {
             "showRemindersBoard": false,
             "eventListMode": "day"
         ]
-        defaults.set(try JSONSerialization.data(withJSONObject: preferences), forKey: "menuBarPreferences")
-        defaults.synchronize()
         let environment = ["CALENDAR_PRO_UI_TEST_DEFAULTS_SUITE": suiteName]
         let app = XCUIApplication(url: try applicationURL())
-        try launchApplication(app, environment: environment)
+        try launchApplication(app, environment: environment, preferences: preferences)
 
-        let picker = app.segmentedControls["calendar-popover-event-view-picker"]
+        let picker = app.descendants(matching: .any)["calendar-popover-event-view-picker"]
         XCTAssertTrue(picker.waitForExistence(timeout: 5))
         XCTAssertTrue(app.descendants(matching: .any)["calendar-popover-day-events"].exists)
         XCTAssertFalse(app.descendants(matching: .any)["calendar-popover-overview-events"].exists)
         attachScreenshot(app, name: "day-view")
 
-        picker.buttons.element(boundBy: 1).click()
+        picker.radioButtons.element(boundBy: 1).click()
         XCTAssertTrue(app.descendants(matching: .any)["calendar-popover-overview-events"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.descendants(matching: .any)["calendar-popover-day-events"].exists)
         XCTAssertFalse(app.buttons["calendar-popover-upcoming-toggle"].exists)
@@ -264,14 +302,14 @@ final class CalendarPopoverUITests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["calendar-popover-overview-events"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.descendants(matching: .any)["calendar-popover-day-events"].exists)
 
-        app.segmentedControls["calendar-popover-event-view-picker"].buttons.element(boundBy: 0).click()
+        picker.radioButtons.element(boundBy: 0).click()
         XCTAssertTrue(app.descendants(matching: .any)["calendar-popover-day-events"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.descendants(matching: .any)["calendar-popover-overview-events"].exists)
     }
 
     @MainActor
     private func attachScreenshot(_ app: XCUIApplication, name: String) {
-        let attachment = XCTAttachment(screenshot: app.screenshot())
+        let attachment = XCTAttachment(screenshot: app.windows.firstMatch.screenshot())
         attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)
@@ -280,35 +318,23 @@ final class CalendarPopoverUITests: XCTestCase {
     @MainActor
     private func launchApplication(
         _ app: XCUIApplication,
-        environment: [String: String] = [:]
+        environment: [String: String] = [:],
+        initialZone: String? = nil,
+        preferences: [String: Any]? = nil
     ) throws {
-        let configuration = NSWorkspace.OpenConfiguration()
-        configuration.activates = true
-        configuration.createsNewApplicationInstance = true
-        configuration.environment = ["CALENDAR_PRO_UI_TEST_MODE": "popover-window"]
+        try checkIsolatedLaunch(at: applicationURL())
+        app.launchArguments = ["-appLanguage", "simplifiedChinese"]
+        if let initialZone {
+            app.launchArguments += ["-appTimeZoneIdentifier", initialZone]
+        }
+        if let preferences {
+            let data = try JSONSerialization.data(withJSONObject: preferences)
+            let hex = data.map { String(format: "%02x", $0) }.joined()
+            app.launchArguments += ["-menuBarPreferences", "<\(hex)>"]
+        }
+        app.launchEnvironment = ["CALENDAR_PRO_UI_TEST_MODE": "popover-window"]
             .merging(environment) { _, override in override }
-        configuration.arguments = ["-appLanguage", "simplifiedChinese"]
-
-        let appURL = try applicationURL()
-        let launchExpectation = expectation(description: "launch CalendarPro")
-        let launchState = LaunchState()
-
-        NSWorkspace.shared.openApplication(at: appURL, configuration: configuration) { _, error in
-            launchState.error = error
-            launchExpectation.fulfill()
-        }
-
-        wait(for: [launchExpectation], timeout: 10)
-        if let error = launchState.error {
-            throw error
-        }
-
-        let testApplicationPath = appURL.resolvingSymlinksInPath().standardizedFileURL.path
-        let testApplication = NSRunningApplication.runningApplications(withBundleIdentifier: bundleIdentifier)
-            .first { $0.bundleURL?.resolvingSymlinksInPath().standardizedFileURL.path == testApplicationPath }
-        testApplication?.activate(options: [.activateAllWindows])
-        app.activate()
-        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10))
+        app.launch()
     }
 }
     
@@ -316,11 +342,7 @@ private extension CalendarPopoverUITests {
     @MainActor
     func launchHolidayCalendar(regions: [String], on date: String) throws -> XCUIApplication {
         let url = try applicationURL()
-        let appID = try XCTUnwrap(Bundle(url: url)?.bundleIdentifier)
-        let otherInstance = NSRunningApplication.runningApplications(withBundleIdentifier: appID).contains {
-            $0.bundleURL?.resolvingSymlinksInPath() != url.resolvingSymlinksInPath()
-        }
-        XCTAssertFalse(otherInstance, "Another CalendarPro instance is running. Use the isolated holiday UI test command in README.")
+        try checkIsolatedLaunch(at: url)
         let app = XCUIApplication(url: url)
         let preferences = try JSONSerialization.data(withJSONObject: holidayPreferences(activeRegionIDs: regions))
         let hex = preferences.map { String(format: "%02x", $0) }.joined()
@@ -364,6 +386,15 @@ private extension CalendarPopoverUITests {
         ]
     }
 
+    func checkIsolatedLaunch(at url: URL) throws {
+        let id = try XCTUnwrap(Bundle(url: url)?.bundleIdentifier)
+        let testURL = url.resolvingSymlinksInPath().standardizedFileURL
+        let conflict = NSRunningApplication.runningApplications(withBundleIdentifier: id).contains {
+            $0.bundleURL?.resolvingSymlinksInPath().standardizedFileURL != testURL
+        }
+        try XCTSkipIf(conflict, "Another CalendarPro instance is running. Use the isolated UI test command in README.")
+    }
+
     func applicationURL() throws -> URL {
         let productsDirectory = Bundle.main.bundleURL.deletingLastPathComponent()
         let appURL = productsDirectory.appendingPathComponent("CalendarPro.app")
@@ -378,9 +409,10 @@ private extension CalendarPopoverUITests {
     }
 
     func terminateExistingInstances() {
-        guard let testAppURL = try? applicationURL().standardizedFileURL else { return }
+        guard let testAppURL = try? applicationURL().resolvingSymlinksInPath().standardizedFileURL,
+              let bundleIdentifier = Bundle(url: testAppURL)?.bundleIdentifier else { return }
         NSRunningApplication.runningApplications(withBundleIdentifier: bundleIdentifier).forEach { runningApplication in
-            guard runningApplication.bundleURL?.standardizedFileURL == testAppURL else { return }
+            guard runningApplication.bundleURL?.resolvingSymlinksInPath().standardizedFileURL == testAppURL else { return }
             _ = runningApplication.terminate()
         }
     }

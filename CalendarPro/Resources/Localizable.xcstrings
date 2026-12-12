@@ -4,6 +4,9 @@
     "" : {
 
     },
+    "–" : {
+
+    },
     "·" : {
 
     },
@@ -57,6 +60,70 @@
           }
         }
       }
+    },
+    "%@ %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ %2$@"
+          }
+        }
+      }
+    },
+    "%@ in %d days" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ in %d days"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "距%@ %d 天"
+          }
+        }
+      }
+    },
+    "%@ is unavailable. Try a different shortcut." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ is unavailable. Try a different shortcut."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法使用 %@，请尝试其他快捷键。"
+          }
+        }
+      }
+    },
+    "%@ tomorrow" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ tomorrow"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "明天%@"
+          }
+        }
+      }
+    },
+    "%@ 已有日程" : {
+
     },
     "%d days" : {
       "extractionState" : "manual",
@@ -126,6 +193,23 @@
         }
       }
     },
+    "%d min focus · %d min break" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%d min focus · %d min break"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "专注 %d 分钟 · 休息 %d 分钟"
+          }
+        }
+      }
+    },
     "%d minutes before" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -162,6 +246,22 @@
     },
     "%lld" : {
 
+    },
+    "%lld 个工作日" : {
+
+    },
+    "%lld 天" : {
+
+    },
+    "%lld. %@ · %@ · %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld. %2$@ · %3$@ · %4$@"
+          }
+        }
+      }
     },
     "%lld%%" : {
 
@@ -466,6 +566,23 @@
         }
       }
     },
+    "All enabled sources" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All enabled sources"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全部已启用来源"
+          }
+        }
+      }
+    },
     "All Events" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -598,6 +715,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "选择跟随系统语言，或为 Calendar Pro 单独指定语言。"
+          }
+        }
+      }
+    },
+    "Apply Detected Time" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apply Detected Time"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "应用识别结果"
           }
         }
       }
@@ -986,6 +1120,40 @@
         "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "结束日期必须晚于开始日期。" } }
       }
     },
+    "Almanac" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Almanac"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "黄历"
+          }
+        }
+      }
+    },
+    "An event is already in progress." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An event is already in progress."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当前有日程正在进行。"
+          }
+        }
+      }
+    },
     "Event End Must Be After Start" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1137,6 +1305,40 @@
         }
       }
     },
+    "Cannot create item" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cannot create item"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法新建事项"
+          }
+        }
+      }
+    },
+    "Changes apply to the next phase. Starting a focus checks for overlapping events in your enabled calendars." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changes apply to the next phase. Starting a focus checks for overlapping events in your enabled calendars."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "调整从下一阶段生效。点击开始专注时，会检查已启用且已授权的日历中有无时间冲突。"
+          }
+        }
+      }
+    },
     "Check Automatically for Updates" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1167,6 +1369,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "检查更新"
+          }
+        }
+      }
+    },
+    "Choose a meeting to join (%d)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose a meeting to join (%d)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择要加入的会议（%d 场）"
           }
         }
       }
@@ -1303,6 +1522,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "晴"
+          }
+        }
+      }
+    },
+    "Close" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭"
           }
         }
       }
@@ -1524,6 +1760,91 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "所选日期与日程来源"
+          }
+        }
+      }
+    },
+    "Connect Calendar" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect Calendar"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连接日历"
+          }
+        }
+      }
+    },
+    "Connect Reminders" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect Reminders"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连接提醒事项"
+          }
+        }
+      }
+    },
+    "Copied" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copied"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已复制"
+          }
+        }
+      }
+    },
+    "Copy Link" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy Link"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "复制链接"
+          }
+        }
+      }
+    },
+    "Could not open meeting." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not open meeting."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法打开会议链接。"
           }
         }
       }
@@ -1970,6 +2291,23 @@
         }
       }
     },
+    "Enable calendar events and the upcoming indicator to join." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enable calendar events and the upcoming indicator to join."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请开启日历日程和即将开始提示后再加入会议。"
+          }
+        }
+      }
+    },
     "Enable Pomodoro Timer" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2344,6 +2682,23 @@
         }
       }
     },
+    "Expand on open" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Expand on open"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "默认展开"
+          }
+        }
+      }
+    },
     "Failed to Delete Event" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2442,6 +2797,57 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "填充背景"
+          }
+        }
+      }
+    },
+    "Finish 5 min early and stop after this focus." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finish 5 min early and stop after this focus."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "预留 5 分钟准备时间，本次专注结束后停止计时。"
+          }
+        }
+      }
+    },
+    "Focus Duration" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Focus Duration"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "专注时长"
+          }
+        }
+      }
+    },
+    "Focus for %d min" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Focus for %d min"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "专注 %d 分钟"
           }
         }
       }
@@ -2582,6 +2988,23 @@
         }
       }
     },
+    "Four pomodoros completed. Take a %d-minute break." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Four pomodoros completed. Take a %d-minute break."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已完成 4 个番茄，休息 %d 分钟。"
+          }
+        }
+      }
+    },
     "General" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2612,6 +3035,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "集中查看当前设置概览，确认菜单栏、日程和地区能力的启用状态。"
+          }
+        }
+      }
+    },
+    "Global Shortcuts" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Global Shortcuts"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全局快捷键"
           }
         }
       }
@@ -2720,6 +3160,23 @@
     },
     "HH:mm" : {
 
+    },
+    "Hide titles in meeting alerts" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide titles in meeting alerts"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隐藏菜单栏提示和快速入会卡片中的标题"
+          }
+        }
+      }
     },
     "High" : {
       "extractionState" : "stale",
@@ -2836,6 +3293,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "湿度"
+          }
+        }
+      }
+    },
+    "In %d min" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In %d min"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%d 分钟后"
           }
         }
       }
@@ -2959,6 +3433,23 @@
         }
       }
     },
+    "Join" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Join"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "加入"
+          }
+        }
+      }
+    },
     "Join %@ Meeting" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3006,6 +3497,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "加入GoTo Meeting"
+          }
+        }
+      }
+    },
+    "Join Next Meeting" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Join Next Meeting"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "加入下一场会议"
           }
         }
       }
@@ -3554,6 +4062,23 @@
         }
       }
     },
+    "Make-up workday tomorrow" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Make-up workday tomorrow"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "明天补班"
+          }
+        }
+      }
+    },
     "Manage Calendar Sources" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3656,6 +4181,40 @@
         }
       }
     },
+    "Meeting" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meeting"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "会议"
+          }
+        }
+      }
+    },
+    "Meeting countdown in menu bar" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meeting countdown in menu bar"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "菜单栏显示会议倒计时"
+          }
+        }
+      }
+    },
     "Menu Bar" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3720,6 +4279,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "菜单栏样式"
+          }
+        }
+      }
+    },
+    "Minimal" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minimal"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "极简"
+          }
+        }
+      }
+    },
+    "Minimal shows dates. Office adds events and tasks. Personal shows weather and almanac. Pomodoro stays independent." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minimal shows dates. Office adds events and tasks. Personal shows weather and almanac. Pomodoro stays independent."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "极简只显示月历，办公增加日程和待办，生活显示天气和黄历。番茄钟独立设置。"
           }
         }
       }
@@ -3839,6 +4432,57 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "每月"
+          }
+        }
+      }
+    },
+    "Move Down" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move Down"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下移"
+          }
+        }
+      }
+    },
+    "Move Up" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move Up"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上移"
+          }
+        }
+      }
+    },
+    "My work region" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "My work region"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "我的工作地区"
           }
         }
       }
@@ -4030,6 +4674,23 @@
         }
       }
     },
+    "No items in connected sources" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No items in connected sources"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已连接的来源中暂无安排"
+          }
+        }
+      }
+    },
     "No Limit" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4043,6 +4704,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "不限"
+          }
+        }
+      }
+    },
+    "No matching events or reminders." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No matching events or reminders."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有匹配的日程或提醒事项。"
+          }
+        }
+      }
+    },
+    "No meeting to join right now." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No meeting to join right now."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当前暂无可加入的会议。"
           }
         }
       }
@@ -4128,6 +4823,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "未配置远程节假日数据源，当前使用内置数据"
+          }
+        }
+      }
+    },
+    "No searchable sources. Check access and enabled calendars." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No searchable sources. Check access and enabled calendars."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂无可搜索的来源，请检查授权及已启用的日历和提醒列表。"
+          }
+        }
+      }
+    },
+    "No Shortcut" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Shortcut"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未设置"
           }
         }
       }
@@ -4302,6 +5031,23 @@
         }
       }
     },
+    "Office" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Office"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "办公"
+          }
+        }
+      }
+    },
     "OK" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4349,6 +5095,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "仅本次"
+          }
+        }
+      }
+    },
+    "Only this region sets your days off. Other enabled regions are shown with their names." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only this region sets your days off. Other enabled regions are shown with their names."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅工作地区决定班休，其他已启用地区会标注名称。"
           }
         }
       }
@@ -4438,6 +5201,74 @@
         }
       }
     },
+    "Open System Settings" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open System Settings"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开系统设置"
+          }
+        }
+      }
+    },
+    "Open the event editor from any app." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open the event editor from any app."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在任意应用中打开日程编辑器。"
+          }
+        }
+      }
+    },
+    "Open the link for a current or upcoming meeting." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open the link for a current or upcoming meeting."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开进行中或即将开始的会议链接。"
+          }
+        }
+      }
+    },
+    "Open the reminder editor from any app." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open the reminder editor from any app."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在任意应用中打开提醒事项编辑器。"
+          }
+        }
+      }
+    },
     "Open Weather Details" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4523,6 +5354,23 @@
         }
       }
     },
+    "Panel and shortcuts" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Panel and shortcuts"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "面板与快捷键"
+          }
+        }
+      }
+    },
     "Panel Info" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -4536,6 +5384,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "面板信息"
+          }
+        }
+      }
+    },
+    "Panel Layout" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Panel Layout"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "面板布局"
           }
         }
       }
@@ -4587,6 +5452,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已暂停"
+          }
+        }
+      }
+    },
+    "Personal" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Personal"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "生活"
           }
         }
       }
@@ -4859,6 +5741,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "降水"
+          }
+        }
+      }
+    },
+    "Presets" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Presets"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "场景预设"
           }
         }
       }
@@ -5424,6 +6323,23 @@
         }
       }
     },
+    "Retry" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retry"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重试"
+          }
+        }
+      }
+    },
     "Round %d of 4" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -5454,6 +6370,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "保存"
+          }
+        }
+      }
+    },
+    "Search" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搜索"
+          }
+        }
+      }
+    },
+    "Search by title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search by title"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按日程或提醒标题搜索"
           }
         }
       }
@@ -5543,6 +6493,23 @@
         }
       }
     },
+    "Set your language, time zone, panel layout, and global shortcuts." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set your language, time zone, panel layout, and global shortcuts."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设置语言、时区、面板布局和全局快捷键。"
+          }
+        }
+      }
+    },
     "Settings" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -5607,6 +6574,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "下一段短休息"
+          }
+        }
+      }
+    },
+    "Short focus complete. Time to prepare for your event." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Short focus complete. Time to prepare for your event."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "短专注已完成，可以准备下一项日程了。"
           }
         }
       }
@@ -5730,6 +6714,23 @@
         }
       }
     },
+    "Show or Hide Calendar" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show or Hide Calendar"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示或隐藏月历"
+          }
+        }
+      }
+    },
     "Show Overview View" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5760,6 +6761,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "启用单日视图"
+          }
+        }
+      }
+    },
+    "Show tomorrow's make-up workday and holidays within 7 days" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show tomorrow's make-up workday and holidays within 7 days"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "提示明天补班和未来 7 天内的假期"
           }
         }
       }
@@ -6104,6 +7122,23 @@
         }
       }
     },
+    "Start %d min anyway" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start %d min anyway"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仍然专注 %d 分钟"
+          }
+        }
+      }
+    },
     "Start Focus" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -6155,6 +7190,23 @@
         }
       }
     },
+    "Stops after this focus" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stops after this focus"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本次专注结束后停止计时"
+          }
+        }
+      }
+    },
     "Style" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -6189,6 +7241,23 @@
         }
       }
     },
+    "Take a %d-minute break." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Take a %d-minute break."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "休息 %d 分钟。"
+          }
+        }
+      }
+    },
     "Text Color" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6202,6 +7271,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "文字颜色"
+          }
+        }
+      }
+    },
+    "The indicator and quick join use Single Day sources, or Overview sources when Single Day is off." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The indicator and quick join use Single Day sources, or Overview sources when Single Day is off."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "菜单栏圆点和快速入会使用单日视图的来源。关闭单日视图后，改用总览视图的来源。"
           }
         }
       }
@@ -6342,6 +7428,23 @@
         }
       }
     },
+    "Title, e.g. 15:30 Team meeting" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Title, e.g. 15:30 Team meeting"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "标题，例如「明天下午三点开会」"
+          }
+        }
+      }
+    },
     "Today" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -6372,6 +7475,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "今日"
+          }
+        }
+      }
+    },
+    "Toggle the menu bar calendar from any app." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toggle the menu bar calendar from any app."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在任意应用中打开或收起菜单栏月历。"
           }
         }
       }
@@ -6610,6 +7730,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "即将到来"
+          }
+        }
+      }
+    },
+    "Upcoming Meetings" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Upcoming Meetings"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "日程提示与快速入会"
           }
         }
       }
@@ -6919,6 +8056,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "查看当前配置摘要"
+          }
+        }
+      }
+    },
+    "View your events" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "View your events"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看日程"
+          }
+        }
+      }
+    },
+    "View your tasks" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "View your tasks"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看待办"
           }
         }
       }
@@ -7450,6 +8621,26 @@
         }
       }
     },
+    "Your next event starts in %d min." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your next event starts in %d min."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下一项日程将在 %d 分钟后开始。"
+          }
+        }
+      }
+    },
+    "个工作日" : {
+
+    },
     "中" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7471,6 +8662,12 @@
           }
         }
       }
+    },
+    "仅复制日期与假期安排，不包含日程或冲突信息" : {
+
+    },
+    "仅检查所选日历中有具体时间的忙碌日程。" : {
+
     },
     "今天" : {
       "extractionState" : "manual",
@@ -7508,6 +8705,22 @@
         }
       }
     },
+    "共 %lld 天 · 休息 %lld 天" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "共 %1$lld 天 · 休息 %2$lld 天"
+          }
+        }
+      }
+    },
+    "最多请假" : {
+
+    },
+    "写入日历" : {
+
+    },
     "冷色" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7530,7 +8743,26 @@
         }
       }
     },
-    "基于当前节假日与调休数据生成" : {
+    "取消" : {
+
+    },
+    "合计 %lld 周零 %lld 天" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "合计 %1$lld 周零 %2$lld 天"
+          }
+        }
+      }
+    },
+    "含起止两天。补班计入工作日，节假日与周末重合时只计算一次。" : {
+
+    },
+    "复制方案图" : {
+
+    },
+    "天数" : {
 
     },
     "完成后保留显示" : {
@@ -7547,6 +8779,9 @@
     "定位到月历" : {
 
     },
+    "工作日计算" : {
+
+    },
     "已完成" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7558,10 +8793,16 @@
         }
       }
     },
-    "当前未启用调休上班日，推荐结果可能不完整。" : {
+    "开始日期" : {
 
     },
-    "性价比 %lld/5" : {
+    "开始日期之后的第" : {
+
+    },
+    "拼假建议" : {
+
+    },
+    "当前未启用调休上班日，推荐结果可能不完整。" : {
 
     },
     "按优先级" : {
@@ -7582,6 +8823,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "By List"
+          }
+        }
+      }
+    },
+    "换方案 %lld/%lld" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "换方案 %1$lld/%2$lld"
           }
         }
       }
@@ -7718,6 +8969,12 @@
         }
       }
     },
+    "未启用日程来源，暂不检查冲突。" : {
+
+    },
+    "未接入日历，暂不检查冲突或写入占位。" : {
+
+    },
     "未知列表" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7751,6 +9008,15 @@
         }
       }
     },
+    "查看" : {
+
+    },
+    "每天新增一个全天「%@」，跳过已有同名占位。" : {
+
+    },
+    "没有可写日历" : {
+
+    },
     "看板提醒列表" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7761,6 +9027,9 @@
           }
         }
       }
+    },
+    "确认添加" : {
+
     },
     "立即隐藏" : {
       "extractionState" : "manual",
@@ -7784,6 +9053,9 @@
         }
       }
     },
+    "结束日期" : {
+
+    },
     "自定义" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7794,6 +9066,25 @@
           }
         }
       }
+    },
+    "节假日 %lld 天 · 补班 %lld 天" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "节假日 %1$lld 天 · 补班 %2$lld 天"
+          }
+        }
+      }
+    },
+    "请假日 · %@" : {
+
+    },
+    "请假日未发现定时日程冲突" : {
+
+    },
+    "请选择日历" : {
+
     },
     "过去" : {
       "extractionState" : "manual",
@@ -7838,6 +9129,12 @@
           }
         }
       }
+    },
+    "需要请假" : {
+
+    },
+    "预览日历占位" : {
+
     },
     "颜色模式" : {
       "extractionState" : "manual",
@@ -7892,6 +9189,12 @@
           }
         }
       }
+    },
+    "%@ · 周末双休" : {
+
+    },
+    "%@ · 按周六、周日双休计算" : {
+
     },
     "Current Time" : {
       "extractionState" : "manual",
@@ -7961,6 +9264,23 @@
         }
       }
     },
+    "Select a valid date range of up to 366 days." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select a valid date range of up to 366 days."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请选择有效的起止日期，最多可搜索 366 天。"
+          }
+        }
+      }
+    },
     "Time Zone" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7991,6 +9311,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "设置应用内日期与时间使用的时区。"
+          }
+        }
+      }
+    },
+    "Timer Durations" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Timer Durations"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "计时时长"
           }
         }
       }

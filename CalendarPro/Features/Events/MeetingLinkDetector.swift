@@ -81,9 +81,9 @@ enum MeetingLinkDetector {
     private static let patterns: [PlatformPattern] = [
         PlatformPattern(platform: .microsoftTeams, pattern: #"msteams://teams\.microsoft\.com/l/meetup-join/[^\s<>\"\)>]+"#),
         PlatformPattern(platform: .microsoftTeams, pattern: #"https?://teams\.microsoft\.com/l/meetup-join/[^\s<>\"\)>]+"#),
-        PlatformPattern(platform: .zoom, pattern: #"https?://[\w.-]*zoom\.us/(?:j|my|w|wc/join)/[^\s<>\"\)>]+"#),
+        PlatformPattern(platform: .zoom, pattern: #"https?://(?:[\w-]+\.)*zoom\.us/(?:j|my|w|wc/join)/[^\s<>\"\)>]+"#),
         PlatformPattern(platform: .googleMeet, pattern: #"https?://meet\.google\.com/[a-z\-]+"#),
-        PlatformPattern(platform: .webex, pattern: #"https?://[\w.-]*webex\.com/(?:meet|join|wbxmjs/joinservice)/[^\s<>\"\)>]+"#),
+        PlatformPattern(platform: .webex, pattern: #"https?://(?:[\w-]+\.)*webex\.com/(?:meet|join|wbxmjs/joinservice)/[^\s<>\"\)>]+"#),
         PlatformPattern(platform: .feishu, pattern: #"https?://(?:meetings|vc)\.feishu\.cn/[^\s<>\"\)>]+"#),
         PlatformPattern(platform: .tencentMeeting, pattern: #"https?://meeting\.tencent\.com/[^\s<>\"\)>]+"#),
         PlatformPattern(platform: .voovMeeting, pattern: #"https?://(?:www\.)?voovmeeting\.com/[^\s<>\"\)>]+"#),
@@ -131,7 +131,9 @@ enum MeetingLinkDetector {
         for entry in patterns {
             guard let regex = entry.regex else { continue }
             let range = NSRange(urlString.startIndex..., in: urlString)
-            if regex.firstMatch(in: urlString, range: range) != nil {
+            // A shortcut may open this URL directly. Never treat a meeting
+            // link embedded in a different URL's query as its destination.
+            if regex.firstMatch(in: urlString, options: .anchored, range: range) != nil {
                 return MeetingLink(url: url, platform: entry.platform)
             }
         }

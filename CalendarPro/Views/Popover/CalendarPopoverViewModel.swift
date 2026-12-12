@@ -13,6 +13,7 @@ final class CalendarPopoverViewModel: ObservableObject {
     @Published private(set) var selectedEventIdentifier: String?
     @Published private(set) var selectionMode: SelectionMode = .calendar
     @Published var lastClosedTime: Date?
+    @Published var pendingCreation: CalendarItemCreationKind?
     // Bumped by PopoverController on every show: popover reopen resets are
     // driven by this explicit presentation channel because the popover
     // reuses its content view controller, so SwiftUI onAppear is not a
@@ -120,6 +121,7 @@ final class CalendarPopoverViewModel: ObservableObject {
     }
 
     func clearSelectedEvent() {
+        guard selectedEventIdentifier != nil else { return }
         selectedEventIdentifier = nil
     }
 

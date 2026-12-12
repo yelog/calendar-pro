@@ -106,7 +106,8 @@ final class PopoverController: NSObject, NSPopoverDelegate {
     private let pomodoroStatsStore: PomodoroStatsStore
     private let viewModel: CalendarPopoverViewModel
     private var hostingController: PopoverSizingHostingController?
-    private var isComposerPresented = false
+    private(set) var isComposerPresented = false
+    private let upcomingEventMonitor: UpcomingEventMonitor?
 
     init(
         settingsStore: SettingsStore,
@@ -120,7 +121,8 @@ final class PopoverController: NSObject, NSPopoverDelegate {
         timeRefreshCoordinator: TimeRefreshCoordinator = TimeRefreshCoordinator(),
         pomodoroTimer: PomodoroTimerController = PomodoroTimerController(),
         pomodoroStatsStore: PomodoroStatsStore = PomodoroStatsStore(),
-        viewModel: CalendarPopoverViewModel? = nil
+        viewModel: CalendarPopoverViewModel? = nil,
+        upcomingEventMonitor: UpcomingEventMonitor? = nil
     ) {
         self.popover = popover
         self.settingsStore = settingsStore
@@ -133,6 +135,7 @@ final class PopoverController: NSObject, NSPopoverDelegate {
         self.timeRefreshCoordinator = timeRefreshCoordinator
         self.pomodoroTimer = pomodoroTimer
         self.pomodoroStatsStore = pomodoroStatsStore
+        self.upcomingEventMonitor = upcomingEventMonitor
         self.viewModel = viewModel ?? CalendarPopoverViewModel(
             now: { timeRefreshCoordinator.currentDate },
             calendarProvider: { settingsStore.displayCalendar }
@@ -162,6 +165,17 @@ final class PopoverController: NSObject, NSPopoverDelegate {
         }
     }
 
+    func quickCreate(_ kind: CalendarItemCreationKind, relativeTo button: NSView) {
+        guard !isComposerPresented else { return }
+        if !isShown {
+            viewModel.resetToToday()
+            viewModel.selectCurrentDate()
+            showPopover(relativeTo: button)
+        }
+        viewModel.dismissPicker()
+        viewModel.pendingCreation = kind
+    }
+
     private func updateContentView() {
         // 内容包一层 ScrollView：弹层高度被屏幕钳制后，超出的内容在弹层内滚动，
         // 而不是把弹层顶出屏幕上缘。
@@ -173,6 +187,7 @@ final class PopoverController: NSObject, NSPopoverDelegate {
                 timeRefreshCoordinator: timeRefreshCoordinator,
                 pomodoroTimer: pomodoroTimer,
                 pomodoroStatsStore: pomodoroStatsStore,
+                upcomingEventMonitor: upcomingEventMonitor,
                 onPresentEventDetailWindow: { [weak self] event, onEdit, onDelete, onClose in
                     self?.showEventDetailWindow(for: event, onEdit: onEdit, onDelete: onDelete, onClose: onClose)
                 },
@@ -217,6 +232,7 @@ final class PopoverController: NSObject, NSPopoverDelegate {
                     self?.showPomodoroStatisticsWindow(onClose: onClose)
                 },
                 onDismissEventDetailWindow: { [weak self] in
+                    guard self?.isComposerPresented == false else { return }
                     self?.closeEventDetailWindow()
                 },
                 onDismissWeatherDetailWindow: { [weak self] in
@@ -243,6 +259,7 @@ final class PopoverController: NSObject, NSPopoverDelegate {
     }
 
     private func showPopover(relativeTo button: NSView) {
+        eventService.checkAuthorizationStatus()
         timeRefreshCoordinator.refreshNow()
         viewModel.checkAndResetIfNeeded()
         viewModel.syncCurrentDaySelectionIfNeeded(calendar: settingsStore.displayCalendar)
@@ -278,7 +295,8 @@ final class PopoverController: NSObject, NSPopoverDelegate {
         )
     }
 
-    private func closePopover() {
+    func closePopover() {
+        guard !isComposerPresented else { return }
         interactionMonitor.stop()
         closeVacationGuideWindow()
         closeWeatherDetailWindow()
@@ -287,6 +305,7 @@ final class PopoverController: NSObject, NSPopoverDelegate {
     }
 
     func popoverShouldClose(_ popover: NSPopover) -> Bool {
+        guard !isComposerPresented else { return false }
         closeEventDetailWindow()
         closeVacationGuideWindow()
         closeWeatherDetailWindow()
@@ -304,10 +323,13 @@ final class PopoverController: NSObject, NSPopoverDelegate {
             .contentViewController?.view.window else { return }
         popoverWindow.isMovableByWindowBackground = false
         popoverWindow.isMovable = false
+        popoverWindow.makeKey()
     }
 
     func popoverDidClose(_ notification: Notification) {
         interactionMonitor.stop()
+        upcomingEventMonitor?.clearJoinFeedback()
+        viewModel.pendingCreation = nil
         restoreTransientPopoverBehaviorIfNeeded()
         viewModel.popoverDidClose()
     }
@@ -318,6 +340,7 @@ final class PopoverController: NSObject, NSPopoverDelegate {
         onDelete: @escaping (EKEvent) -> Void,
         onClose: @escaping () -> Void
     ) {
+        guard !isComposerPresented else { return }
         closeVacationGuideWindow()
         closeWeatherDetailWindow()
         closePomodoroStatisticsWindow()
@@ -340,6 +363,7 @@ final class PopoverController: NSObject, NSPopoverDelegate {
         onDelete: @escaping (EKReminder) -> Void,
         onClose: @escaping () -> Void
     ) {
+        guard !isComposerPresented else { return }
         closeVacationGuideWindow()
         closeWeatherDetailWindow()
         closePomodoroStatisticsWindow()
@@ -363,6 +387,7 @@ final class PopoverController: NSObject, NSPopoverDelegate {
         onSaveReminder: @escaping (ReminderCreationRequest) throws -> Void,
         onClose: @escaping () -> Void
     ) {
+        guard !isComposerPresented else { return }
         closeVacationGuideWindow()
         closeWeatherDetailWindow()
         closePomodoroStatisticsWindow()
@@ -391,6 +416,7 @@ final class PopoverController: NSObject, NSPopoverDelegate {
         onSaveReminder: @escaping (ReminderCreationRequest) throws -> Void,
         onClose: @escaping () -> Void
     ) {
+        guard !isComposerPresented else { return }
         closeVacationGuideWindow()
         closeWeatherDetailWindow()
         closePomodoroStatisticsWindow()
@@ -426,18 +452,21 @@ final class PopoverController: NSObject, NSPopoverDelegate {
     }
 
     private func showVacationGuide(forMonth month: Date, onLocateDate: @escaping (Date) -> Void) {
+        guard !isComposerPresented else { return }
         closeEventDetailWindow()
         closeWeatherDetailWindow()
         closePomodoroStatisticsWindow()
         vacationGuidePresenter.show(
             referenceMonth: month,
             settingsStore: settingsStore,
+            eventService: eventService,
             anchoredTo: popover.contentViewController?.view.window,
             onLocateDate: onLocateDate
         )
     }
 
     private func showWeatherDetailWindow(overview: WeatherForecastOverview, onClose: @escaping () -> Void) {
+        guard !isComposerPresented else { return }
         closeEventDetailWindow()
         closeVacationGuideWindow()
         closePomodoroStatisticsWindow()
@@ -449,6 +478,7 @@ final class PopoverController: NSObject, NSPopoverDelegate {
     }
 
     private func showPomodoroStatisticsWindow(onClose: @escaping () -> Void) {
+        guard !isComposerPresented else { return }
         closeEventDetailWindow()
         closeVacationGuideWindow()
         closeWeatherDetailWindow()

@@ -34,38 +34,6 @@ struct VacationPlanningService {
         let endIndex: Int
     }
 
-    private struct VacationCandidate: Equatable {
-        let year: Int
-        let holidayName: String
-        let startDate: Date
-        let endDate: Date
-        let focusDate: Date
-        let leaveDaysRequired: Int
-        let continuousRestDays: Int
-        let segments: [VacationSegment]
-        let rankingScore: Int
-        let starRating: Int
-        let summary: String
-        let note: String
-
-        var opportunity: VacationOpportunity {
-            VacationOpportunity(
-                year: year,
-                holidayName: holidayName,
-                startDate: startDate,
-                endDate: endDate,
-                focusDate: focusDate,
-                leaveDaysRequired: leaveDaysRequired,
-                continuousRestDays: continuousRestDays,
-                segments: segments,
-                rankingScore: rankingScore,
-                starRating: starRating,
-                summary: summary,
-                note: note
-            )
-        }
-    }
-
     let holidayResolver: HolidayResolver
     let calendar: Calendar
     let maxLeaveDays: Int
@@ -88,18 +56,31 @@ struct VacationPlanningService {
         activeRegionIDs: [String],
         enabledHolidaySetIDs: [String]
     ) throws -> [VacationOpportunity] {
-        guard activeRegionIDs.contains("mainland-cn") else {
-            return []
-        }
+        try options(
+            forYear: year,
+            activeRegionIDs: activeRegionIDs,
+            enabledHolidaySetIDs: enabledHolidaySetIDs
+        ).map(\.recommended)
+    }
+
+    func options(
+        forYear year: Int,
+        activeRegionIDs: [String],
+        enabledHolidaySetIDs: [String],
+        busyDays: Set<Date> = []
+    ) throws -> [VacationOptions] {
+        guard let regionID = activeRegionIDs.first, ["mainland-cn", "hong-kong"].contains(regionID),
+              maxLeaveDays > 0 else { return [] }
 
         let yearStart = startOfYear(for: year)
         let yearEnd = endOfYear(for: year)
-        let searchStart = addingDays(-searchPaddingDays, to: yearStart)
-        let searchEnd = addingDays(searchPaddingDays, to: yearEnd)
+        // Do not turn an unpublished adjacent year into ordinary working days.
+        let searchStart = hasData(for: year - 1, regionID: regionID) ? addingDays(-searchPaddingDays, to: yearStart) : yearStart
+        let searchEnd = hasData(for: year + 1, regionID: regionID) ? addingDays(searchPaddingDays, to: yearEnd) : yearEnd
         let searchDates = dates(from: searchStart, through: searchEnd)
         let holidayMap = try holidayResolver.holidaysByDay(
             for: searchDates,
-            activeRegionIDs: ["mainland-cn"],
+            activeRegionIDs: [regionID],
             enabledHolidaySetIDs: enabledHolidaySetIDs
         )
         let statuses = searchDates.map { date in
@@ -115,51 +96,93 @@ struct VacationPlanningService {
             return []
         }
 
-        let candidates = blocks.compactMap { block in
-            bestCandidate(
-                for: block,
-                within: statuses,
-                targetYear: year
-            )
-        }
+        // Two adjacent holidays can yield the same best combined trip.
+        var seen = Set<DateInterval>()
+        return blocks.compactMap { block in
+            let ranked = candidates(for: block, within: statuses, targetYear: year, busyDays: busyDays)
+                .sorted { isBetter(lhs: $0, rhs: $1) }
+            guard let best = ranked.first,
+                  seen.insert(best.id).inserted else { return nil }
 
-        let byRange = Dictionary(grouping: candidates) { candidate in
-            "\(candidate.startDate.timeIntervalSinceReferenceDate)-\(candidate.endDate.timeIntervalSinceReferenceDate)"
-        }
-
-        return byRange.values
-            .compactMap { values in
-                values.sorted { lhs, rhs in
-                    isBetter(lhs: lhs, rhs: rhs)
-                }.first?.opportunity
+            // Always include the longest option, even when a shorter one avoids a meeting.
+            var alternatives: [VacationOpportunity] = []
+            if let longest = ranked.max(by: { $0.continuousRestDays < $1.continuousRestDays }),
+               longest.continuousRestDays > best.continuousRestDays {
+                alternatives.append(longest)
             }
-            .sorted { lhs, rhs in
-                if lhs.focusDate != rhs.focusDate {
-                    return lhs.focusDate < rhs.focusDate
-                }
-
-                if lhs.startDate != rhs.startDate {
-                    return lhs.startDate < rhs.startDate
-                }
-
-                if lhs.leaveDaysRequired != rhs.leaveDaysRequired {
-                    return lhs.leaveDaysRequired < rhs.leaveDaysRequired
-                }
-
-                return lhs.holidayName < rhs.holidayName
+            for option in ranked.dropFirst() where alternatives.count < 2 && !alternatives.contains(option) {
+                alternatives.append(option)
             }
+            return VacationOptions(recommended: best, alternatives: alternatives)
+        }
     }
 
-    private func bestCandidate(
+    /// Inclusive local dates. Workdays include official weekend adjustments.
+    func workdaySummary(from start: Date, through end: Date, regionID: String) throws -> WorkdaySummary {
+        let statuses = try workStatuses(from: start, through: end, regionID: regionID)
+        var summary = WorkdaySummary(totalDays: statuses.count)
+        for status in statuses {
+            if status.requiresLeave { summary.workdays += 1 }
+            if case .adjustmentWorkday = status.kind { summary.adjustmentWorkdays += 1 }
+            if status.isHoliday { summary.holidays += 1 }
+        }
+        return summary
+    }
+
+    /// Excludes the start date. Only require the next year's data if the
+    /// requested number of workdays actually crosses the year boundary.
+    func workday(_ offset: Int, after start: Date, regionID: String) throws -> Date {
+        guard offset > 0 else { throw WorkdaySummary.Failure.invalidOffset }
+        var remaining = offset
+        var first = addingDays(1, to: calendar.startOfDay(for: start))
+        while true {
+            let last = endOfYear(for: calendar.component(.year, from: first))
+            let statuses = try workStatuses(from: first, through: last, regionID: regionID)
+            for status in statuses where status.requiresLeave {
+                remaining -= 1
+                if remaining == 0 { return status.date }
+            }
+            first = addingDays(1, to: last)
+        }
+    }
+
+    private func workStatuses(from start: Date, through end: Date, regionID: String) throws -> [PlanningDayStatus] {
+        let first = calendar.startOfDay(for: start)
+        let last = calendar.startOfDay(for: end)
+        guard first <= last else { throw WorkdaySummary.Failure.reversedRange }
+        for year in calendar.component(.year, from: first)...calendar.component(.year, from: last) {
+            guard hasData(for: year, regionID: regionID) else { throw WorkdaySummary.Failure.unavailable(year) }
+        }
+        let range = dates(from: first, through: last)
+        let holidays = try holidayResolver.holidaysByDay(
+            for: range,
+            activeRegionIDs: [regionID],
+            enabledHolidaySetIDs: []
+        )
+        return range.map { makeStatus(for: $0, occurrences: holidays[$0] ?? []) }
+    }
+
+    private func hasData(for year: Int, regionID: String) -> Bool {
+        switch holidayResolver.registry.provider(for: regionID)?.datasetAvailability(forYear: year) {
+        case .cache, .bundled: true
+        case .missing, .invalid, nil: false
+        }
+    }
+
+    private func candidates(
         for block: HolidayBlock,
         within statuses: [PlanningDayStatus],
-        targetYear: Int
-    ) -> VacationCandidate? {
+        targetYear: Int,
+        busyDays: Set<Date>
+    ) -> [VacationOpportunity] {
         let minStartIndex = max(0, block.startIndex - searchPaddingDays)
         let maxEndIndex = min(statuses.count - 1, block.endIndex + searchPaddingDays)
-        var best: VacationCandidate?
+        var options: [VacationOpportunity] = []
 
         for startIndex in minStartIndex...block.startIndex {
+            // Keep every adjoining free day. A small leave budget may only
+            // allow extending the holiday by one weekday, without a weekend.
+            if startIndex > 0 && !statuses[startIndex - 1].requiresLeave { continue }
             var leaveDays = 0
 
             for index in startIndex...maxEndIndex {
@@ -179,37 +202,26 @@ struct VacationPlanningService {
                     continue
                 }
 
-                let windowStatuses = Array(statuses[startIndex...index])
-                guard let candidate = makeCandidate(
-                    from: windowStatuses,
-                    targetYear: targetYear
-                ) else {
-                    continue
-                }
+                if index + 1 < statuses.count && !statuses[index + 1].requiresLeave { continue }
 
-                if best == nil || isBetter(lhs: candidate, rhs: best!) {
-                    best = candidate
+                let windowStatuses = Array(statuses[startIndex...index])
+                if let candidate = makeCandidate(
+                    from: windowStatuses, targetYear: targetYear, busyDays: busyDays
+                ) {
+                    options.append(candidate)
                 }
             }
         }
 
-        return best
+        return options
     }
 
     private func makeCandidate(
         from windowStatuses: [PlanningDayStatus],
-        targetYear: Int
-    ) -> VacationCandidate? {
-        guard let firstStatus = windowStatuses.first,
-              let lastStatus = windowStatuses.last else {
-            return nil
-        }
-
-        // Keep windows anchored to natural rest boundaries instead of starting or
-        // ending on an extra leave day, which otherwise over-favors "max leave" plans.
-        guard !firstStatus.requiresLeave, !lastStatus.requiresLeave else {
-            return nil
-        }
+        targetYear: Int,
+        busyDays: Set<Date>
+    ) -> VacationOpportunity? {
+        guard let firstStatus = windowStatuses.first, let lastStatus = windowStatuses.last else { return nil }
 
         let startDate = firstStatus.date
         let endDate = lastStatus.date
@@ -246,7 +258,7 @@ struct VacationPlanningService {
             starRating = 1
         }
 
-        return VacationCandidate(
+        return VacationOpportunity(
             year: targetYear,
             holidayName: holidayNames.joined(separator: "、"),
             startDate: startDate,
@@ -255,6 +267,7 @@ struct VacationPlanningService {
             leaveDaysRequired: leaveDaysRequired,
             continuousRestDays: continuousRestDays,
             segments: windowStatuses.map(makeSegment(from:)),
+            conflictDates: windowStatuses.filter { $0.requiresLeave && busyDays.contains($0.date) }.map(\.date),
             rankingScore: rankingScore,
             starRating: starRating,
             summary: "请\(leaveDaysRequired)休\(continuousRestDays)",
@@ -266,7 +279,11 @@ struct VacationPlanningService {
         )
     }
 
-    private func isBetter(lhs: VacationCandidate, rhs: VacationCandidate) -> Bool {
+    private func isBetter(lhs: VacationOpportunity, rhs: VacationOpportunity) -> Bool {
+        if lhs.conflictDates.count != rhs.conflictDates.count {
+            return lhs.conflictDates.count < rhs.conflictDates.count
+        }
+
         if lhs.rankingScore != rhs.rankingScore {
             return lhs.rankingScore > rhs.rankingScore
         }
@@ -330,7 +347,7 @@ struct VacationPlanningService {
             return PlanningDayStatus(date: date, kind: .adjustmentWorkday)
         }
 
-        if calendar.isDateInWeekend(date) {
+        if [1, 7].contains(calendar.component(.weekday, from: date)) {
             return PlanningDayStatus(date: date, kind: .weekend)
         }
 
@@ -367,7 +384,7 @@ struct VacationPlanningService {
             label = "假"
             kind = .statutoryHoliday
         case .leaveRequired:
-            label = "休"
+            label = "请"
             kind = .leaveRequired
         case .adjustmentWorkday:
             label = "班"
@@ -443,6 +460,8 @@ struct VacationPlanningService {
     }
 
     private func addingDays(_ value: Int, to date: Date) -> Date {
-        calendar.date(byAdding: .day, value: value, to: date) ?? date
+        // Some clocks jump from 23:59 to 01:00. Do not carry 01:00 into
+        // every subsequent date, which would break holiday and conflict keys.
+        calendar.startOfDay(for: calendar.date(byAdding: .day, value: value, to: date) ?? date)
     }
 }

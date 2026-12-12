@@ -159,6 +159,7 @@ final class SettingsStoreTests: XCTestCase {
         let chinese = Locale(identifier: "zh-Hans")
         XCTAssertTrue(AppTimeZoneCatalog.matchingIdentifiers(query: "  asia/shanghai  ", locale: english).contains("Asia/Shanghai"))
         XCTAssertTrue(AppTimeZoneCatalog.matchingIdentifiers(query: "Los Angeles", locale: english).contains("America/Los_Angeles"))
+        XCTAssertEqual(AppTimeZoneCatalog.matchingIdentifiers(query: "Pacific/Kiritimati", locale: chinese), ["Pacific/Kiritimati"])
         let localizedName = AppTimeZoneCatalog.localizedName(for: "Asia/Shanghai", locale: chinese)
         XCTAssertTrue(AppTimeZoneCatalog.matchingIdentifiers(query: localizedName, locale: chinese).contains("Asia/Shanghai"))
         XCTAssertEqual(AppTimeZoneCatalog.matchingIdentifiers(query: " \n ", locale: english), AppTimeZoneCatalog.identifiers)
@@ -552,13 +553,17 @@ final class SettingsStoreTests: XCTestCase {
         XCTAssertNil(store.launchAtLoginStatusMessage)
     }
 
-    func testLaunchAtLoginDefaultsToEnabledWhenInitiallyDisabled() {
+    func testLaunchAtLoginDoesNotReRegisterOnLaunch() {
         let controller = LaunchAtLoginControllerStub(status: .disabled)
         let store = makeStore(launchAtLoginController: controller)
 
-        XCTAssertEqual(controller.recordedRequests, [true])
-        XCTAssertTrue(store.launchAtLoginEnabled)
-        XCTAssertEqual(store.launchAtLoginStatus, .enabled)
+        XCTAssertTrue(controller.recordedRequests.isEmpty)
+        XCTAssertFalse(store.launchAtLoginEnabled)
+        store.setLaunchAtLoginEnabled(true)
+        store.setLaunchAtLoginEnabled(false)
+        let reloaded = makeStore(launchAtLoginController: controller)
+        XCTAssertEqual(controller.recordedRequests, [true, false])
+        XCTAssertFalse(reloaded.launchAtLoginEnabled)
     }
 
     func testSetLaunchAtLoginEnabledUpdatesStateOnSuccess() {
@@ -809,6 +814,63 @@ final class SettingsStoreTests: XCTestCase {
         )
     }
 
+    func testPanelPresetsPersistWithoutChangingTimerOrSelectedCalendars() {
+        let defaults = makeIsolatedUserDefaults()
+        let store = makeStore(userDefaults: defaults)
+        store.setPomodoroEnabled(true)
+        let sources = store.menuBarPreferences.enabledCalendarIDs
+        store.applyPanelPreset(.minimal)
+        XCTAssertNil(store.menuBarPreferences.effectiveEventListMode)
+        XCTAssertFalse(store.menuBarPreferences.showRemindersBoard)
+        XCTAssertFalse(store.menuBarPreferences.showWeather)
+        store.applyPanelPreset(.personal)
+        XCTAssertTrue(store.menuBarPreferences.showAlmanac)
+        XCTAssertTrue(store.menuBarPreferences.showWeather)
+        store.applyPanelPreset(.office)
+        store.movePanelModule(.events, by: -1)
+        XCTAssertEqual(store.menuBarPreferences.panelOrder.first, .events)
+        store.movePanelModule(.reminders, by: -1)
+        store.setBoardDefaultExpanded(true)
+        store.setShowMeetingCountdown(true)
+        store.setHideMeetingTitles(true)
+        store.setShowHolidayCountdown(true)
+
+        let restored = makeStore(userDefaults: defaults)
+        let preferences = restored.menuBarPreferences
+        XCTAssertTrue(restored.pomodoroPreferences.isEnabled)
+        XCTAssertEqual(preferences.enabledCalendarIDs, sources)
+        XCTAssertEqual(preferences.effectiveEventListMode, .day)
+        XCTAssertEqual(preferences.panelOrder, [.reminders, .events, .pomodoro, .weather, .almanac])
+        XCTAssertTrue(preferences.showRemindersBoard)
+        XCTAssertTrue(preferences.boardDefaultExpanded)
+        XCTAssertTrue(preferences.showMeetingCountdown)
+        XCTAssertTrue(preferences.hideMeetingTitles)
+        XCTAssertTrue(preferences.showHolidayCountdown)
+    }
+
+    func testPanelOrderRepairsUnknownMissingAndRepeatedModulesOnDecode() throws {
+        let data = try JSONEncoder().encode(MenuBarPreferences.default)
+        var object = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        object["panelOrder"] = ["events", "future", "events", "almanac"]
+        let preferences = try JSONDecoder().decode(
+            MenuBarPreferences.self, from: JSONSerialization.data(withJSONObject: object)
+        )
+        XCTAssertEqual(preferences.panelOrder, [.events, .almanac, .weather, .pomodoro, .reminders])
+    }
+
+    func testWorkRegionMustBeEnabledAndFallsBackAfterRemoval() {
+        let defaults = makeIsolatedUserDefaults()
+        let store = makeStore(userDefaults: defaults)
+        store.setRegionEnabled(true, regionID: "mainland-cn")
+        store.setRegionEnabled(true, regionID: "hong-kong")
+        store.setWorkRegion("mainland-cn")
+        store.setWorkRegion("hong-kong")
+        store.setWorkRegion("disabled")
+        XCTAssertEqual(makeStore(userDefaults: defaults).menuBarPreferences.workRegionID, "hong-kong")
+        store.setRegionEnabled(false, regionID: "hong-kong")
+        XCTAssertEqual(makeStore(userDefaults: defaults).menuBarPreferences.workRegionID, "mainland-cn")
+    }
+
     func testMenuBarPreferencesDecodeFillsBoardDefaultsForLegacyData() throws {
         let suiteName = #function
         let userDefaults = makeIsolatedUserDefaults(name: suiteName)
@@ -832,6 +894,10 @@ final class SettingsStoreTests: XCTestCase {
 
         let store = makeStore(userDefaults: userDefaults)
 
+        XCTAssertEqual(store.menuBarPreferences.panelOrder, PanelModule.allCases)
+        XCTAssertFalse(store.menuBarPreferences.boardDefaultExpanded)
+        XCTAssertFalse(store.menuBarPreferences.showMeetingCountdown)
+        XCTAssertFalse(store.menuBarPreferences.showHolidayCountdown)
         XCTAssertTrue(store.menuBarPreferences.showRemindersBoard)
         XCTAssertEqual(store.menuBarPreferences.boardGroupingMode, .list)
         XCTAssertFalse(store.menuBarPreferences.boardShowCompleted)

@@ -4,6 +4,64 @@ import XCTest
 
 @MainActor
 final class MenuBarViewModelTests: XCTestCase {
+    func testWorkRegionHintPrioritizesTomorrowWorkdayAndHidesHolidayCountdownDuringBreaks() {
+        var prefs = MenuBarPreferences.default
+        prefs.activeRegionIDs = ["mainland-cn", "hong-kong"]
+        prefs.showHolidayCountdown = true
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Asia/Shanghai")!
+        func hint(_ date: String) -> String? {
+            MenuBarViewModel.holidayHintText(
+                at: ISO8601DateFormatter().date(from: "\(date)T00:30:00+08:00")!,
+                preferences: prefs, calendar: calendar, registry: .default
+            )
+        }
+        XCTAssertEqual(hint("2027-01-30"), L("Make-up workday tomorrow"))
+        XCTAssertEqual(hint("2027-02-13"), L("Make-up workday tomorrow"))
+        XCTAssertNil(hint("2027-02-07"))
+        XCTAssertNil(hint("2027-09-07"))
+        XCTAssertEqual(hint("2027-09-08"), LF("%@ in %d days", "中秋节", 7))
+        XCTAssertEqual(hint("2026-12-31"), LF("%@ tomorrow", "元旦"))
+        prefs.enabledHolidayIDs = [MainlandCNProvider.statutoryHolidaySetID]
+        XCTAssertEqual(hint("2027-01-30"), LF("%@ in %d days", "春节", 6))
+        prefs.enabledHolidayIDs = []
+        prefs.activeRegionIDs.reverse()
+        XCTAssertNil(hint("2027-09-08"))
+        XCTAssertEqual(hint("2027-09-15"), LF("%@ tomorrow", L("Holiday")))
+        prefs.showHolidayCountdown = false
+        XCTAssertNil(hint("2027-09-15"))
+    }
+
+    func testHolidayHintCachesEmptyResultsAndRefreshesOnDateOrDataRevisionChange() {
+        let store = makeStore(name: #function)
+        store.setTimeZoneIdentifier("Asia/Shanghai")
+        store.menuBarPreferences.activeRegionIDs = ["mainland-cn"]
+        store.menuBarPreferences.showHolidayCountdown = true
+        let source = CountingMainlandHolidayProvider()
+        let date = MutableBox(ISO8601DateFormatter().date(from: "2027-09-07T23:59:58+08:00")!)
+        let coordinator = TimeRefreshCoordinator(now: { date.value }, calendarProvider: { store.displayCalendar })
+        let viewModel = MenuBarViewModel(
+            settingsStore: store,
+            registry: HolidayProviderRegistry(providers: [source]),
+            timeRefreshCoordinator: coordinator
+        )
+        XCTAssertEqual(source.loadCount, 1)
+        date.value.addTimeInterval(1)
+        coordinator.refreshNow()
+        XCTAssertEqual(source.loadCount, 1)
+        date.value.addTimeInterval(1)
+        coordinator.refreshNow()
+        XCTAssertEqual(source.loadCount, 2)
+        XCTAssertTrue(viewModel.displayText.hasSuffix(LF("%@ in %d days", "中秋节", 7)))
+        store.noteHolidayDataUpdated()
+        coordinator.refreshNow()
+        XCTAssertEqual(source.loadCount, 3)
+        store.setTimeZoneIdentifier("America/Los_Angeles")
+        coordinator.refreshNow()
+        XCTAssertEqual(source.loadCount, 4)
+        XCTAssertFalse(viewModel.displayText.contains("中秋节"))
+    }
+
     func testMenuBarSchedulerUsesMinuteGranularityByDefault() {
         let store = makeStore(name: #function)
         let viewModel = makeViewModel(store: store)
@@ -253,6 +311,21 @@ final class MenuBarViewModelTests: XCTestCase {
             airQualityIndex: airQualityIndex,
             pm25: pm25
         )
+    }
+}
+
+private final class CountingMainlandHolidayProvider: HolidayProvider {
+    private let provider = MainlandCNProvider()
+    var descriptor: HolidayProviderDescriptor { provider.descriptor }
+    private(set) var loadCount = 0
+
+    func holidays(forYear year: Int) throws -> [HolidayOccurrence] {
+        loadCount += 1
+        return try provider.holidays(forYear: year)
+    }
+
+    func datasetAvailability(forYear year: Int) -> HolidayDatasetAvailability {
+        provider.datasetAvailability(forYear: year)
     }
 }
 

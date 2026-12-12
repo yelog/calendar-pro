@@ -10,6 +10,7 @@ struct RootPopoverView: View {
     @ObservedObject var timeRefreshCoordinator: TimeRefreshCoordinator
     @ObservedObject var pomodoroTimer: PomodoroTimerController
     @ObservedObject var pomodoroStatsStore: PomodoroStatsStore
+    let upcomingEventMonitor: UpcomingEventMonitor?
     let onPresentEventDetailWindow: (
         EKEvent,
         @escaping (EKEvent) -> Void,
@@ -50,6 +51,8 @@ struct RootPopoverView: View {
     let onQuit: () -> Void
 
     @State private var itemsForSelectedDate: [CalendarItem] = []
+    @State private var isSearching = false
+    @State private var creationError: String?
     @State private var isLoadingEvents: Bool = false
     @State private var eventsRequestID = UUID()
     @State private var boardReminders: [EKReminder] = []
@@ -194,8 +197,22 @@ struct RootPopoverView: View {
     }
 
     var body: some View {
-        popoverContent
+        panel
             .appTimeContext(settingsStore)
+            .onChange(of: viewModel.pendingCreation, initial: true) { _, kind in
+                guard let kind else { return }
+                viewModel.pendingCreation = nil
+                isSearching = false
+                handleCreateItem(kind: kind)
+            }
+            .alert(L("Cannot create item"), isPresented: Binding(
+                get: { creationError != nil },
+                set: { if !$0 { creationError = nil } }
+            )) {
+                Button(L("OK")) { creationError = nil }
+            } message: {
+                Text(creationError ?? "")
+            }
             .onChange(of: displayCalendar.timeZone.identifier) { oldIdentifier, _ in
                 var oldCalendar = displayCalendar
                 oldCalendar.timeZone = TimeZone(identifier: oldIdentifier) ?? .autoupdatingCurrent
@@ -218,16 +235,17 @@ struct RootPopoverView: View {
                 loadBoard()
             }
             .onChange(of: viewModel.popoverPresentationGeneration) { _, _ in
+                isSearching = false
                 // Explicit reopen channel: PopoverController bumps the
                 // generation on every show; the reused content view never
                 // re-fires onAppear, so resets hang off this change
                 resetUpcomingPaginationAndLoadFirstPage()
             }
-            .onReceive(eventService.$isAuthorized.dropFirst()) { _ in
+            .onChange(of: eventService.isAuthorized) { _, _ in
                 refreshEventsForCurrentSelection(selectingTodayIfNeeded: true)
                 resetUpcomingPaginationAndLoadFirstPage()
             }
-            .onReceive(eventService.$remindersAuthorized.dropFirst()) { isAuthorized in
+            .onChange(of: eventService.remindersAuthorized) { _, isAuthorized in
                 if isAuthorized {
                     eventService.fetchReminderCalendars()
                 }
@@ -277,11 +295,44 @@ struct RootPopoverView: View {
             }
     }
 
+    @ViewBuilder
+    private var panel: some View {
+        if isSearching {
+            VStack(spacing: 0) {
+                if let upcomingEventMonitor {
+                    UpcomingMeetingView(monitor: upcomingEventMonitor)
+                }
+                CalendarSearchView(
+                    service: eventService,
+                    preferences: settingsStore.menuBarPreferences,
+                    now: timeRefreshCoordinator.currentDate,
+                    onSelectEvent: handleEventSelection,
+                    onOpenReminder: handleOpenReminder,
+                    onClose: {
+                        dismissEventDetail()
+                        isSearching = false
+                    }
+                )
+            }
+            .frame(width: PopoverSurfaceMetrics.width)
+        } else {
+            popoverContent
+        }
+    }
+
     private var popoverContent: some View {
+        let preferences = settingsStore.menuBarPreferences
         let displayedMonthDays = monthDays
         let selectedDateSummary = makeSelectedDateSummary(visibleDays: displayedMonthDays)
 
         return CalendarPopoverView(
+            eventService: eventService,
+            upcomingEventMonitor: upcomingEventMonitor,
+            panelOrder: preferences.panelOrder,
+            boardDefaultExpanded: preferences.boardDefaultExpanded,
+            presentationGeneration: viewModel.popoverPresentationGeneration,
+            needsCalendar: preferences.needsCalendar,
+            needsReminders: preferences.needsReminders,
             displayedMonth: viewModel.displayedMonth,
             displayedYear: viewModel.displayedYear,
             displayedMonthNumber: viewModel.displayedMonthNumber,
@@ -294,7 +345,10 @@ struct RootPopoverView: View {
             holidayDataNotice: holidayDataNotice,
             highlightWeekends: settingsStore.menuBarPreferences.highlightWeekends,
             showEvents: settingsStore.menuBarPreferences.showEvents,
-            emptyStateText: settingsStore.menuBarPreferences.eventListEmptyStateText,
+            emptyStateText: preferences.emptyText(
+                calendarAuthorized: eventService.isAuthorized,
+                remindersAuthorized: eventService.remindersAuthorized
+            ),
             showUpcomingSection: settingsStore.menuBarPreferences.showUpcomingSection,
             eventListMode: settingsStore.menuBarPreferences.effectiveEventListMode,
             upcomingItems: upcomingItems,
@@ -362,8 +416,25 @@ struct RootPopoverView: View {
             onOpenReminder: { reminder in
                 handleOpenReminder(reminder)
             },
-            onCreateItem: {
-                handleCreateItem()
+            onCreateItem: { kind in
+                if let kind, kind.accessStatus(in: eventService) != .fullAccess {
+                    Task {
+                        if await kind.connect(to: eventService) { handleCreateItem(kind: kind) }
+                    }
+                } else {
+                    handleCreateItem(kind: kind)
+                }
+            },
+            onSearch: {
+                dismissEventDetail()
+                isSearching = true
+            },
+            onMoveDay: { offset in
+                let selected = viewModel.selectedDate ?? timeRefreshCoordinator.currentDate
+                if let date = displayCalendar.date(byAdding: .day, value: offset, to: selected) {
+                    viewModel.showMonth(containing: date, calendar: displayCalendar)
+                    handleDateSelection(date)
+                }
             },
             onCreateEventAt: { timeRange in
                 handleCreateItem(initialTimeRange: timeRange)
@@ -378,8 +449,8 @@ struct RootPopoverView: View {
             onOpenVacationGuide: handleOpenVacationGuide,
             onResetToToday: handleResetToToday,
             onOpenPomodoroStatistics: handleOpenPomodoroStatistics,
-            onStartPomodoroFocus: {
-                pomodoroTimer.startFocus()
+            onStartPomodoroFocus: { minutes in
+                pomodoroTimer.startCheckingSchedule(confirmedMinutes: minutes, eventService: eventService, settings: settingsStore)
             },
             onPausePomodoro: {
                 pomodoroTimer.pause()
@@ -404,12 +475,12 @@ struct RootPopoverView: View {
 
     private var holidayDataNotice: String? {
         let preferences = settingsStore.menuBarPreferences
-        guard
-            preferences.activeRegionIDs.contains("mainland-cn"),
-            preferences.enabledHolidayIDs.isEmpty
-                || preferences.enabledHolidayIDs.contains(MainlandCNProvider.statutoryHolidaySetID),
-            let provider = HolidayProviderRegistry.live.provider(for: "mainland-cn")
-        else {
+        guard let regionID = preferences.workRegionID,
+              let provider = HolidayProviderRegistry.live.provider(for: regionID),
+              provider.descriptor.availableHolidaySets.contains(where: {
+                  isHolidaySetEnabled($0.id) && ($0.supportedKinds.contains(.statutoryHoliday)
+                    || $0.supportedKinds.contains(.publicHoliday))
+              }) else {
             return nil
         }
 
@@ -676,6 +747,7 @@ struct RootPopoverView: View {
         eventsRequestID = UUID()
         itemsForSelectedDate = []
         isLoadingEvents = false
+        guard !isSearching else { return }
         viewModel.clearSelectedEvent()
         onDismissEventDetailWindow()
     }
@@ -689,7 +761,8 @@ struct RootPopoverView: View {
     private func resetUpcomingPaginationAndLoadFirstPage() {
         let preferences = settingsStore.menuBarPreferences
 
-        guard preferences.effectiveEventListMode == .overview else {
+        guard preferences.effectiveEventListMode == .overview,
+              eventService.isAuthorized || (preferences.upcomingIncludeReminders && eventService.remindersAuthorized) else {
             clearLoadedUpcoming()
             return
         }
@@ -909,7 +982,7 @@ struct RootPopoverView: View {
     }
 
     private func syncSelectedEvent(with items: [CalendarItem]) {
-        guard let selectedIdentifier = viewModel.selectedEventIdentifier else { return }
+        guard !isSearching, let selectedIdentifier = viewModel.selectedEventIdentifier else { return }
         let found = items.contains { item in
             return item.selectionIdentifier == selectedIdentifier
         }
@@ -985,7 +1058,7 @@ struct RootPopoverView: View {
                 // Discard the result when preferences changed during the fetch;
                 // the change itself re-triggers a load.
                 let currentPreferences = settingsStore.menuBarPreferences
-                guard currentPreferences.showRemindersBoard,
+                guard eventService.remindersAuthorized, currentPreferences.showRemindersBoard,
                       currentPreferences.boardEnabledReminderCalendarIDs == enabledCalendarIDs,
                       currentPreferences.boardShowCompleted == includeCompleted,
                       currentPreferences.boardCompletedRetentionSeconds == retentionSeconds
@@ -1134,15 +1207,14 @@ struct RootPopoverView: View {
     }
 
     private func handleCreateItem(
+        kind: CalendarItemCreationKind? = nil,
         initialTimeRange: CalendarItemCreationTimeRange? = nil
     ) {
-        guard let selectedDate = viewModel.selectedDate else { return }
+        let selectedDate = viewModel.selectedDate ?? timeRefreshCoordinator.currentDate
         if initialTimeRange != nil, !canCreateEvent {
             return
         }
-        let initialKind: CalendarItemCreationKind = initialTimeRange != nil || canCreateEvent
-            ? .event
-            : .reminder
+        let initialKind = kind ?? (initialTimeRange != nil || canCreateEvent ? .event : .reminder)
 
         dismissEventDetail()
         if eventService.isAuthorized {
@@ -1152,12 +1224,21 @@ struct RootPopoverView: View {
             eventService.fetchReminderCalendars()
         }
 
+        if initialKind == .event && eventService.writableCalendars.isEmpty {
+            creationError = L("No writable calendar is available.")
+            return
+        }
+        if initialKind == .reminder && eventService.writableReminderCalendars.isEmpty {
+            creationError = L("No writable reminder list is available.")
+            return
+        }
+        let scope = CalendarSearchScope(settingsStore.menuBarPreferences)
         onPresentItemComposer(
             initialKind,
             selectedDate,
             initialTimeRange,
-            eventService.writableCalendars,
-            eventService.writableReminderCalendars,
+            CalendarSearchScope.prioritizingVisible(eventService.writableCalendars, ids: scope.calendars),
+            CalendarSearchScope.prioritizingVisible(eventService.writableReminderCalendars, ids: scope.reminders),
             { request in
                 _ = try eventService.createEvent(request)
                 refreshEventsForCurrentSelection()
@@ -1202,15 +1283,13 @@ struct RootPopoverView: View {
     }
 
     private var canCreateEvent: Bool {
-        settingsStore.menuBarPreferences.showEvents
-            && settingsStore.menuBarPreferences.showCalendarEvents
+        settingsStore.menuBarPreferences.needsCalendar
             && eventService.isAuthorized
             && !eventService.writableCalendars.isEmpty
     }
 
     private var canCreateReminder: Bool {
-        settingsStore.menuBarPreferences.showEvents
-            && settingsStore.menuBarPreferences.showReminders
+        settingsStore.menuBarPreferences.needsReminders
             && eventService.remindersAuthorized
             && !eventService.writableReminderCalendars.isEmpty
     }
@@ -1246,11 +1325,12 @@ struct RootPopoverView: View {
 
     private var showVacationGuideButton: Bool {
         LocaleFeatureAvailability.showVacationGuideFeatures
-            && settingsStore.menuBarPreferences.activeRegionIDs.contains("mainland-cn")
+            && ["mainland-cn", "hong-kong"].contains(settingsStore.menuBarPreferences.workRegionID ?? "")
     }
 
     private var isVacationGuideEnabled: Bool {
-        showVacationGuideButton && isHolidaySetEnabled("statutory-holidays")
+        let isHongKong = settingsStore.menuBarPreferences.workRegionID == "hong-kong"
+        return showVacationGuideButton && isHolidaySetEnabled(isHongKong ? "public-holidays" : "statutory-holidays")
     }
 
     private var vacationGuideDisabledReason: String? {
@@ -1258,7 +1338,7 @@ struct RootPopoverView: View {
             return nil
         }
 
-        return "请先在地区设置中启用法定节假日"
+        return "请先在地区设置中启用工作地的假日"
     }
 
     private func isHolidaySetEnabled(_ holidaySetID: String) -> Bool {

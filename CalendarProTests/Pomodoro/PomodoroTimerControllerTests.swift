@@ -1,4 +1,5 @@
 import XCTest
+import EventKit
 @testable import CalendarPro
 
 @MainActor
@@ -19,6 +20,88 @@ final class PomodoroTimerControllerTests: XCTestCase {
         XCTAssertEqual(controller.state.totalSeconds, 25 * 60)
         XCTAssertEqual(controller.state.completedFocusCount, 0)
         XCTAssertFalse(controller.state.isPaused)
+    }
+
+    func testLegacyPreferencesUseDefaultDurationsAndCustomDurationsRoundTrip() throws {
+        let data = Data(#"{"isEnabled":true,"menuBarStyle":"pie","reminders":{"notificationsEnabled":false,"soundEnabled":true}}"#.utf8)
+        var prefs = try JSONDecoder().decode(PomodoroPreferences.self, from: data)
+        XCTAssertTrue(prefs.isEnabled)
+        XCTAssertEqual(prefs.menuBarStyle, .pie)
+        XCTAssertFalse(prefs.reminders.notificationsEnabled)
+        XCTAssertEqual(prefs.focusMinutes, 25)
+        XCTAssertEqual(prefs.shortBreakMinutes, 5)
+        XCTAssertEqual(prefs.longBreakMinutes, 15)
+        prefs.setDuration(45, for: .focus)
+        prefs.setDuration(-4, for: .shortBreak)
+        prefs.setDuration(90, for: .longBreak)
+        XCTAssertEqual(prefs.shortBreakMinutes, 1)
+        XCTAssertEqual(prefs.longBreakMinutes, 60)
+        let encoded = try JSONEncoder().encode(prefs)
+        XCTAssertEqual(try JSONDecoder().decode(PomodoroPreferences.self, from: encoded), prefs)
+    }
+
+    func testCustomDurationsApplyAtPhaseBoundariesAndRecordRealMinutes() {
+        let clock = PomodoroTimerTestClock(Date(timeIntervalSince1970: 0))
+        let stats = makeStatsStore(now: { clock.value })
+        var prefs = PomodoroPreferences.default
+        prefs.setDuration(40, for: .focus)
+        prefs.setDuration(7, for: .shortBreak)
+        prefs.setDuration(20, for: .longBreak)
+        let controller = PomodoroTimerController(
+            now: { clock.value }, startsTimer: false, statsStore: stats, preferences: { prefs }
+        )
+        controller.startFocus()
+        prefs.setDuration(35, for: .focus)
+        XCTAssertEqual(controller.state.totalSeconds, 40 * 60)
+        clock.value.addTimeInterval(40 * 60)
+        controller.refresh()
+        XCTAssertEqual(stats.summary(forRecentDays: 1).completedFocusMinutes, 40)
+        XCTAssertEqual(controller.state.totalSeconds, 7 * 60)
+        for _ in 0..<3 {
+            controller.skip()
+            XCTAssertEqual(controller.state.totalSeconds, 35 * 60)
+            controller.skip()
+        }
+        XCTAssertEqual(controller.state.phase, .longBreak)
+        XCTAssertEqual(controller.state.totalSeconds, 20 * 60)
+    }
+
+    func testShortFocusStopsAfterCompletionWithoutStartingAnotherRound() {
+        let clock = PomodoroTimerTestClock(Date(timeIntervalSince1970: 0))
+        let stats = makeStatsStore(now: { clock.value })
+        let controller = makeController(now: { clock.value }, statsStore: stats)
+        controller.startFocus(untilMeetingMinutes: 15)
+        XCTAssertTrue(controller.state.endsAfterFocus)
+        clock.value.addTimeInterval(15 * 60)
+        controller.refresh()
+        XCTAssertEqual(controller.state, .idle)
+        XCTAssertEqual(stats.summary(forRecentDays: 1).completedFocusMinutes, 15)
+        controller.startFocus()
+        XCTAssertFalse(controller.state.endsAfterFocus)
+        XCTAssertEqual(controller.state.totalSeconds, 25 * 60)
+    }
+
+    func testScheduleConflictUsesFirstBusyEventAndKeepsFiveMinutesFree() {
+        let store = EKEventStore()
+        let now = Date(timeIntervalSince1970: 0)
+        let calendar = Calendar.gregorianMondayFirst
+        func makeEvent(_ minutes: Int) -> EKEvent {
+            let event = EKEvent(eventStore: store)
+            event.startDate = now.addingTimeInterval(TimeInterval(minutes * 60))
+            event.endDate = event.startDate.addingTimeInterval(30 * 60)
+            event.timeZone = .gmt
+            return event
+        }
+        func conflict(_ events: [EKEvent]) -> PomodoroScheduleConflict? {
+            PomodoroScheduleConflict.find(in: events, at: now, calendar: calendar, focusMinutes: 25)
+        }
+        let allDay = makeEvent(1)
+        allDay.isAllDay = true
+        // An unsaved local event cannot model CalDAV's free/busy flag.
+        XCTAssertNil(conflict([allDay, makeEvent(-30), makeEvent(25)]))
+        XCTAssertEqual(conflict([makeEvent(23), makeEvent(20)])?.suggestedMinutes, 15)
+        XCTAssertEqual(conflict([makeEvent(-5)])?.minutesUntilStart, 0)
+        XCTAssertNil(conflict([makeEvent(5)])?.suggestedMinutes)
     }
 
     func testStartFocusRecordsStatsStarted() {

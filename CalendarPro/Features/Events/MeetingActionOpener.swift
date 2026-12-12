@@ -1,6 +1,15 @@
 import AppKit
 import Foundation
 
+extension MeetingActionOpenPlan {
+    var copyURL: URL? {
+        switch self {
+        case .direct(let url): return url
+        case .ordered(let primary, let fallback): return fallback ?? primary.first
+        }
+    }
+}
+
 protocol URLHandling {
     @discardableResult
     func open(_ url: URL) -> Bool

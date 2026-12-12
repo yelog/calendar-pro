@@ -5,6 +5,18 @@ All notable changes to CalendarPro will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- Add optional global shortcuts, local time recognition, and title search across enabled calendars and reminder lists.
+- Show a meeting card with join, conflict selection, link fallback, optional countdown, and title privacy controls.
+- Add work region selection, cross-region scheduling hints, make-up day alerts, and holiday countdowns.
+- Compare leave budgets, check timed conflicts, count workdays, copy a plan image, and confirm all-day placeholders in a chosen calendar.
+- Add panel presets and module ordering, configurable Pomodoro durations, and a short focus option before events.
+
+### Changed
+- Request calendar and reminder permissions independently on demand and respect the system login item setting.
+
 ## [0.3.4] - 2026-12-02
 
 ### Added

@@ -34,6 +34,20 @@ struct PomodoroSettingsView: View {
                     }
                 }
 
+                GeneralSettingsSection(L("Timer Durations")) {
+                    VStack(alignment: .leading, spacing: 10) {
+                        durationRow(.focus, title: L("Focus Duration"), minutes: \.focusMinutes)
+                        durationRow(.shortBreak, title: L("Short Break"), minutes: \.shortBreakMinutes)
+                        durationRow(.longBreak, title: L("Long Break"), minutes: \.longBreakMinutes)
+                        Text(L("Changes apply to the next phase. Starting a focus checks for overlapping events in your enabled calendars."))
+                            .font(.system(size: 11))
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 14)
+                }
+
                 GeneralSettingsSection(L("Phase End Reminders")) {
                     VStack(alignment: .leading, spacing: 12) {
                         GeneralSettingsRow(
@@ -99,6 +113,28 @@ struct PomodoroSettingsView: View {
             get: { store.pomodoroPreferences.isEnabled },
             set: { store.setPomodoroEnabled($0) }
         )
+    }
+
+    private func durationRow(
+        _ kind: PomodoroDuration,
+        title: String,
+        minutes: KeyPath<PomodoroPreferences, Int>
+    ) -> some View {
+        let binding = Binding(
+            get: { store.pomodoroPreferences[keyPath: minutes] },
+            set: { store.setPomodoroDuration($0, for: kind) }
+        )
+        return HStack {
+            Text(title)
+            Spacer()
+            TextField(title, value: binding, format: .number)
+                .textFieldStyle(.roundedBorder)
+                .multilineTextAlignment(.trailing)
+                .frame(width: 58)
+            Text(L("minutes"))
+            Stepper(title, value: binding, in: kind.range)
+                .labelsHidden()
+        }
     }
 
     private var notificationBinding: Binding<Bool> {

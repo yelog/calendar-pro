@@ -86,6 +86,7 @@ private struct CalendarDayCellView: View {
         .onHover { hovering in
             isHovered = hovering
         }
+        .help(accessibilityLabelText)
         .accessibilityElement(children: .combine)
         .accessibilityLabel(Text(accessibilityLabelText))
         .accessibilityIdentifier(dayIdentifier)
@@ -393,9 +394,6 @@ private struct CalendarDayCellView: View {
                 border: colorScheme == .dark ? Color(red: 1.0, green: 0.54, blue: 0.58).opacity(0.24) : Color(red: 0.70, green: 0.14, blue: 0.18).opacity(0.22)
             )
         case .workingAdjustmentDay:
-            guard LocaleFeatureAvailability.showWorkingAdjustmentDay else {
-                return nil
-            }
             return BadgeIndicator(
                 text: L("WRK"),
                 foreground: colorScheme == .dark ? Color(red: 0.76, green: 0.88, blue: 1.0) : Color.white,

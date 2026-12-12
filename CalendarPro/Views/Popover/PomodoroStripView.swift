@@ -2,10 +2,12 @@ import SwiftUI
 
 struct PomodoroStripView: View {
     @Environment(\.colorScheme) private var colorScheme
+    @State private var conflict: PomodoroScheduleConflict?
 
     let state: PomodoroTimerController.State
+    let preferences: PomodoroPreferences
     let onOpenStatistics: () -> Void
-    let onStartFocus: () -> Void
+    let onStartFocus: (Int?) -> PomodoroScheduleConflict?
     let onPause: () -> Void
     let onResume: () -> Void
     let onSkip: () -> Void
@@ -50,7 +52,11 @@ struct PomodoroStripView: View {
                     progressBar
                 }
 
-                actionRow
+                if let conflict, !state.isActive {
+                    conflictPrompt(conflict)
+                } else {
+                    actionRow
+                }
             }
         }
         .padding(12)
@@ -58,6 +64,36 @@ struct PomodoroStripView: View {
         .background(cardBackground)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("pomodoro-strip")
+        .onDisappear { conflict = nil }
+        .onChange(of: preferences.focusMinutes) { _, _ in conflict = nil }
+    }
+
+    private func conflictPrompt(_ conflict: PomodoroScheduleConflict) -> some View {
+        VStack(alignment: .leading, spacing: 7) {
+            Text(conflict.minutesUntilStart == 0
+                 ? L("An event is already in progress.")
+                 : LF("Your next event starts in %d min.", conflict.minutesUntilStart))
+                .font(.system(size: 12, weight: .medium))
+            if let minutes = conflict.suggestedMinutes {
+                Text(L("Finish 5 min early and stop after this focus."))
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button(LF("Focus for %d min", minutes)) {
+                    self.conflict = onStartFocus(minutes)
+                }
+                .buttonStyle(.borderedProminent)
+            }
+            HStack {
+                Button(LF("Start %d min anyway", preferences.focusMinutes)) {
+                    self.conflict = onStartFocus(preferences.focusMinutes)
+                }
+                Button(L("Cancel")) { self.conflict = nil }
+                    .buttonStyle(.borderless)
+            }
+        }
+        .controlSize(.small)
+        .accessibilityIdentifier("pomodoro-schedule-conflict")
     }
 
     private var statisticsIndicator: some View {
@@ -90,7 +126,9 @@ struct PomodoroStripView: View {
         HStack(spacing: 8) {
             switch state.phase {
             case .idle:
-                Button(action: onStartFocus) {
+                Button {
+                    conflict = onStartFocus(nil)
+                } label: {
                     Label(L("Start Focus"), systemImage: "play.fill")
                 }
                 .buttonStyle(.borderedProminent)
@@ -110,11 +148,13 @@ struct PomodoroStripView: View {
                     .controlSize(.small)
                 }
 
-                Button(action: onSkip) {
-                    Label(L("Skip"), systemImage: "forward.fill")
+                if !state.endsAfterFocus {
+                    Button(action: onSkip) {
+                        Label(L("Skip"), systemImage: "forward.fill")
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
                 }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
 
                 Button(action: onEnd) {
                     Label(L("End"), systemImage: "xmark")
@@ -162,8 +202,9 @@ struct PomodoroStripView: View {
     private var detailText: String {
         switch state.phase {
         case .idle:
-            return L("25 min focus · 5 min break")
+            return LF("%d min focus · %d min break", preferences.focusMinutes, preferences.shortBreakMinutes)
         case .focus:
+            if state.endsAfterFocus { return L("Stops after this focus") }
             let next = state.completedFocusCount + 1 >= PomodoroTimerController.focusesBeforeLongBreak
                 ? L("Long break next")
                 : L("Short break next")

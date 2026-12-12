@@ -51,6 +51,7 @@ struct CalendarItemComposerView: View {
     @FocusState private var focusedField: FocusedField?
 
     let editingCalendar: Calendar
+    private let settingsStore: SettingsStore?
     private let initialValues: InitialValues
     private var isAllDay: Bool { schedule.isAllDay }
 
@@ -98,6 +99,7 @@ struct CalendarItemComposerView: View {
         eventCalendars: [EKCalendar],
         reminderCalendars: [EKCalendar],
         calendar: Calendar = .autoupdatingCurrent,
+        settingsStore: SettingsStore? = nil,
         maximumHeight: CGFloat = 700,
         onPreferredHeightChange: ((CGFloat) -> Void)? = nil,
         onSaveEvent: @escaping (CalendarEventCreationRequest) throws -> Void,
@@ -107,6 +109,7 @@ struct CalendarItemComposerView: View {
         self.mode = mode
         self.eventCalendars = eventCalendars
         self.reminderCalendars = reminderCalendars
+        self.settingsStore = settingsStore
         self.maximumHeight = maximumHeight
         self.onPreferredHeightChange = onPreferredHeightChange
         self.onSaveEvent = onSaveEvent
@@ -240,10 +243,22 @@ struct CalendarItemComposerView: View {
                 .labelsHidden()
             }
 
-            TextField(L("Title"), text: $title)
-                .textFieldStyle(.roundedBorder)
-                .focused($focusedField, equals: .title)
-                .accessibilityIdentifier("calendar-item-composer-title-field")
+            TextField(
+                L("Title"),
+                text: $title,
+                prompt: isEditing ? nil : Text(L("Title, e.g. 15:30 Team meeting"))
+            )
+            .textFieldStyle(.roundedBorder)
+            .focused($focusedField, equals: .title)
+            .accessibilityIdentifier("calendar-item-composer-title-field")
+
+            if !isEditing, let suggestion = QuickEntryParser.parse(
+                title,
+                selectedDate: selectedKind == .event ? schedule.startDate : dueDate,
+                calendar: editingCalendar
+            ), selectedKind == .event || suggestion.duration == nil {
+                quickEntryButton(suggestion)
+            }
 
             if selectedKind == .event {
                 eventFields
@@ -284,7 +299,16 @@ struct CalendarItemComposerView: View {
 
     private var eventFields: some View {
         VStack(alignment: .leading, spacing: 8) {
-            eventScheduleFields
+            VStack(alignment: .leading, spacing: 0) {
+                eventScheduleFields
+                if let settingsStore {
+                    RegionalHolidayNotice(
+                        day: editingCalendar.startOfDay(for: schedule.startDate),
+                        calendar: editingCalendar,
+                        settingsStore: settingsStore
+                    )
+                }
+            }
 
             calendarPicker(
                 title: L("Calendar"),
@@ -521,7 +545,49 @@ struct CalendarItemComposerView: View {
             guard reminderIncludesTime else { return dateText }
             return "\(dateText) · \(formatters.time.string(from: dueDate))"
         }
+        return eventSummary(schedule)
+    }
 
+    private func quickEntryButton(_ suggestion: QuickEntrySuggestion) -> some View {
+        let duration = schedule.endDate.timeIntervalSince(schedule.startDate)
+        let proposed = CalendarEventScheduleDraft(
+            startDate: suggestion.startDate,
+            endDate: suggestion.startDate.addingTimeInterval(
+                suggestion.duration ?? (schedule.isAllDay || duration <= 0 ? 3600 : duration)
+            ),
+            isAllDay: false,
+            calendar: editingCalendar
+        )
+        let summary = selectedKind == .event
+            ? eventSummary(proposed)
+            : "\(formatters.date.string(from: suggestion.startDate)) · \(formatters.time.string(from: suggestion.startDate))"
+
+        return Button {
+            title = suggestion.title
+            if selectedKind == .event {
+                schedule = proposed
+            } else {
+                dueDate = suggestion.startDate
+                reminderIncludesTime = true
+            }
+        } label: {
+            VStack(alignment: .leading, spacing: 3) {
+                Label(L("Apply Detected Time"), systemImage: "calendar.badge.clock")
+                    .foregroundStyle(Color.accentColor)
+                Text(verbatim: "\(suggestion.title) · \(summary)")
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .font(.system(size: 11))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("calendar-item-composer-apply-quick-entry")
+    }
+
+    private func eventSummary(_ schedule: CalendarEventScheduleDraft) -> String {
+        let isAllDay = schedule.isAllDay
         let visibleEndDate = isAllDay ? (schedule.displayedEndDate ?? schedule.endDate) : schedule.endDate
         let dateText: String
         if editingCalendar.isDate(schedule.startDate, inSameDayAs: visibleEndDate) {
@@ -798,6 +864,67 @@ struct CalendarItemComposerView: View {
             + PopoverSurfaceMetrics.outerPadding * 2
             + PopoverSurfaceMetrics.sectionSpacing * 2
         onPreferredHeightChange?(ceil(naturalHeight))
+    }
+}
+
+extension CalendarDayFactory {
+    func schedulingHolidayNotes(on day: Date, preferences: MenuBarPreferences) -> [String] {
+        let otherRegions = preferences.activeRegionIDs.filter { $0 != preferences.workRegionID }
+        guard !otherRegions.isEmpty, let holidays = try? holidayResolver.holidays(
+            on: day,
+            activeRegionIDs: otherRegions,
+            enabledHolidaySetIDs: preferences.enabledHolidayIDs
+        ) else { return [] }
+
+        return holidays.compactMap { holiday in
+            guard holiday.kind == .publicHoliday || holiday.kind == .statutoryHoliday,
+                  let badge = regionalNotes([holiday], workRegionID: preferences.workRegionID).first
+            else { return nil }
+            return "\(badge.text) · \(holiday.name)"
+        }
+    }
+}
+
+private struct RegionalHolidayNotice: View {
+    let day: Date
+    let calendar: Calendar
+    @ObservedObject var settingsStore: SettingsStore
+    @State private var notes: [String] = []
+
+    private struct Request: Equatable {
+        let day: Date
+        let preferences: MenuBarPreferences
+        let revision: Int
+        let language: AppLanguage
+    }
+
+    var body: some View {
+        let request = Request(
+            day: day,
+            preferences: settingsStore.menuBarPreferences,
+            revision: settingsStore.holidayDataRevision,
+            language: settingsStore.appLanguage
+        )
+        VStack(alignment: .leading) {
+            if !notes.isEmpty {
+                Label(notes.joined(separator: "\n"), systemImage: "globe")
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 8)
+                    .accessibilityIdentifier("calendar-item-composer-regional-holidays")
+            }
+        }
+        .task(id: request) {
+            notes = []
+            guard request.preferences.activeRegionIDs.count > 1 else { return }
+            let result = await Task.detached(priority: .userInitiated) { [calendar] in
+                CalendarDayFactory(calendar: calendar, registry: .live)
+                    .schedulingHolidayNotes(on: request.day, preferences: request.preferences)
+            }.value
+            guard !Task.isCancelled else { return }
+            notes = result
+        }
     }
 }
 

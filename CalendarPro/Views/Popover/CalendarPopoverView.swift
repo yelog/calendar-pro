@@ -22,6 +22,13 @@ enum CalendarPopoverEventCountFormatter {
 
 struct CalendarPopoverView: View {
     @Environment(\.calendar) private var calendar
+    @ObservedObject var eventService: EventService
+    let upcomingEventMonitor: UpcomingEventMonitor?
+    let panelOrder: [PanelModule]
+    let boardDefaultExpanded: Bool
+    let presentationGeneration: Int
+    let needsCalendar: Bool
+    let needsReminders: Bool
     let displayedMonth: Date
     let displayedYear: Int
     let displayedMonthNumber: Int
@@ -83,7 +90,9 @@ struct CalendarPopoverView: View {
     let onSelectEvent: (EKEvent) -> Void
     let onToggleReminder: (EKReminder) -> Void
     let onOpenReminder: (EKReminder) -> Void
-    let onCreateItem: () -> Void
+    let onCreateItem: (CalendarItemCreationKind?) -> Void
+    let onSearch: () -> Void
+    let onMoveDay: (Int) -> Void
     let onCreateEventAt: (CalendarItemCreationTimeRange) -> Void
     let onSelectEventListMode: (EventListMode) -> Void
     let onLoadMoreUpcomingPast: () -> Void
@@ -92,22 +101,53 @@ struct CalendarPopoverView: View {
     let onOpenVacationGuide: () -> Void
     let onResetToToday: () -> Void
     let onOpenPomodoroStatistics: () -> Void
-    let onStartPomodoroFocus: () -> Void
+    let onStartPomodoroFocus: (Int?) -> PomodoroScheduleConflict?
     let onPausePomodoro: () -> Void
     let onResumePomodoro: () -> Void
     let onSkipPomodoro: () -> Void
     let onEndPomodoro: () -> Void
     let onQuit: () -> Void
+    @FocusState private var calendarFocused: Bool
 
     var body: some View {
         mainPanel
             .frame(width: PopoverSurfaceMetrics.width)
             .fixedSize(horizontal: false, vertical: true)
             .background(popoverBackground)
+            .focusable()
+            .focused($calendarFocused)
+            .focusEffectDisabled()
+            .onChange(of: presentationGeneration, initial: true) { _, _ in
+                calendarFocused = true
+            }
+            .onKeyPress(keys: [.leftArrow, .rightArrow, "n", "N"]) { press in
+                guard selectionMode == .calendar else { return .ignored }
+                let modifiers = press.modifiers.intersection([.command, .shift, .control, .option])
+                if press.key == .leftArrow || press.key == .rightArrow {
+                    let next = press.key == .rightArrow
+                    if modifiers == .command {
+                        next ? onNextMonth() : onPreviousMonth()
+                    } else if modifiers.isEmpty {
+                        onMoveDay(next ? 1 : -1)
+                    } else {
+                        return .ignored
+                    }
+                } else if modifiers == .command {
+                    onCreateItem(.event)
+                } else if modifiers == [.command, .shift] {
+                    onCreateItem(.reminder)
+                } else {
+                    return .ignored
+                }
+                return .handled
+            }
     }
 
     private var mainPanel: some View {
         VStack(alignment: .leading, spacing: 8) {
+            if let upcomingEventMonitor {
+                UpcomingMeetingView(monitor: upcomingEventMonitor)
+            }
             switch selectionMode {
             case .calendar:
                 calendarView
@@ -171,11 +211,40 @@ struct CalendarPopoverView: View {
 
             SelectedDateSummaryView(summary: selectedDateSummary)
 
-            infoStripsSection
+            ForEach(panelOrder, id: \.self) { module in
+                panelSection(module)
+            }
 
+            Divider()
+                .padding(.horizontal, -PopoverSurfaceMetrics.outerPadding)
+
+            footerButtons
+        }
+    }
+
+    @ViewBuilder
+    private func panelSection(_ module: PanelModule) -> some View {
+        switch module {
+        case .weather:
+            if shouldShowWeatherStrip {
+                WeatherStripView(
+                    weather: weather,
+                    isLoading: isLoadingWeather,
+                    requestedDate: selectedDate ?? timeRefreshCoordinator.currentDate,
+                    isDetailPresented: isWeatherDetailPresented,
+                    isDetailLoading: isLoadingWeatherDetails,
+                    onOpenDetails: onOpenWeatherDetails
+                )
+            }
+        case .almanac:
+            if shouldShowAlmanacStrip, let almanac {
+                AlmanacStripView(almanac: almanac)
+            }
+        case .pomodoro:
             if pomodoroPreferences.isEnabled {
                 PomodoroStripView(
                     state: pomodoroState,
+                    preferences: pomodoroPreferences,
                     onOpenStatistics: onOpenPomodoroStatistics,
                     onStartFocus: onStartPomodoroFocus,
                     onPause: onPausePomodoro,
@@ -184,15 +253,10 @@ struct CalendarPopoverView: View {
                     onEnd: onEndPomodoro
                 )
             }
-
+        case .events:
             eventsSection
-
+        case .reminders:
             remindersBoardSection
-
-            Divider()
-                .padding(.horizontal, -PopoverSurfaceMetrics.outerPadding)
-
-            footerButtons
         }
     }
 
@@ -210,7 +274,16 @@ struct CalendarPopoverView: View {
             .accessibilityIdentifier("calendar-popover-settings")
 
             Spacer()
-
+            if eventListMode != nil || showRemindersBoard {
+                Button(action: onSearch) {
+                    Label(L("Search"), systemImage: "magnifyingglass")
+                        .font(.system(size: 12))
+                }
+                .buttonStyle(.plain)
+                .keyboardShortcut("f", modifiers: .command)
+                .accessibilityIdentifier("calendar-search")
+                Spacer()
+            }
             Button(action: onQuit) {
                 Label(L("Quit"), systemImage: "power")
                     .font(.system(size: 12))
@@ -231,44 +304,64 @@ struct CalendarPopoverView: View {
             VStack(alignment: .leading, spacing: 8) {
                 eventsHeader(for: eventListMode)
 
-                switch eventListMode {
-                case .day:
-                    if let date = selectedDate {
-                        EventListView(
-                            items: items,
-                            isLoading: isLoadingEvents,
-                            emptyStateText: emptyStateText,
-                            selectedDate: date,
-                            selectedEventIdentifier: selectedEventIdentifier,
-                            timeRefreshCoordinator: timeRefreshCoordinator,
-                            canCreateEvent: canCreateEvent,
-                            onSelectEvent: onSelectEvent,
-                            onToggleReminder: onToggleReminder,
-                            onOpenReminder: onOpenReminder,
-                            onCreateEventAt: onCreateEventAt
-                        )
-                        .frame(maxHeight: 200)
-                        .accessibilityIdentifier("calendar-popover-day-events")
-                    }
-                case .overview:
-                    UpcomingEventsSection(
-                        items: upcomingItems,
-                        isLoadingPast: isLoadingUpcomingPast,
-                        isLoadingFuture: isLoadingUpcomingFuture,
-                        hasMorePast: hasMoreUpcomingPast,
-                        hasMoreFuture: hasMoreUpcomingFuture,
-                        resetGeneration: upcomingResetGeneration,
-                        timeRefreshCoordinator: timeRefreshCoordinator,
-                        selectedEventIdentifier: selectedEventIdentifier,
-                        onLoadMorePast: onLoadMoreUpcomingPast,
-                        onLoadMoreFuture: onLoadMoreUpcomingFuture,
-                        onSelectEvent: onSelectEvent,
-                        onOpenReminder: onOpenReminder,
-                        onToggleReminder: onToggleReminder
-                    )
-                    .accessibilityIdentifier("calendar-popover-overview-events")
+                if needsCalendar && !eventService.isAuthorized {
+                    CalendarAccessRow(service: eventService, kind: .event)
+                }
+                if needsReminders && !eventService.remindersAuthorized {
+                    CalendarAccessRow(service: eventService, kind: .reminder)
+                }
+                if !missingAllSources {
+                    eventList(eventListMode)
                 }
             }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier(eventListMode == .day ? "calendar-popover-day-events" : "calendar-popover-overview-events")
+        }
+    }
+
+    private var missingAllSources: Bool {
+        (needsCalendar || needsReminders)
+            && !(needsCalendar && eventService.isAuthorized)
+            && !(needsReminders && eventService.remindersAuthorized)
+    }
+
+    @ViewBuilder
+    private func eventList(_ eventListMode: EventListMode) -> some View {
+        switch eventListMode {
+        case .day:
+            if let date = selectedDate {
+                EventListView(
+                    items: items,
+                    isLoading: isLoadingEvents,
+                    emptyStateText: emptyStateText,
+                    selectedDate: date,
+                    selectedEventIdentifier: selectedEventIdentifier,
+                    timeRefreshCoordinator: timeRefreshCoordinator,
+                    canCreateEvent: canCreateEvent,
+                    onSelectEvent: onSelectEvent,
+                    onToggleReminder: onToggleReminder,
+                    onOpenReminder: onOpenReminder,
+                    onCreateEventAt: onCreateEventAt
+                )
+                .frame(maxHeight: 200)
+            }
+        case .overview:
+            UpcomingEventsSection(
+                items: upcomingItems,
+                isLoadingPast: isLoadingUpcomingPast,
+                emptyStateText: emptyStateText,
+                isLoadingFuture: isLoadingUpcomingFuture,
+                hasMorePast: hasMoreUpcomingPast,
+                hasMoreFuture: hasMoreUpcomingFuture,
+                resetGeneration: upcomingResetGeneration,
+                timeRefreshCoordinator: timeRefreshCoordinator,
+                selectedEventIdentifier: selectedEventIdentifier,
+                onLoadMorePast: onLoadMoreUpcomingPast,
+                onLoadMoreFuture: onLoadMoreUpcomingFuture,
+                onSelectEvent: onSelectEvent,
+                onOpenReminder: onOpenReminder,
+                onToggleReminder: onToggleReminder
+            )
         }
     }
 
@@ -281,7 +374,7 @@ struct CalendarPopoverView: View {
                     .fixedSize()
 
                 ViewThatFits(in: .horizontal) {
-                    Text(eventCountText).fixedSize()
+                    Text(missingAllSources ? "" : eventCountText).fixedSize()
                     Text(compactEventCountText).fixedSize()
                 }
                 .font(.system(size: 11, weight: .medium, design: .rounded))
@@ -291,16 +384,18 @@ struct CalendarPopoverView: View {
                 .help(eventCountText)
             }
 
-            if mode == .day {
-                creationButton
-            }
+            creationButton
 
             Spacer(minLength: 8)
 
             if showEvents && showUpcomingSection {
                 Picker(L("Event View"), selection: Binding(
                     get: { mode },
-                    set: { onSelectEventListMode($0) }
+                    set: { selection in
+                        guard selection != mode else { return }
+                        // Apply the list swap after AppKit finishes updating the segmented control.
+                        Task { @MainActor in onSelectEventListMode(selection) }
+                    }
                 )) {
                     ForEach(EventListMode.allCases) { mode in
                         Text(mode.title).tag(mode)
@@ -320,11 +415,15 @@ struct CalendarPopoverView: View {
 
     @ViewBuilder
     private var remindersBoardSection: some View {
-        if showRemindersBoard {
+        if showRemindersBoard && !eventService.remindersAuthorized && !needsReminders {
+            CalendarAccessRow(service: eventService, kind: .reminder)
+        } else if showRemindersBoard && eventService.remindersAuthorized {
             Divider()
                 .padding(.horizontal, -PopoverSurfaceMetrics.outerPadding)
 
             RemindersBoardSection(
+                defaultExpanded: boardDefaultExpanded,
+                presentationGeneration: presentationGeneration,
                 reminders: boardReminders,
                 groupingMode: boardGroupingMode,
                 colorMode: boardColorMode,
@@ -341,7 +440,7 @@ struct CalendarPopoverView: View {
     private var creationButton: some View {
         if canCreateEvent || canCreateReminder {
             Button {
-                onCreateItem()
+                onCreateItem(nil)
             } label: {
                 Image(systemName: "plus")
                     .font(.system(size: 11, weight: .semibold))
@@ -350,34 +449,17 @@ struct CalendarPopoverView: View {
             }
             .buttonStyle(.plain)
             .help(L("Add"))
-            .accessibilityIdentifier("calendar-popover-add-item-button")
-        }
-    }
-
-    @ViewBuilder
-    private var infoStripsSection: some View {
-        if shouldShowWeatherStrip || shouldShowAlmanacStrip {
-            Divider()
-                .padding(.horizontal, -PopoverSurfaceMetrics.outerPadding)
-                .opacity(0.55)
-
-            VStack(spacing: 5) {
-                if shouldShowWeatherStrip {
-                    WeatherStripView(
-                        weather: weather,
-                        isLoading: isLoadingWeather,
-                        requestedDate: selectedDate ?? timeRefreshCoordinator.currentDate,
-                        isDetailPresented: isWeatherDetailPresented,
-                        isDetailLoading: isLoadingWeatherDetails,
-                        onOpenDetails: onOpenWeatherDetails
-                    )
+            .contextMenu {
+                if canCreateEvent {
+                    Button(L("New Event")) { onCreateItem(.event) }
+                        .keyboardShortcut("n")
                 }
-
-                if shouldShowAlmanacStrip, let almanac {
-                    AlmanacStripView(almanac: almanac)
+                if canCreateReminder {
+                    Button(L("New Reminder")) { onCreateItem(.reminder) }
+                        .keyboardShortcut("n", modifiers: [.command, .shift])
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityIdentifier("calendar-popover-add-item-button")
         }
     }
 

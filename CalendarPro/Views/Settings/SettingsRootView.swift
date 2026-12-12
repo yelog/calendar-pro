@@ -41,7 +41,7 @@ enum SettingsSidebarItem: String, CaseIterable, Identifiable {
     var sidebarDescription: String {
         switch self {
         case .general:
-            return L("View Current Summary")
+            return L("Panel and shortcuts")
         case .menuBar:
             return L("Adjust Menu Bar Text")
         case .pomodoro:
@@ -62,7 +62,7 @@ enum SettingsSidebarItem: String, CaseIterable, Identifiable {
     var detailDescription: String {
         switch self {
         case .general:
-            return L("General Detail Description")
+            return L("Set your language, time zone, panel layout, and global shortcuts.")
         case .menuBar:
             return L("Menu Bar Detail Description")
         case .pomodoro:
@@ -85,6 +85,7 @@ struct SettingsRootView: View {
     @ObservedObject var store: SettingsStore
     @ObservedObject var eventService: EventService
     @ObservedObject var pomodoroStatsStore: PomodoroStatsStore
+    let shortcutController: GlobalShortcutController
     @StateObject private var regionViewModel: RegionSettingsViewModel
     @State private var selectedItem: SettingsSidebarItem = .general
     @FocusState private var focusedSidebarItem: SettingsSidebarItem?
@@ -93,11 +94,13 @@ struct SettingsRootView: View {
         store: SettingsStore,
         eventService: EventService,
         pomodoroStatsStore: PomodoroStatsStore,
+        shortcutController: GlobalShortcutController,
         holidayRefreshScheduler: HolidayFeedRefreshScheduler? = nil
     ) {
         self.store = store
         self.eventService = eventService
         self.pomodoroStatsStore = pomodoroStatsStore
+        self.shortcutController = shortcutController
         _regionViewModel = StateObject(
             wrappedValue: RegionSettingsViewModel(
                 store: store,
@@ -205,7 +208,7 @@ struct SettingsRootView: View {
     private var detailView: some View {
         switch selectedItem {
         case .general:
-            GeneralSettingsView(store: store)
+            GeneralSettingsView(store: store, shortcutController: shortcutController)
         case .menuBar:
             MenuBarSettingsView(store: store)
         case .pomodoro:
