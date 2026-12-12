@@ -278,18 +278,12 @@ final class PopoverController: NSObject, NSPopoverDelegate {
     /// 上限高度、内部 ScrollView 滚动；后续内容变化同样受上限约束，
     /// 不再把弹层顶出屏幕上缘。
     private func applyScreenHeightLimit(relativeTo button: NSView) {
-        guard let window = button.window else { return }
+        guard let hostingController, let window = button.window else { return }
         guard let screen = window.screen ?? NSScreen.main else { return }
         let buttonFrameInScreen = window.convertToScreen(
             button.convert(button.bounds, to: nil)
         )
-        popover.contentSize = PopoverSizing.clampedContentSize(
-            fittingSize: popover.contentSize,
-            anchorButtonFrameInScreen: buttonFrameInScreen,
-            visibleFrame: screen.visibleFrame
-        )
-        // 上限取可用高度而非当前 clamp 结果，展开分节后弹层仍可在可用空间内增长。
-        hostingController?.maximumContentHeight = PopoverSizing.availableHeight(
+        popover.contentSize = hostingController.sizeForPresentation(
             anchorButtonFrameInScreen: buttonFrameInScreen,
             visibleFrame: screen.visibleFrame
         )

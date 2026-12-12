@@ -18,23 +18,6 @@ enum PopoverSizing {
         let spaceBelowButton = anchorButtonFrameInScreen.minY - visibleFrame.minY
         return max(spaceBelowButton - verticalSpacingMargin, minimumHeight)
     }
-
-    /// Clamps the popover height to the space below the anchor button; any
-    /// overflow is handled by the popover's internal ScrollView.
-    static func clampedContentSize(
-        fittingSize: NSSize,
-        anchorButtonFrameInScreen: NSRect,
-        visibleFrame: NSRect
-    ) -> NSSize {
-        let maximumHeight = availableHeight(
-            anchorButtonFrameInScreen: anchorButtonFrameInScreen,
-            visibleFrame: visibleFrame
-        )
-        return NSSize(
-            width: fittingSize.width,
-            height: min(fittingSize.height, maximumHeight)
-        )
-    }
 }
 
 /// SwiftUI host that keeps the popover on screen: the popover resizes with the
@@ -44,6 +27,16 @@ enum PopoverSizing {
 final class PopoverSizingHostingController: NSHostingController<AnyView> {
     /// Height cap; nil means no limit yet (before the first show).
     var maximumContentHeight: CGFloat?
+
+    /// Reopening on a larger screen must use the content's natural size,
+    /// even when the previous popover frame was constrained.
+    func sizeForPresentation(anchorButtonFrameInScreen: NSRect, visibleFrame: NSRect) -> NSSize {
+        maximumContentHeight = PopoverSizing.availableHeight(
+            anchorButtonFrameInScreen: anchorButtonFrameInScreen,
+            visibleFrame: visibleFrame
+        )
+        return preferredContentSize
+    }
 
     override var preferredContentSize: NSSize {
         get {

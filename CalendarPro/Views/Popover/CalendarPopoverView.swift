@@ -214,19 +214,11 @@ struct CalendarPopoverView: View {
                 creationButton
             }
 
-            ScrollViewReader { scroll in
-                ScrollView(.vertical) {
-                    calendarContent
-                        .id("calendar-top")
-                }
-                .frame(maxHeight: 610)
-                .scrollBounceBehavior(.basedOnSize)
-                .onChange(of: presentationGeneration) { _, _ in
-                    scroll.scrollTo("calendar-top", anchor: .top)
-                }
-                .onChange(of: displayedMonth) { _, _ in
-                    scroll.scrollTo("calendar-top", anchor: .top)
-                }
+            CalendarPopoverScrollView(
+                displayedMonth: displayedMonth,
+                presentationGeneration: presentationGeneration
+            ) {
+                calendarContent
             }
             Divider().padding(.horizontal, -PopoverSurfaceMetrics.outerPadding)
             footerButtons
@@ -584,5 +576,28 @@ struct CalendarPopoverView: View {
             return eventCountText
         }
         return "\(activeIndex) / \(activeInfo.timedCount)"
+    }
+}
+
+/// Let the host cap the entire popover using the space below the menu bar.
+/// Only the middle section scrolls when the content exceeds that space.
+struct CalendarPopoverScrollView<Content: View>: View {
+    let displayedMonth: Date
+    let presentationGeneration: Int
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        ScrollViewReader { scroll in
+            ScrollView(.vertical) {
+                content().id("calendar-top")
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .onChange(of: presentationGeneration) { _, _ in
+                scroll.scrollTo("calendar-top", anchor: .top)
+            }
+            .onChange(of: displayedMonth) { _, _ in
+                scroll.scrollTo("calendar-top", anchor: .top)
+            }
+        }
     }
 }

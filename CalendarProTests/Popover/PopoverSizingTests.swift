@@ -17,24 +17,52 @@ final class PopoverSizingTests: XCTestCase {
         XCTAssertEqual(height, 838)
     }
 
-    func testClampedContentSizeKeepsFittingHeightWhenContentFits() {
-        let size = PopoverSizing.clampedContentSize(
-            fittingSize: NSSize(width: 340, height: 600),
+    func testCalendarContentJustAboveFormerScrollLimitFitsInFull() {
+        let controller = makeCalendarHost(contentHeight: 615)
+        let size = controller.sizeForPresentation(
             anchorButtonFrameInScreen: buttonFrameInScreen,
             visibleFrame: visibleFrame
         )
 
-        XCTAssertEqual(size, NSSize(width: 340, height: 600))
+        XCTAssertEqual(size, NSSize(width: 360, height: 715))
     }
 
-    func testClampedContentSizeLimitsHeightToAvailableSpace() {
-        let size = PopoverSizing.clampedContentSize(
-            fittingSize: NSSize(width: 340, height: 1600),
+    func testLongCalendarContentIsLimitedToAvailableSpace() {
+        let controller = makeCalendarHost(contentHeight: 1500, width: 340)
+        let size = controller.sizeForPresentation(
             anchorButtonFrameInScreen: buttonFrameInScreen,
             visibleFrame: visibleFrame
         )
 
         XCTAssertEqual(size, NSSize(width: 340, height: 838))
+    }
+
+    func testReopeningOnTallerScreenRestoresNaturalHeight() {
+        let controller = makeCalendarHost(contentHeight: 625)
+        let constrained = controller.sizeForPresentation(
+            anchorButtonFrameInScreen: buttonFrameInScreen,
+            visibleFrame: visibleFrame.offsetBy(dx: 0, dy: 150)
+        )
+        XCTAssertEqual(constrained.height, 688)
+        controller.view.setFrameSize(constrained)
+        let restored = controller.sizeForPresentation(
+            anchorButtonFrameInScreen: buttonFrameInScreen,
+            visibleFrame: visibleFrame
+        )
+        XCTAssertEqual(restored.height, 725)
+    }
+
+    private func makeCalendarHost(contentHeight: CGFloat, width: CGFloat = 360) -> PopoverSizingHostingController {
+        // A fixed 100 pt around the real scrolling region stands in for the toolbar and footer.
+        let panel = CalendarPopoverScrollView(displayedMonth: .distantPast, presentationGeneration: 0) {
+            Color.clear.frame(height: contentHeight)
+        }
+        .padding(.vertical, 50)
+        .frame(width: width)
+        let controller = PopoverSizingHostingController(rootView: AnyView(panel))
+        controller.sizingOptions = .preferredContentSize
+        _ = controller.view.fittingSize
+        return controller
     }
 
     func testAvailableHeightFloorsAtMinimumForDegenerateLayouts() {
