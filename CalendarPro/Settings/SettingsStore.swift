@@ -7,6 +7,7 @@ final class SettingsStore: ObservableObject {
     @Published var pomodoroPreferences: PomodoroPreferences
     @Published var appLanguage: AppLanguage
     @Published private(set) var timeZoneIdentifier: String?
+    @Published private(set) var showDayTimeline: Bool
     @Published private(set) var holidayDataRevision: Int = 0
     @Published private(set) var launchAtLoginStatus: LaunchAtLoginStatus = .disabled
     @Published private(set) var launchAtLoginEnabled: Bool = false
@@ -20,6 +21,7 @@ final class SettingsStore: ObservableObject {
     private let pomodoroPreferencesKey = "pomodoroPreferences"
     private let appLanguageKey = "appLanguage"
     private let timeZoneIdentifierKey = "appTimeZoneIdentifier"
+    private let showDayTimelineKey = "showDayTimeline"
 
     init(
         userDefaults: UserDefaults = .standard,
@@ -28,6 +30,7 @@ final class SettingsStore: ObservableObject {
         self.userDefaults = userDefaults
         self.launchAtLoginController = launchAtLoginController
         timeZoneIdentifier = Self.validatedTimeZoneIdentifier(userDefaults.string(forKey: timeZoneIdentifierKey))
+        showDayTimeline = userDefaults.bool(forKey: showDayTimelineKey)
 
         if let rawValue = userDefaults.string(forKey: appLanguageKey),
            let appLanguage = AppLanguage(rawValue: rawValue) {
@@ -480,6 +483,12 @@ final class SettingsStore: ObservableObject {
         prefs.upcomingReminderMinutes = minutes
         menuBarPreferences = prefs
         persistMenuBarPreferences()
+    }
+
+    func setShowDayTimeline(_ enabled: Bool) {
+        guard showDayTimeline != enabled else { return }
+        showDayTimeline = enabled
+        userDefaults.set(enabled, forKey: showDayTimelineKey)
     }
 
     func setEventListMode(_ mode: EventListMode) {

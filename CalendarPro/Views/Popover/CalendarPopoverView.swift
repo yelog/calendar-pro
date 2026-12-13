@@ -103,7 +103,6 @@ struct CalendarPopoverView: View {
     let onEndPomodoro: () -> Void
     let onQuit: () -> Void
     @FocusState private var calendarFocused: Bool
-    @AppStorage("showDayTimeline") private var showDayTimeline = false
 
     private var preferences: MenuBarPreferences { settingsStore.menuBarPreferences }
     private var canSearch: Bool { eventListMode != nil || showRemindersBoard }
@@ -399,7 +398,7 @@ struct CalendarPopoverView: View {
                     onToggleReminder: onToggleReminder,
                     onOpenReminder: onOpenReminder,
                     onCreateEventAt: onCreateEventAt,
-                    showTimeline: showDayTimeline
+                    showTimeline: settingsStore.showDayTimeline
                 )
             }
         case .overview:
@@ -443,15 +442,17 @@ struct CalendarPopoverView: View {
             Spacer(minLength: 4)
 
             if mode == .day && !missingAllSources {
+                let showTimeline = settingsStore.showDayTimeline
+                let actionTitle = showTimeline ? L("Show agenda") : L("Show timeline")
                 Button {
-                    showDayTimeline.toggle()
+                    settingsStore.setShowDayTimeline(!showTimeline)
                 } label: {
-                    Image(systemName: showDayTimeline ? "list.bullet" : "clock")
+                    Image(systemName: showTimeline ? "list.bullet" : "clock")
                         .frame(width: 22, height: 22)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(showDayTimeline ? L("Show agenda") : L("Show timeline"))
-                .help(showDayTimeline ? L("Show agenda") : L("Show timeline"))
+                .accessibilityLabel(actionTitle)
+                .help(actionTitle)
                 .accessibilityIdentifier("calendar-day-layout")
             }
 

@@ -330,6 +330,58 @@ final class CalendarPopoverUITests: XCTestCase {
     }
 
     @MainActor
+    func testDayLayoutSyncsBetweenSettingsAndPopoverAndSurvivesRelaunch() throws {
+        let suiteName = "CalendarDayLayoutUITests-\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let environment = [
+            "CALENDAR_PRO_UI_TEST_DEFAULTS_SUITE": suiteName,
+            "CALENDAR_PRO_UI_TEST_NOW": "2027-02-03T04:00:00Z"
+        ]
+        var preferences = holidayPreferences(activeRegionIDs: [])
+        preferences["showEvents"] = true
+        preferences["showUpcomingSection"] = true
+        let app = XCUIApplication(url: try applicationURL())
+        try launchApplication(app, environment: environment, preferences: preferences)
+        defer { app.terminate() }
+
+        let shortcut = app.buttons["calendar-day-layout"]
+        let timeline = app.descendants(matching: .any)["calendar-popover-day-timeline-scroll"]
+        XCTAssertTrue(shortcut.waitForExistence(timeout: 5))
+        XCTAssertFalse(timeline.exists)
+
+        let settings = app.windows["设置"]
+        let events = settings.descendants(matching: .any)["settings-events"]
+        let layout = settings.descendants(matching: .any)["settings-day-layout"]
+        app.typeKey(",", modifierFlags: .command)
+        XCTAssertTrue(events.waitForExistence(timeout: 5))
+        events.click()
+        XCTAssertTrue(layout.waitForExistence(timeout: 5))
+        layout.radioButtons["时间轴"].click()
+        XCTAssertTrue(timeline.waitForExistence(timeout: 5))
+        attachScreenshot(app, name: "day-layout-settings")
+
+        app.terminate()
+        try launchApplication(app, environment: environment, preferences: preferences)
+        XCTAssertTrue(timeline.waitForExistence(timeout: 5))
+        attachScreenshot(app, name: "day-layout-timeline")
+        let viewPicker = app.descendants(matching: .any)["calendar-popover-event-view-picker"]
+        viewPicker.radioButtons.element(boundBy: 1).click()
+        XCTAssertTrue(timeline.waitForNonExistence(timeout: 5))
+        XCTAssertFalse(shortcut.exists)
+        viewPicker.radioButtons.element(boundBy: 0).click()
+        XCTAssertTrue(timeline.waitForExistence(timeout: 5))
+
+        shortcut.click()
+        XCTAssertTrue(timeline.waitForNonExistence(timeout: 5))
+        app.typeKey(",", modifierFlags: .command)
+        XCTAssertTrue(events.waitForExistence(timeout: 5))
+        events.click()
+        XCTAssertTrue(layout.waitForExistence(timeout: 5))
+        XCTAssertEqual(layout.radioButtons["列表"].value as? Int, 1)
+    }
+
+    @MainActor
     func testEventViewSwitchShowsOneListAndRemembersSelection() throws {
         let suiteName = "CalendarPopoverUITests-\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))

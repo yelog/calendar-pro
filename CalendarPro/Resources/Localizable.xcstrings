@@ -2278,6 +2278,40 @@
         }
       }
     },
+    "Day View List" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "List"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "列表"
+          }
+        }
+      }
+    },
+    "Day View Timeline" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Timeline"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "时间轴"
+          }
+        }
+      }
+    },
     "Days off" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2495,6 +2529,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "显示选项"
+          }
+        }
+      }
+    },
+    "Display Style" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Display style"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示样式"
           }
         }
       }
@@ -7993,19 +8044,36 @@
         }
       }
     },
+    "Single Day Layout Description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use the list to scan your day or the timeline to see event durations and free time."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "列表便于快速浏览，时间轴按实际时长显示日程和空档。"
+          }
+        }
+      }
+    },
     "Single Day Settings Description" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Choose the calendars and reminders shown for the selected date in Day view."
+            "value" : "Choose the layout, calendars, and reminder lists for Day view."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "配置「单日」视图中跟随所选日期展示的日历与提醒事项来源。"
+            "value" : "选择「单日」视图的显示样式、日历和提醒事项列表。"
           }
         }
       }
@@ -8016,13 +8084,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Show events for the date selected in the calendar. Switch between Day and Overview above the event list."
+            "value" : "Show events for the selected date. Switch between Day and Overview in the Events header."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "显示月历所选日期的日程，可在日程列表上方切换「单日」与「总览」。"
+            "value" : "显示月历所选日期的日程，可在日程栏切换「单日」与「总览」。"
           }
         }
       }

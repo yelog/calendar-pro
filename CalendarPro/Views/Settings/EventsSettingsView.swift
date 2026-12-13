@@ -36,6 +36,8 @@ struct EventsSettingsView: View {
                             .fixedSize(horizontal: false, vertical: true)
 
                         if store.menuBarPreferences.showEvents {
+                            dayLayoutPicker
+
                             Divider()
 
                             Text(L("Data Sources"))
@@ -54,6 +56,30 @@ struct EventsSettingsView: View {
             }
             .padding(.horizontal, 30)
             .padding(.vertical, 24)
+        }
+    }
+
+    private var dayLayoutPicker: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text(L("Display Style"))
+                Spacer()
+                Picker(L("Display Style"), selection: Binding(
+                    get: { store.showDayTimeline },
+                    set: { showTimeline in Task { @MainActor in store.setShowDayTimeline(showTimeline) } }
+                )) {
+                    Text(L("Day View List")).tag(false)
+                    Text(L("Day View Timeline")).tag(true)
+                }
+                .labelsHidden()
+                .pickerStyle(.segmented)
+                .fixedSize()
+                .accessibilityIdentifier("settings-day-layout")
+            }
+            Text(L("Single Day Layout Description"))
+                .font(.system(size: 11))
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 

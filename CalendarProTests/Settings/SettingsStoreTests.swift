@@ -372,6 +372,35 @@ final class SettingsStoreTests: XCTestCase {
         XCTAssertTrue(store.menuBarPreferences.enabledReminderCalendarIDs.isEmpty)
     }
 
+    func testDayLayoutDefaultsToListAndRespectsExistingTimelineChoice() {
+        let defaults = makeIsolatedUserDefaults()
+        XCTAssertFalse(makeStore(userDefaults: defaults).showDayTimeline)
+
+        defaults.set(true, forKey: "showDayTimeline")
+        let store = makeStore(userDefaults: defaults)
+        XCTAssertTrue(store.showDayTimeline)
+
+        store.setShowDayTimeline(false)
+        XCTAssertFalse(makeStore(userDefaults: defaults).showDayTimeline)
+    }
+
+    func testDayLayoutPersistsIndependentlyOfEventViewAndSources() {
+        let defaults = makeIsolatedUserDefaults()
+        let store = makeStore(userDefaults: defaults)
+        store.setEventListMode(.overview)
+        store.setShowReminders(false)
+        let preferences = store.menuBarPreferences
+
+        store.setShowDayTimeline(true)
+        XCTAssertEqual(store.menuBarPreferences, preferences)
+
+        store.setShowEvents(false)
+        store.setShowEvents(true)
+        let reloaded = makeStore(userDefaults: defaults)
+        XCTAssertTrue(reloaded.showDayTimeline)
+        XCTAssertEqual(reloaded.menuBarPreferences, preferences)
+    }
+
     func testEventListModePersistsAndRestoresWhenViewIsReenabled() {
         let userDefaults = makeIsolatedUserDefaults()
         let store = makeStore(userDefaults: userDefaults)
