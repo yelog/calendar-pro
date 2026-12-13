@@ -56,7 +56,8 @@ struct RootPopoverView: View {
     @State private var creationError: String?
     @State private var isLoadingEvents: Bool = false
     @State private var eventsRequestID = UUID()
-    @State private var boardReminders: [EKReminder] = []
+    @State private var boardData: RemindersBoardData?
+    @State private var boardRequestID = UUID()
     @State private var upcomingItems: [CalendarItem] = []
     @State private var isLoadingUpcomingPast: Bool = false
     @State private var isLoadingUpcomingFuture: Bool = false
@@ -231,6 +232,9 @@ struct RootPopoverView: View {
                 // onAppear does not re-fire reliably on reused popovers
                 resetUpcomingPaginationAndLoadFirstPage()
                 refreshInfoStrips()
+                if eventService.remindersAuthorized {
+                    eventService.fetchReminderCalendars()
+                }
                 loadBoard()
             }
             .onChange(of: viewModel.popoverPresentationGeneration) { _, _ in
@@ -239,6 +243,7 @@ struct RootPopoverView: View {
                 // generation on every show; the reused content view never
                 // re-fires onAppear, so resets hang off this change
                 resetUpcomingPaginationAndLoadFirstPage()
+                loadBoard()
             }
             .onChange(of: eventService.isAuthorized) { _, _ in
                 refreshEventsForCurrentSelection(selectingTodayIfNeeded: true)
@@ -252,12 +257,22 @@ struct RootPopoverView: View {
                 loadBoard()
                 resetUpcomingPaginationAndLoadFirstPage()
             }
-            .onChange(of: settingsStore.menuBarPreferences) { _, _ in
+            .onChange(of: settingsStore.menuBarPreferences) { old, new in
                 refreshEventsForCurrentSelection(selectingTodayIfNeeded: true)
                 resetUpcomingPaginationAndLoadFirstPage()
                 refreshInfoStrips()
-                loadBoard()
+                if old.showRemindersBoard != new.showRemindersBoard
+                    || old.boardEnabledReminderCalendarIDs != new.boardEnabledReminderCalendarIDs
+                    || old.boardShowCompleted != new.boardShowCompleted
+                    || old.boardCompletedRetentionSeconds != new.boardCompletedRetentionSeconds {
+                    loadBoard()
+                } else if old.boardGroupingMode != new.boardGroupingMode
+                    || old.boardColorMode != new.boardColorMode
+                    || old.boardColorPreferences != new.boardColorPreferences {
+                    refreshBoardPresentation()
+                }
             }
+            .onChange(of: settingsStore.appLanguage) { refreshBoardPresentation() }
             .onReceive(eventService.$storeChangeRevision.dropFirst()) { _ in
                 refreshEventsForCurrentSelection()
                 loadBoard()
@@ -378,13 +393,7 @@ struct RootPopoverView: View {
             isVacationGuideEnabled: isVacationGuideEnabled,
             vacationGuideDisabledReason: vacationGuideDisabledReason,
             showRemindersBoard: settingsStore.menuBarPreferences.showRemindersBoard,
-            boardReminders: boardReminders,
-            boardGroupingMode: settingsStore.menuBarPreferences.boardGroupingMode,
-            boardColorMode: settingsStore.menuBarPreferences.boardColorMode,
-            boardColorPreferences: settingsStore.menuBarPreferences.boardColorPreferences,
-            boardShowCompleted: settingsStore.menuBarPreferences.boardShowCompleted,
-            boardCompletedRetentionSeconds:
-                settingsStore.menuBarPreferences.boardCompletedRetentionSeconds,
+            boardData: boardData,
             canCreateEvent: canCreateEvent,
             canCreateReminder: canCreateReminder,
             onPreviousMonth: {
@@ -426,6 +435,12 @@ struct RootPopoverView: View {
                 } else {
                     handleCreateItem(kind: kind)
                 }
+            },
+            onCreateBoardReminder: {
+                handleCreateItem(
+                    kind: .reminder,
+                    preferredReminderCalendarIDs: preferences.boardEnabledReminderCalendarIDs
+                )
             },
             onSearch: {
                 dismissEventDetail()
@@ -789,7 +804,7 @@ struct RootPopoverView: View {
         eventsRequestID = UUID()
         itemsForSelectedDate = []
         isLoadingEvents = false
-        guard !isSearching else { return }
+        guard !isSearching, !selectedReminderIsOnBoard else { return }
         viewModel.clearSelectedEvent()
         onDismissEventDetailWindow()
     }
@@ -1022,8 +1037,15 @@ struct RootPopoverView: View {
         upcomingPastCursor = nil
     }
 
+    private var selectedReminderIsOnBoard: Bool {
+        guard let identifier = viewModel.selectedEventIdentifier,
+              settingsStore.menuBarPreferences.showRemindersBoard, eventService.remindersAuthorized else { return false }
+        return boardData?.remindersByID.values.contains { CalendarItem.reminder($0).selectionIdentifier == identifier } == true
+    }
+
     private func syncSelectedEvent(with items: [CalendarItem]) {
-        guard !isSearching, let selectedIdentifier = viewModel.selectedEventIdentifier else { return }
+        guard !isSearching, let selectedIdentifier = viewModel.selectedEventIdentifier,
+              !selectedReminderIsOnBoard else { return }
         let found = items.contains { item in
             return item.selectionIdentifier == selectedIdentifier
         }
@@ -1057,80 +1079,123 @@ struct RootPopoverView: View {
     private func handleToggleReminder(_ reminder: EKReminder) {
         do {
             try eventService.toggleReminderCompletion(reminder)
+            let boardReminder = boardData?.remindersByID[reminder.boardIdentifier]
+            if boardReminder === reminder {
+                refreshBoardPresentation()
+            } else if boardReminder != nil {
+                loadBoard()
+            }
             refreshEventsForCurrentSelection()
-            // Shared toggle entry with the event list; keep the board in sync.
-            loadBoard()
+            if reminder.isCompleted,
+               boardReminder === reminder,
+               let boardData,
+               !settingsStore.menuBarPreferences.boardShowCompleted {
+                let retentionSeconds = settingsStore.menuBarPreferences.boardCompletedRetentionSeconds
+                if retentionSeconds > 0 {
+                    scheduleBoardRetentionRefresh(
+                        after: Array(boardData.remindersByID.values),
+                        windowStart: Date().addingTimeInterval(-Double(retentionSeconds)),
+                        retentionSeconds: retentionSeconds
+                    )
+                }
+            }
             // Completed reminders drop straight out of the loaded pages;
             // cursors and scroll stay put, a full reload waits for the next
             // open or data refresh
             let toggledIdentifier = CalendarItem.reminder(reminder).selectionIdentifier
-            upcomingItems.removeAll { $0.selectionIdentifier == toggledIdentifier }
+            if reminder.isCompleted {
+                upcomingItems.removeAll { $0.selectionIdentifier == toggledIdentifier }
+            }
+            if viewModel.selectedEventIdentifier == toggledIdentifier {
+                presentReminderDetail(reminder)
+            }
         } catch {
-            print("Failed to toggle reminder completion: \(error)")
+            presentItemError(title: L("Failed to Update Reminder Status"), error: error)
         }
     }
 
-    /// Loads board reminders; when show-completed is off, completed rows inside
-    /// the retention window are kept visible until a delayed refresh removes them.
+    private func refreshAfterReminderChange() {
+        refreshEventsForCurrentSelection()
+        loadBoard()
+    }
+
+    private func refreshBoardPresentation() {
+        guard let boardData else { return }
+        updateBoard(with: Array(boardData.remindersByID.values))
+    }
+
+    private func updateBoard(with reminders: [EKReminder]) {
+        let preferences = settingsStore.menuBarPreferences
+        let snapshot = BoardSnapshot.make(
+            reminders: reminders,
+            now: timeRefreshCoordinator.currentDate,
+            calendar: displayCalendar,
+            groupingMode: preferences.boardGroupingMode,
+            colorMode: preferences.boardColorMode,
+            colorPreferences: preferences.boardColorPreferences,
+            showCompleted: preferences.boardShowCompleted,
+            retentionSeconds: preferences.boardCompletedRetentionSeconds
+        )
+        boardData = RemindersBoardData(reminders: reminders, snapshot: snapshot)
+    }
+
     private func loadBoard() {
         let preferences = settingsStore.menuBarPreferences
+        let requestID = UUID()
+        boardRequestID = requestID
+        boardRetentionRefreshTask?.cancel()
 
         guard preferences.showRemindersBoard, eventService.remindersAuthorized else {
-            boardReminders = []
+            boardData = nil
             return
         }
 
         let enabledCalendarIDs = preferences.boardEnabledReminderCalendarIDs
         let includeCompleted = preferences.boardShowCompleted
         let retentionSeconds = preferences.boardCompletedRetentionSeconds
-        // A window start avoids pulling the full completed history when only
-        // the retention window matters.
         let recentCompletedWindowStart = includeCompleted || retentionSeconds <= 0
             ? nil
             : Date().addingTimeInterval(-Double(retentionSeconds))
 
         Task {
+            guard boardRequestID == requestID else { return }
             let reminders = await eventService.fetchBoardReminders(
                 enabledCalendarIDs: enabledCalendarIDs,
                 includeCompleted: includeCompleted,
                 recentCompletedWindowStart: recentCompletedWindowStart
             )
             await MainActor.run {
-                // Discard the result when preferences changed during the fetch;
-                // the change itself re-triggers a load.
                 let currentPreferences = settingsStore.menuBarPreferences
-                guard eventService.remindersAuthorized, currentPreferences.showRemindersBoard,
+                guard boardRequestID == requestID,
+                      eventService.remindersAuthorized, currentPreferences.showRemindersBoard,
                       currentPreferences.boardEnabledReminderCalendarIDs == enabledCalendarIDs,
                       currentPreferences.boardShowCompleted == includeCompleted,
                       currentPreferences.boardCompletedRetentionSeconds == retentionSeconds
                 else { return }
-                boardReminders = reminders
-                scheduleBoardRetentionRefresh(after: reminders)
+                let wasSelectedOnBoard = selectedReminderIsOnBoard
+                updateBoard(with: reminders)
+                if wasSelectedOnBoard {
+                    syncSelectedEvent(with: itemsForSelectedDate + upcomingItems)
+                }
+                if let recentCompletedWindowStart {
+                    scheduleBoardRetentionRefresh(
+                        after: reminders, windowStart: recentCompletedWindowStart, retentionSeconds: retentionSeconds
+                    )
+                }
             }
         }
     }
 
-    /// Schedules one board reload when the retention window expires so kept
-    /// rows disappear on time; only the earliest in-window completion matters
-    /// and any previous task is cancelled first.
-    private func scheduleBoardRetentionRefresh(after reminders: [EKReminder]) {
+    private func scheduleBoardRetentionRefresh(after reminders: [EKReminder], windowStart: Date, retentionSeconds: Int) {
         boardRetentionRefreshTask?.cancel()
-
-        let preferences = settingsStore.menuBarPreferences
-        guard !preferences.boardShowCompleted else { return }
-        let retentionSeconds = preferences.boardCompletedRetentionSeconds
-        guard retentionSeconds > 0 else { return }
-
-        let windowStart = Date().addingTimeInterval(-Double(retentionSeconds))
         let earliestCompletedDate = reminders
-            .filter { $0.isCompleted && ($0.completionDate.map { $0 > windowStart } ?? false) }
+            .filter(\.isCompleted)
             .compactMap(\.completionDate)
+            .filter { $0 > windowStart }
             .min()
         guard let earliestCompletedDate else { return }
 
-        let remaining = Double(retentionSeconds)
-            - Date().timeIntervalSince(earliestCompletedDate)
-        guard remaining > 0.05 else { return }
+        let remaining = max(0.05, Double(retentionSeconds) - Date().timeIntervalSince(earliestCompletedDate))
 
         boardRetentionRefreshTask = Task { @MainActor in
             do {
@@ -1147,28 +1212,20 @@ struct RootPopoverView: View {
         let item = CalendarItem.reminder(reminder)
         let shouldPresent = viewModel.toggleEventSelection(identifier: item.selectionIdentifier)
         if shouldPresent {
-            onPresentReminderDetailWindow(
-                reminder,
-                { [weak eventService] toggledReminder in
-                    do {
-                        try eventService?.toggleReminderCompletion(toggledReminder)
-                    } catch {
-                        print("Failed to toggle reminder completion: \(error)")
-                    }
-                },
-                { reminder in
-                    handleEditReminder(reminder)
-                },
-                { reminder in
-                    handleDeleteReminder(reminder)
-                },
-                {
-                    viewModel.clearSelectedEvent()
-                }
-            )
+            presentReminderDetail(reminder)
         } else {
             onDismissEventDetailWindow()
         }
+    }
+
+    private func presentReminderDetail(_ reminder: EKReminder) {
+        onPresentReminderDetailWindow(
+            reminder,
+            handleToggleReminder,
+            handleEditReminder,
+            handleDeleteReminder,
+            { viewModel.clearSelectedEvent() }
+        )
     }
 
     private func handleEditEvent(_ event: EKEvent) {
@@ -1213,7 +1270,7 @@ struct RootPopoverView: View {
             { _ in },
             { request in
                 try eventService.updateReminder(reminder, with: request)
-                refreshEventsForCurrentSelection()
+                refreshAfterReminderChange()
             },
             {
                 viewModel.clearSelectedEvent()
@@ -1227,7 +1284,7 @@ struct RootPopoverView: View {
             dismissEventDetail()
             refreshEventsForCurrentSelection()
         } catch {
-            presentDeletionError(title: L("Failed to Delete Event"), error: error)
+            presentItemError(title: L("Failed to Delete Event"), error: error)
         }
     }
 
@@ -1235,13 +1292,13 @@ struct RootPopoverView: View {
         do {
             try eventService.deleteReminder(reminder)
             dismissEventDetail()
-            refreshEventsForCurrentSelection()
+            refreshAfterReminderChange()
         } catch {
-            presentDeletionError(title: L("Failed to Delete Reminder"), error: error)
+            presentItemError(title: L("Failed to Delete Reminder"), error: error)
         }
     }
 
-    private func presentDeletionError(title: String, error: Error) {
+    private func presentItemError(title: String, error: Error) {
         let alert = NSAlert(error: error)
         alert.messageText = title
         alert.runModal()
@@ -1249,7 +1306,8 @@ struct RootPopoverView: View {
 
     private func handleCreateItem(
         kind: CalendarItemCreationKind? = nil,
-        initialTimeRange: CalendarItemCreationTimeRange? = nil
+        initialTimeRange: CalendarItemCreationTimeRange? = nil,
+        preferredReminderCalendarIDs: [String]? = nil
     ) {
         let selectedDate = viewModel.selectedDate ?? timeRefreshCoordinator.currentDate
         if initialTimeRange != nil, !canCreateEvent {
@@ -1279,14 +1337,17 @@ struct RootPopoverView: View {
             selectedDate,
             initialTimeRange,
             CalendarSearchScope.prioritizingVisible(eventService.writableCalendars, ids: scope.calendars),
-            CalendarSearchScope.prioritizingVisible(eventService.writableReminderCalendars, ids: scope.reminders),
+            CalendarSearchScope.prioritizingVisible(
+                eventService.writableReminderCalendars,
+                ids: preferredReminderCalendarIDs ?? scope.reminders
+            ),
             { request in
                 _ = try eventService.createEvent(request)
                 refreshEventsForCurrentSelection()
             },
             { request in
                 _ = try eventService.createReminder(request)
-                refreshEventsForCurrentSelection()
+                refreshAfterReminderChange()
             },
             {
                 viewModel.clearSelectedEvent()

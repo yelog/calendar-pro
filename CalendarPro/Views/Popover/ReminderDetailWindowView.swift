@@ -58,6 +58,8 @@ struct ReminderDetailWindowView: View {
                             .foregroundStyle(reminder.isCompleted ? calendarColor : .secondary)
                     }
                     .buttonStyle(.plain)
+                    .disabled(!reminder.calendar.allowsContentModifications)
+                    .accessibilityLabel(L("Toggle reminder completion"))
                     .padding(.top, 2)
 
                     SelectableDetailText(

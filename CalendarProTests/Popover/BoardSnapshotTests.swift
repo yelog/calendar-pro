@@ -26,11 +26,13 @@ final class BoardSnapshotTests: XCTestCase {
         due: Date? = nil,
         includesTime: Bool = true,
         isCompleted: Bool = false,
-        completedAt: Date? = nil
+        completedAt: Date? = nil,
+        listIdentifier: String? = nil
     ) -> EKReminder {
         let store = EKEventStore()
         let reminder = EKReminder(eventStore: store)
         let list = EKCalendar(for: .reminder, eventStore: store)
+        list.setValue(listIdentifier ?? listName, forKey: "calendarIdentifier")
         list.title = listName
         reminder.calendar = list
         reminder.title = title
@@ -139,6 +141,107 @@ final class BoardSnapshotTests: XCTestCase {
             snapshot.groups[0].rows.map(\.title),
             ["early", "same-time-a", "same-time-b", "zebra", "no-date-a", "no-date-b"]
         )
+    }
+
+    func testFiltersCountAcrossGroupsAndSkipEmptyGroups() {
+        let reminders = [
+            makeReminder(title: "late", listName: "A", priority: 1, due: makeDate(10, 15)),
+            makeReminder(title: "morning", listName: "B", due: makeDate(10, 16, hour: 8)),
+            makeReminder(title: "evening", listName: "A", priority: 1, due: makeDate(10, 16, hour: 18)),
+            makeReminder(title: "tomorrow", listName: "A", due: makeDate(10, 17)),
+            makeReminder(title: "someday", listName: "B"),
+            makeReminder(title: "done", listName: "C", due: makeDate(10, 15), isCompleted: true)
+        ]
+        for mode in RemindersBoardGroupingMode.allCases {
+            let snapshot = makeSnapshot(reminders, groupingMode: mode, showCompleted: true)
+            XCTAssertEqual(snapshot.incompleteCount(for: .all), 5)
+            XCTAssertEqual(snapshot.incompleteCount(for: .today), 2)
+            XCTAssertEqual(snapshot.incompleteCount(for: .overdue), 1)
+            XCTAssertEqual(snapshot.incompleteCount(for: .undated), 1)
+            XCTAssertEqual(snapshot.groups(matching: .all).flatMap(\.rows).count, 6)
+            XCTAssertEqual(snapshot.groups(matching: .today).map(\.incompleteCount), [1, 1])
+            XCTAssertEqual(snapshot.groups(matching: .today).flatMap(\.rows).map(\.title), ["evening", "morning"])
+            XCTAssertEqual(snapshot.groups(matching: .overdue).flatMap(\.rows).map(\.title), ["late"])
+            XCTAssertEqual(snapshot.groups(matching: .undated).flatMap(\.rows).map(\.title), ["someday"])
+        }
+    }
+
+    func testFilteredLastItemCanBeUndoneUntilRetentionExpires() throws {
+        let reminder = makeReminder(title: "Call", due: makeDate(10, 15))
+        reminder.completionDate = now.addingTimeInterval(-1)
+        let snapshot = makeSnapshot([reminder], retentionSeconds: 3)
+        let group = try XCTUnwrap(snapshot.groups(matching: .overdue).first)
+        XCTAssertEqual(snapshot.incompleteCount(for: .overdue), 0)
+        XCTAssertEqual(group.incompleteCount, 0)
+        XCTAssertTrue(try XCTUnwrap(group.rows.first).isPendingHide)
+        XCTAssertTrue(makeSnapshot([reminder], retentionSeconds: 1).groups(matching: .overdue).isEmpty)
+
+        reminder.isCompleted = false
+        let restored = makeSnapshot([reminder], retentionSeconds: 3)
+        XCTAssertEqual(restored.incompleteCount(for: .overdue), 1)
+        XCTAssertFalse(try XCTUnwrap(restored.groups.first?.rows.first).isPendingHide)
+    }
+
+    func testGroupPreviewKeepsTasksAheadOfHistoryAndExpandsWithoutChangingOrder() throws {
+        let tasks = (1...5).map { makeReminder(title: "task \($0)") }
+        let small = try XCTUnwrap(makeSnapshot(tasks).groups.first)
+        XCTAssertEqual(small.hiddenCount, 0)
+        XCTAssertEqual(small.visibleRows(showAll: false).count, 5)
+
+        let done = makeReminder(title: "old", due: makeDate(9, 1), isCompleted: true)
+        let group = try XCTUnwrap(makeSnapshot([done] + tasks, showCompleted: true).groups.first)
+        XCTAssertEqual(group.hiddenCount, 2)
+        XCTAssertEqual(group.incompleteCount, 5)
+        XCTAssertEqual(group.visibleRows(showAll: false).map(\.title), ["task 1", "task 2", "task 3", "task 4"])
+        XCTAssertEqual(Array(group.visibleRows(showAll: true)), group.rows)
+        XCTAssertEqual(group.rows.last?.title, "old")
+    }
+
+    func testSameTitleAndDateInDifferentListsRouteToTheCorrectReminder() throws {
+        let first = makeReminder(title: "Pay", listName: "Personal", due: now)
+        let second = makeReminder(title: "Pay", listName: "Work", due: now)
+        let reminders = [second, first]
+        let board = RemindersBoardData(reminders: reminders, snapshot: makeSnapshot(reminders))
+        let groups = board.snapshot.groups(matching: .today)
+        let personal = try XCTUnwrap(groups.first { $0.title == "Personal" }?.rows.first)
+        let work = try XCTUnwrap(groups.first { $0.title == "Work" }?.rows.first)
+        XCTAssertTrue(board.remindersByID[personal.id] === first)
+        XCTAssertTrue(board.remindersByID[work.id] === second)
+    }
+
+    func testSameNamedListsStaySeparate() throws {
+        let first = makeReminder(title: "Personal task", listName: "Inbox", listIdentifier: "personal-inbox")
+        let second = makeReminder(title: "Work task", listName: "Inbox", listIdentifier: "work-inbox")
+        let snapshot = makeSnapshot([first, second])
+
+        XCTAssertEqual(snapshot.groups.count, 2)
+        XCTAssertEqual(snapshot.groups.map(\.title), ["Inbox (1)", "Inbox (2)"])
+        XCTAssertNotEqual(snapshot.groups[0].id, snapshot.groups[1].id)
+    }
+
+    func testRelativeDateLabelsKeepExplicitTimesAndDateOnlyPrecision() throws {
+        let recurring = makeReminder(title: "today", due: makeDate(10, 16, hour: 9, minute: 30))
+        recurring.addRecurrenceRule(EKRecurrenceRule(recurrenceWith: .daily, interval: 1, end: nil))
+        let rows = try XCTUnwrap(makeSnapshot([
+            makeReminder(title: "yesterday", due: makeDate(10, 15), includesTime: false),
+            recurring,
+            makeReminder(title: "tomorrow", due: makeDate(10, 17), includesTime: false),
+            makeReminder(title: "later", due: makeDate(10, 18)),
+            makeReminder(title: "undated")
+        ]).groups.first?.rows)
+        XCTAssertEqual(rows[0].dueLabel, L("All Yesterday"))
+        XCTAssertTrue(rows[1].isRecurring)
+        let time = DateFormatter()
+        time.locale = AppLocalization.locale
+        time.calendar = calendar
+        time.timeZone = calendar.timeZone
+        time.setLocalizedDateFormatFromTemplate("Hm")
+        let expectedTime = time.string(from: makeDate(10, 16, hour: 9, minute: 30))
+        XCTAssertEqual(rows[1].dueLabel, L("All Today") + " " + expectedTime)
+        XCTAssertNotEqual(rows[1].dueLabel, rows[1].dueText)
+        XCTAssertEqual(rows[2].dueLabel, L("All Tomorrow"))
+        XCTAssertEqual(rows[3].dueLabel, rows[3].dueText)
+        XCTAssertNil(rows[4].dueLabel)
     }
 
     // MARK: - Time buckets
@@ -393,8 +496,10 @@ final class BoardSnapshotTests: XCTestCase {
         let rows = Dictionary(uniqueKeysWithValues: snapshot.groups.flatMap(\.rows).map { ($0.title, $0) })
 
         XCTAssertEqual(rows["Fixed"]?.bucket, .past)
+        XCTAssertTrue(rows["Fixed"]?.dueLabel?.hasPrefix(L("All Yesterday")) == true)
         XCTAssertEqual(rows["Floating"]?.bucket, .today)
         XCTAssertEqual(rows["Date only"]?.bucket, .today)
+        XCTAssertEqual(rows["Date only"]?.dueLabel, L("All Today"))
         XCTAssertEqual(rows["Date only"]?.dueDate, losAngeles.startOfDay(for: appNow))
         XCTAssertEqual(rows["Floating"]?.dueDate, losAngeles.date(from: DateComponents(
             year: 2027, month: 1, day: 1, hour: 0, minute: 30

@@ -474,13 +474,11 @@ final class EventService: ObservableObject {
             calendars: calendarsToFetch
         )
 
-        async let incompleteResult = withCheckedContinuation { (continuation: CheckedContinuation<[EKReminder], Never>) in
+        let incomplete = await withCheckedContinuation { (continuation: CheckedContinuation<[EKReminder], Never>) in
             store.fetchReminders(matching: incompletePredicate) { reminders in
                 continuation.resume(returning: reminders ?? [])
             }
         }
-
-        let incomplete = await incompleteResult
 
         guard includeCompleted || recentCompletedWindowStart != nil else { return incomplete }
 
@@ -756,8 +754,14 @@ final class EventService: ObservableObject {
     }
     
     func toggleReminderCompletion(_ reminder: EKReminder) throws {
-        reminder.isCompleted = !reminder.isCompleted
-        try eventStore.save(reminder, commit: true)
+        reminder.isCompleted.toggle()
+        do {
+            try eventStore.save(reminder, commit: true)
+        } catch {
+            // EventKit changes completionDate along with isCompleted.
+            reminder.rollback()
+            throw error
+        }
     }
     
     func reminderCalendar(withIdentifier identifier: String) -> EKCalendar? {
@@ -1034,7 +1038,12 @@ final class EventService: ObservableObject {
         reminder.notes = normalizedOptionalText(request.notes)
         request.applySchedule(to: reminder)
 
-        try eventStore.save(reminder, commit: true)
+        do {
+            try eventStore.save(reminder, commit: true)
+        } catch {
+            reminder.rollback()
+            throw error
+        }
     }
 
     func deleteReminder(_ reminder: EKReminder) throws {

@@ -70,12 +70,7 @@ struct CalendarPopoverView: View {
     let isVacationGuideEnabled: Bool
     let vacationGuideDisabledReason: String?
     let showRemindersBoard: Bool
-    let boardReminders: [EKReminder]
-    let boardGroupingMode: RemindersBoardGroupingMode
-    let boardColorMode: RemindersBoardColorMode
-    let boardColorPreferences: BoardColorPreferences
-    let boardShowCompleted: Bool
-    let boardCompletedRetentionSeconds: Int
+    let boardData: RemindersBoardData?
     let canCreateEvent: Bool
     let canCreateReminder: Bool
     let onPreviousMonth: () -> Void
@@ -90,6 +85,7 @@ struct CalendarPopoverView: View {
     let onToggleReminder: (EKReminder) -> Void
     let onOpenReminder: (EKReminder) -> Void
     let onCreateItem: (CalendarItemCreationKind?) -> Void
+    let onCreateBoardReminder: () -> Void
     let onSearch: () -> Void
     let onMoveDay: (Int) -> Void
     let onCreateEventAt: (CalendarItemCreationTimeRange) -> Void
@@ -495,15 +491,24 @@ struct CalendarPopoverView: View {
             RemindersBoardSection(
                 defaultExpanded: boardDefaultExpanded,
                 presentationGeneration: presentationGeneration,
-                reminders: boardReminders,
-                groupingMode: boardGroupingMode,
-                colorMode: boardColorMode,
-                colorPreferences: boardColorPreferences,
-                showCompleted: boardShowCompleted,
-                completedRetentionSeconds: boardCompletedRetentionSeconds,
-                timeRefreshCoordinator: timeRefreshCoordinator,
-                onToggleReminder: onToggleReminder
+                data: boardData,
+                groupingMode: preferences.boardGroupingMode,
+                colorPreferences: preferences.boardColorPreferences,
+                showCompleted: preferences.boardShowCompleted,
+                selectedEventIdentifier: selectedEventIdentifier,
+                onToggleReminder: onToggleReminder,
+                onOpenReminder: onOpenReminder,
+                onCreateReminder: writableBoardReminderCalendarExists ? onCreateBoardReminder : nil,
+                onChangeGrouping: settingsStore.setBoardGroupingMode,
+                onChangeShowCompleted: settingsStore.setBoardShowCompleted
             )
+        }
+    }
+
+    private var writableBoardReminderCalendarExists: Bool {
+        let enabledIDs = preferences.boardEnabledReminderCalendarIDs
+        return eventService.writableReminderCalendars.contains {
+            enabledIDs.isEmpty || enabledIDs.contains($0.calendarIdentifier)
         }
     }
 

@@ -52,24 +52,28 @@ enum ReminderBoardPriority: Int, Codable, CaseIterable, Identifiable {
         }
     }
 
-    var displayTitle: String {
+    var colorKey: BoardColorKey {
         switch self {
-        case .high: return L("高")
-        case .medium: return L("中")
-        case .low: return L("低")
-        case .none: return L("无")
+        case .high: .priorityHigh
+        case .medium: .priorityMedium
+        case .low: .priorityLow
+        case .none: .priorityNone
         }
     }
+
+    var displayTitle: String { colorKey.displayTitle }
 }
 
 extension EKReminder {
     var boardPriority: ReminderBoardPriority {
         ReminderBoardPriority(ekPriority: priority)
     }
+
+    var boardIdentifier: String {
+        calendarItemIdentifier.isEmpty ? "unsaved-\(ObjectIdentifier(self))" : calendarItemIdentifier
+    }
 }
 
-/// Due-time bucket: past (before today), today, this week (within 7 days of
-/// today's start), later, or no date.
 enum ReminderBoardTimeBucket: Equatable {
     case past
     case today
@@ -102,36 +106,112 @@ enum ReminderBoardTimeBucket: Equatable {
     }
 }
 
+enum RemindersBoardFilter: String, CaseIterable {
+    case all, today, overdue, undated
+
+    var title: String {
+        switch self {
+        case .all: L("All")
+        case .today: L("All Today")
+        case .overdue: L("逾期")
+        case .undated: L("无日期")
+        }
+    }
+
+    var emptyText: String {
+        switch self {
+        case .all: L("暂无提醒事项")
+        case .today: L("Nothing due today")
+        case .overdue: L("No overdue reminders")
+        case .undated: L("No undated reminders")
+        }
+    }
+
+    func includes(_ row: RemindersBoardRow) -> Bool {
+        if row.isCompleted && !row.isPendingHide { return self == .all }
+        switch self {
+        case .all: return true
+        case .today: return row.bucket == .today
+        case .overdue: return row.bucket == .past
+        case .undated: return row.bucket == .none
+        }
+    }
+}
+
 /// Display-ready board row derived from an EKReminder, colors resolved to hex.
 struct RemindersBoardRow: Identifiable, Equatable {
     let id: String
     let title: String
+    let listIdentifier: String
     let listName: String
     let listColorHex: String
     let isCompleted: Bool
+    let isRecurring: Bool
     let dueDate: Date?
     let dueText: String?
+    let dueLabel: String?
     let priority: ReminderBoardPriority
     let bucket: ReminderBoardTimeBucket
     let colorHex: String
-    /// True while a just-completed row is inside the retention window: the
-    /// checkbox blinks until a delayed refresh removes the row.
+    /// A recently completed row stays in place with an undo action.
     let isPendingHide: Bool
 }
 
 /// Board group; title and header color follow the grouping mode
 /// (list name with list color, or priority tier with priority color).
 struct BoardSnapshotGroup: Identifiable, Equatable {
+    static let previewLimit = 4
+
     let id: String
     let title: String
     let colorHex: String
     let rows: [RemindersBoardRow]
+
+    var incompleteCount: Int { rows.count { !$0.isCompleted } }
+
+    // A disclosure takes as much space as the last reminder of a five-item list.
+    var hiddenCount: Int {
+        let remaining = rows.count - Self.previewLimit
+        return remaining > 1 ? remaining : 0
+    }
+
+    func visibleRows(showAll: Bool) -> ArraySlice<RemindersBoardRow> {
+        rows.dropLast(showAll ? 0 : hiddenCount)
+    }
+}
+
+/// Publish the display snapshot and the EventKit objects for its actions together.
+/// The panel's clock ticks independently of reminder loads.
+struct RemindersBoardData {
+    let snapshot: BoardSnapshot
+    let remindersByID: [String: EKReminder]
+
+    init(reminders: [EKReminder], snapshot: BoardSnapshot) {
+        self.snapshot = snapshot
+        remindersByID = Dictionary(reminders.map { ($0.boardIdentifier, $0) }, uniquingKeysWith: { first, _ in first })
+    }
 }
 
 /// Board layout snapshot: grouped rows plus the incomplete count.
 struct BoardSnapshot: Equatable {
     let groups: [BoardSnapshotGroup]
     let incompleteCount: Int
+
+    func incompleteCount(for filter: RemindersBoardFilter) -> Int {
+        guard filter != .all else { return incompleteCount }
+        return groups.reduce(0) { count, group in
+            count + group.rows.count { !$0.isCompleted && filter.includes($0) }
+        }
+    }
+
+    func groups(matching filter: RemindersBoardFilter) -> [BoardSnapshotGroup] {
+        guard filter != .all else { return groups }
+        return groups.compactMap { group in
+            let rows = group.rows.filter(filter.includes)
+            guard !rows.isEmpty else { return nil }
+            return BoardSnapshotGroup(id: group.id, title: group.title, colorHex: group.colorHex, rows: rows)
+        }
+    }
 
     /// Builds the grouped, sorted and colored snapshot for the given reminders.
     static func make(
@@ -167,7 +247,7 @@ struct BoardSnapshot: Equatable {
                     retentionSeconds: retentionSeconds
                 )
             }
-            .sorted(by: makeRowComparator(calendar: calendar))
+            .sorted(by: comesBefore)
 
         let groups: [BoardSnapshotGroup]
         switch groupingMode {
@@ -177,7 +257,7 @@ struct BoardSnapshot: Equatable {
             groups = priorityGroups(from: rows, colorPreferences: colorPreferences)
         }
 
-        let incompleteCount = rows.filter { !$0.isCompleted }.count
+        let incompleteCount = rows.count { !$0.isCompleted }
         return BoardSnapshot(groups: groups, incompleteCount: incompleteCount)
     }
 
@@ -210,20 +290,38 @@ struct BoardSnapshot: Equatable {
             components.hour != nil || components.minute != nil || components.second != nil
         } ?? false
         let bucket = ReminderBoardTimeBucket.resolve(dueDate: dueDate, now: now, calendar: calendar)
-        let identifier = reminder.calendarItemIdentifier
-        let fallbackIdentifier = "unsaved-\(reminder.title ?? "")-\(dueDate?.timeIntervalSinceReferenceDate ?? 0)"
+        let absoluteDate = dueDate.map { date in
+            let dateTemplate = calendar.isDate(date, equalTo: now, toGranularity: .year) ? "Md" : "yMd"
+            return dueText(for: date, template: dateTemplate + (hasExplicitTime ? "Hm" : ""), calendar: calendar)
+        }
+        let relativeDate = dueDate.flatMap { date -> String? in
+            let day: String
+            let start = calendar.startOfDay(for: now)
+            let dueStart = calendar.startOfDay(for: date)
+            switch calendar.dateComponents([.day], from: start, to: dueStart).day {
+            case -1: day = L("All Yesterday")
+            case 0: day = L("All Today")
+            case 1: day = L("All Tomorrow")
+            default: return nil
+            }
+            guard hasExplicitTime else { return day }
+            return day + " " + dueText(for: date, template: "Hm", calendar: calendar)
+        }
         let isPendingHide = !showCompleted
             && reminder.isCompleted
             && isWithinRetentionWindow(reminder, now: now, retentionSeconds: retentionSeconds)
 
         return RemindersBoardRow(
-            id: identifier.isEmpty ? fallbackIdentifier : identifier,
+            id: reminder.boardIdentifier,
             title: reminder.title?.isEmpty == false ? reminder.title! : L("无标题"),
+            listIdentifier: reminder.calendar?.calendarIdentifier ?? "unknown-list",
             listName: reminder.calendar?.title.isEmpty == false ? reminder.calendar!.title : L("未知列表"),
             listColorHex: hexString(from: reminder.calendar?.color),
             isCompleted: reminder.isCompleted,
+            isRecurring: reminder.hasRecurrenceRules,
             dueDate: dueDate,
-            dueText: dueDate.map { dueText(for: $0, includesTime: hasExplicitTime, calendar: calendar) },
+            dueText: absoluteDate,
+            dueLabel: relativeDate ?? absoluteDate,
             priority: reminder.boardPriority,
             bucket: bucket,
             colorHex: resolveColorHex(
@@ -265,33 +363,44 @@ struct BoardSnapshot: Equatable {
 
     // MARK: - Sorting and grouping
 
-    private static func makeRowComparator(calendar: Calendar)
-    -> (RemindersBoardRow, RemindersBoardRow) -> Bool {
-        { lhs, rhs in
-            switch (lhs.dueDate, rhs.dueDate) {
-            case let (lhsDate?, rhsDate?):
-                if lhsDate != rhsDate {
-                    return lhsDate < rhsDate
-                }
-            case (.some, .none):
-                return true
-            case (.none, .some):
-                return false
-            case (.none, .none):
-                break
-            }
-            return lhs.title.localizedCaseInsensitiveCompare(rhs.title) == .orderedAscending
+    private static func comesBefore(_ lhs: RemindersBoardRow, _ rhs: RemindersBoardRow) -> Bool {
+        let lhsArchived = lhs.isCompleted && !lhs.isPendingHide
+        let rhsArchived = rhs.isCompleted && !rhs.isPendingHide
+        if lhsArchived != rhsArchived { return !lhsArchived }
+        switch (lhs.dueDate, rhs.dueDate) {
+        case let (left?, right?) where left != right: return left < right
+        case (.some, .none): return true
+        case (.none, .some): return false
+        default: break
         }
+        let order = lhs.title.localizedCaseInsensitiveCompare(rhs.title)
+        return order == .orderedSame ? lhs.id < rhs.id : order == .orderedAscending
     }
 
     private static func listGroups(from rows: [RemindersBoardRow]) -> [BoardSnapshotGroup] {
-        let grouped = Dictionary(grouping: rows, by: \.listName)
+        let grouped = Dictionary(grouping: rows, by: \.listIdentifier)
+        let titlesByName = Dictionary(grouping: grouped.keys) {
+            grouped[$0]?.first?.listName ?? L("未知列表")
+        }
+        let displayTitles = titlesByName.reduce(into: [String: String]()) { titles, entry in
+            let sortedIDs = entry.value.sorted()
+            for (offset, id) in sortedIDs.enumerated() {
+                titles[id] = sortedIDs.count == 1
+                    ? entry.key
+                    : "\(entry.key) (\(offset + 1))"
+            }
+        }
         return grouped
-            .sorted { $0.key.localizedCaseInsensitiveCompare($1.key) == .orderedAscending }
-            .map { listName, groupRows in
+            .sorted {
+                let comparison = ($0.value.first?.listName ?? "").localizedCaseInsensitiveCompare(
+                    $1.value.first?.listName ?? ""
+                )
+                return comparison == .orderedSame ? $0.key < $1.key : comparison == .orderedAscending
+            }
+            .map { listIdentifier, groupRows in
                 BoardSnapshotGroup(
-                    id: "list-\(listName)",
-                    title: listName,
+                    id: "list-\(listIdentifier)",
+                    title: displayTitles[listIdentifier] ?? L("未知列表"),
                     colorHex: groupRows.first?.listColorHex ?? "#8E8E93",
                     rows: groupRows
                 )
@@ -306,18 +415,10 @@ struct BoardSnapshot: Equatable {
             let groupRows = rows.filter { $0.priority == priority }
             guard !groupRows.isEmpty else { return nil }
 
-            let headerColorHex: String
-            switch priority {
-            case .high: headerColorHex = colorPreferences.priorityHigh
-            case .medium: headerColorHex = colorPreferences.priorityMedium
-            case .low: headerColorHex = colorPreferences.priorityLow
-            case .none: headerColorHex = colorPreferences.priorityNone
-            }
-
             return BoardSnapshotGroup(
                 id: "priority-\(priority.rawValue)",
                 title: priority.displayTitle,
-                colorHex: headerColorHex,
+                colorHex: colorPreferences.colorHex(for: priority.colorKey),
                 rows: groupRows
             )
         }
@@ -330,9 +431,9 @@ struct BoardSnapshot: Equatable {
     private nonisolated(unsafe) static var dueTextFormatters: [String: DateFormatter] = [:]
     private static let dueTextFormattersLock = NSLock()
 
-    private static func dueText(for date: Date, includesTime: Bool, calendar: Calendar) -> String {
+    private static func dueText(for date: Date, template: String, calendar: Calendar) -> String {
         let locale = AppLocalization.locale
-        let key = "\(includesTime)-\(locale.identifier)-\(calendar.identifier)-\(calendar.timeZone.identifier)"
+        let key = "\(template)-\(locale.identifier)-\(calendar.identifier)-\(calendar.timeZone.identifier)"
 
         dueTextFormattersLock.lock()
         defer { dueTextFormattersLock.unlock() }
@@ -345,7 +446,7 @@ struct BoardSnapshot: Equatable {
         formatter.locale = locale
         formatter.calendar = calendar
         formatter.timeZone = calendar.timeZone
-        formatter.setLocalizedDateFormatFromTemplate(includesTime ? "MdHm" : "Md")
+        formatter.setLocalizedDateFormatFromTemplate(template)
         dueTextFormatters[key] = formatter
         return formatter.string(from: date)
     }
