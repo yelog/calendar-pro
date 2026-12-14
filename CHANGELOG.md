@@ -7,15 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.5] - 2026-12-14
+
 ### Added
 - Add optional global shortcuts, local time recognition, and title search across enabled calendars and reminder lists.
 - Show a meeting card with join, conflict selection, link fallback, optional countdown, and title privacy controls.
 - Add work region selection, cross-region scheduling hints, make-up day alerts, and holiday countdowns.
 - Compare leave budgets, check timed conflicts, count workdays, copy a plan image, and confirm all-day placeholders in a chosen calendar.
 - Add panel presets and module ordering, configurable Pomodoro durations, and a short focus option before events.
+- Choose a list or a 24-hour timeline for the selected day.
+- Show separate event and unfinished reminder markers, display exact counts for the month, and remember which markers are visible.
 
 ### Changed
 - Request calendar and reminder permissions independently on demand and respect the system login item setting.
+- Add compact and six-week display options. Make today, the selected date, and holiday ranges easier to distinguish, and link to related make-up workdays outside the grid.
+- Redesign the reminders board with filters, grouped previews, and undo for completion.
+- Streamline the event and reminder editor, keep the calendar and time zone visible, and let users review recognized times before saving.
+
+### Fixed
+- Fit the calendar popover to the current screen's available height when it opens.
 
 ## [0.3.4] - 2026-12-02
 
