@@ -48,6 +48,67 @@ final class MonthCalendarServiceTests: XCTestCase {
         XCTAssertTrue(cells.contains { $0.solarText == "15" && $0.isToday })
     }
 
+    func testDayOffHighlightJoinsOnlyWithinTheWeekAndKeepsAdjacentMonth() throws {
+        let april = makeDate(year: 2026, month: 4, day: 1)
+        let month = CalendarDayFactory.makePreview().makeVisibleMonth(for: april, preferences: .previewShort)
+        let days = month.days
+        func highlight(_ month: Int, _ day: Int) throws -> CalendarDayHighlight {
+            let date = makeDate(year: 2026, month: month, day: day)
+            let index = try XCTUnwrap(days.firstIndex { $0.date == date })
+            return try XCTUnwrap(CalendarDayHighlight(days: days, index: index))
+        }
+
+        let saturday = try highlight(4, 4)
+        XCTAssertFalse(saturday.joinsPrevious)
+        XCTAssertTrue(saturday.joinsNext)
+        let sunday = try highlight(4, 5)
+        XCTAssertTrue(sunday.joinsPrevious)
+        XCTAssertFalse(sunday.joinsNext)
+        let monday = try highlight(4, 6)
+        XCTAssertFalse(monday.joinsPrevious)
+        XCTAssertFalse(monday.joinsNext)
+        let maySecond = try highlight(5, 2)
+        XCTAssertTrue(maySecond.joinsPrevious && maySecond.joinsNext)
+        XCTAssertFalse(try highlight(5, 3).joinsNext)
+        for number in [11, 12, 20] { // Ordinary weekend and Grain Rain.
+            let date = makeDate(year: 2026, month: 4, day: number)
+            let index = try XCTUnwrap(days.firstIndex { $0.date == date })
+            XCTAssertNil(CalendarDayHighlight(days: days, index: index))
+        }
+    }
+
+    func testSelectedWorkdayStaysSeparateFromNextDaysHolidayWithSundayStart() throws {
+        var calendar = Calendar.gregorianMondayFirst
+        calendar.firstWeekday = 1
+        let date = makeDate(year: 2026, month: 2, day: 14)
+        let month = CalendarDayFactory(calendar: calendar).makeVisibleMonth(
+            for: date, preferences: .previewShort, selectedDate: date
+        )
+        let index = try XCTUnwrap(month.days.firstIndex(where: \.isSelected))
+        let workday = try XCTUnwrap(CalendarDayHighlight(days: month.days, index: index))
+        XCTAssertEqual(workday.status, .adjustedWorkday)
+        XCTAssertFalse(workday.joinsPrevious || workday.joinsNext)
+        let sunday = try XCTUnwrap(CalendarDayHighlight(days: month.days, index: index + 1))
+        XCTAssertEqual(sunday.status, .dayOff)
+        XCTAssertFalse(sunday.joinsPrevious)
+        XCTAssertTrue(sunday.joinsNext)
+    }
+
+    func testMarkerColumnsUseVisibleTypesAcrossTheWholeGrid() {
+        let first = makeDate(year: 2026, month: 4, day: 1)
+        let second = makeDate(year: 2026, month: 4, day: 2)
+        var activities: [Date: CalendarDayActivity] = [first: .zero]
+        let both = CalendarDayMarkerVisibility.all
+        XCTAssertEqual(both.columns(for: activities), .none)
+        activities[first] = CalendarDayActivity(eventCount: 2, reminderCount: 0)
+        XCTAssertEqual(both.columns(for: activities), .events)
+        activities[second] = CalendarDayActivity(eventCount: 0, reminderCount: 1)
+        XCTAssertEqual(both.columns(for: activities), .all)
+        XCTAssertEqual(CalendarDayMarkerVisibility.reminders.columns(for: activities), .reminders)
+        XCTAssertEqual(CalendarDayMarkerVisibility.events.columns(for: activities), .events)
+        XCTAssertEqual(CalendarDayMarkerVisibility.none.columns(for: activities), .none)
+    }
+
     func testCalendarDayActivityCombinesCountsAndClampsNegatives() {
         let activity = CalendarDayActivity(eventCount: 3, reminderCount: 2)
         let clamped = CalendarDayActivity(eventCount: -1, reminderCount: -2)

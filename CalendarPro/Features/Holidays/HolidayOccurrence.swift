@@ -44,6 +44,8 @@ struct HolidayOccurrence: Equatable, Identifiable {
     let id: String
     let regionID: String
     let date: Date
+    /// The schedule assigning this date, which may differ from the civil year near New Year.
+    let scheduleYear: Int
     let name: String
     let kind: HolidayKind
     let holidaySetID: String

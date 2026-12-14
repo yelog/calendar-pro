@@ -43,7 +43,7 @@ struct CalendarPopoverView: View {
     let selectionMode: CalendarPopoverViewModel.SelectionMode
     let weekdaySymbols: [String]
     let weekendIndices: Set<Int>
-    let monthDays: [CalendarDay]
+    let month: CalendarMonthDisplay
     let holidayDataNotice: String?
     let highlightWeekends: Bool
     let showEvents: Bool
@@ -85,6 +85,7 @@ struct CalendarPopoverView: View {
     let onSelectMonthValue: (Int) -> Void
     let onDismissPicker: () -> Void
     let onSelectDate: (Date) -> Void
+    let onJumpToDate: (Date) -> Void
     let onSelectEvent: (EKEvent) -> Void
     let onToggleReminder: (EKReminder) -> Void
     let onOpenReminder: (EKReminder) -> Void
@@ -246,7 +247,7 @@ struct CalendarPopoverView: View {
         VStack(alignment: .leading, spacing: PopoverSurfaceMetrics.sectionSpacing) {
             CalendarGridView(
                 weekdaySymbols: weekdaySymbols,
-                monthDays: monthDays,
+                month: month,
                 highlightWeekends: highlightWeekends,
                 weekendIndices: weekendIndices,
                 onSelectDate: onSelectDate,
@@ -254,7 +255,8 @@ struct CalendarPopoverView: View {
                 availableMarkers: availableMarkers,
                 visibleMarkers: visibleMarkers,
                 showsActivityCounts: pinsMonthCounts || isOptionPressed,
-                showLunar: preferences.showGridLunar
+                showLunar: preferences.showGridLunar,
+                onJumpToDate: onJumpToDate
             )
 
             if let upcomingEventMonitor {

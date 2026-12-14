@@ -18,6 +18,11 @@ struct DayBadge: Equatable, Identifiable {
 }
 
 struct CalendarDay: Equatable, Identifiable {
+    enum WorkStatus {
+        case dayOff
+        case adjustedWorkday
+    }
+
     let date: Date
     let isInDisplayedMonth: Bool
     let isToday: Bool
@@ -31,6 +36,12 @@ struct CalendarDay: Equatable, Identifiable {
     let badges: [DayBadge]
 
     var id: Date { date }
+
+    var workStatus: WorkStatus? {
+        if badges.contains(where: { $0.kind == .workingAdjustmentDay }) { return .adjustedWorkday }
+        if badges.contains(where: { $0.kind == .publicHoliday || $0.kind == .statutoryHoliday }) { return .dayOff }
+        return nil
+    }
 }
 
 struct CalendarDayActivity: Equatable {
@@ -80,6 +91,14 @@ enum CalendarDayMarkerVisibility: String, Equatable {
         Self(
             events: showsEvents && selection.showsEvents,
             reminders: showsReminders && selection.showsReminders
+        )
+    }
+
+    /// Keep the same columns across the grid, centering a lone activity type.
+    func columns(for activities: [Date: CalendarDayActivity]) -> Self {
+        Self(
+            events: showsEvents && activities.values.contains { $0.eventCount > 0 },
+            reminders: showsReminders && activities.values.contains { $0.reminderCount > 0 }
         )
     }
 
@@ -162,12 +181,13 @@ enum CalendarDayDisplayMetadata {
             appendUnique(Chip(text: badge.text, style: .supplemental), to: &chips)
         }
 
-        if day.badges.contains(where: { $0.kind == .publicHoliday || $0.kind == .statutoryHoliday }) {
+        switch day.workStatus {
+        case .dayOff:
             appendUnique(Chip(text: offText, style: .dayOff), to: &chips)
-        }
-
-        if day.badges.contains(where: { $0.kind == .workingAdjustmentDay }) {
+        case .adjustedWorkday:
             appendUnique(Chip(text: workText, style: .workday), to: &chips)
+        case nil:
+            break
         }
 
         return chips

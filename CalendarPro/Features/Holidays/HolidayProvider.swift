@@ -188,6 +188,7 @@ struct BundledHolidayDataLoader {
                 id: "\(regionID)-\(record.date)-\(record.holidaySetID)-\(record.kind.rawValue)",
                 regionID: regionID,
                 date: date,
+                scheduleYear: record.sourceScheduleYear ?? calendar.component(.year, from: date),
                 name: trimmedName,
                 kind: record.kind,
                 holidaySetID: record.holidaySetID,
@@ -234,6 +235,7 @@ struct BundledHolidayDataLoader {
 
 private struct BundledHolidayRecord: Decodable {
     let date: String
+    let sourceScheduleYear: Int?
     let name: String
     let kind: HolidayKind
     let holidaySetID: String

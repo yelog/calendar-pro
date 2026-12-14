@@ -178,12 +178,12 @@ struct CalendarDisplaySettingsView: View {
         let calendar = store.displayCalendar
         let preferences = store.menuBarPreferences
         let factory = CalendarDayFactory(calendar: calendar, registry: .live)
-        let days = (try? factory.makeMonthGrid(
+        let month = factory.makeVisibleMonth(
             for: preview.displayedMonth,
             preferences: preferences,
             selectedDate: preview.selectedDate
-        )) ?? factory.monthService.makeMonthGrid(for: preview.displayedMonth)
-        let weekends = Set(days.prefix(7).indices.filter { days[$0].isWeekend })
+        )
+        let weekends = Set(month.days.prefix(7).indices.filter { month.days[$0].isWeekend })
         let samples = [
             3: CalendarDayActivity(eventCount: 3, reminderCount: 1),
             9: CalendarDayActivity(eventCount: 10, reminderCount: 7),
@@ -191,7 +191,7 @@ struct CalendarDisplaySettingsView: View {
             22: CalendarDayActivity(eventCount: 0, reminderCount: 4)
         ]
         var sampleActivities: [Date: CalendarDayActivity] = [:]
-        for day in days where day.isInDisplayedMonth {
+        for day in month.days where day.isInDisplayedMonth {
             sampleActivities[calendar.startOfDay(for: day.date)] = samples[calendar.component(.day, from: day.date)]
         }
 
@@ -218,14 +218,18 @@ struct CalendarDisplaySettingsView: View {
             }
             CalendarGridView(
                 weekdaySymbols: preview.weekdaySymbols(using: calendar),
-                monthDays: MonthCalendarService.visibleDays(days, fixedSixWeeks: preferences.fixedSixWeeks),
+                month: month,
                 highlightWeekends: preferences.highlightWeekends,
                 weekendIndices: weekends,
                 onSelectDate: { preview.selectDate($0) },
                 dayActivities: preferences.showDayMarkers ? sampleActivities : [:],
                 availableMarkers: preferences.showDayMarkers ? .all : .none,
                 visibleMarkers: preferences.showDayMarkers ? store.dayMarkerFilter : .none,
-                showLunar: preferences.showGridLunar
+                showLunar: preferences.showGridLunar,
+                onJumpToDate: { date in
+                    preview.showMonth(containing: date, calendar: calendar)
+                    preview.selectDate(date)
+                }
             )
         }
         .padding(PopoverSurfaceMetrics.outerPadding)

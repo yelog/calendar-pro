@@ -229,6 +229,23 @@
         }
       }
     },
+    "%d days off" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%d days off"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "休 %d 天"
+          }
+        }
+      }
+    },
     "%d hours before" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -501,6 +518,9 @@
       }
     },
     "60 %@" : {
+
+    },
+    "99+" : {
 
     },
     "About" : {
@@ -2991,6 +3011,23 @@
         }
       }
     },
+    "Events appear on the left and incomplete reminders on the right. Longer bars mean more items. Click each count in the calendar panel to toggle its markers. Preview uses sample data." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Events appear on the left and incomplete reminders on the right. Longer bars mean more items. Click each count in the calendar panel to toggle its markers. Preview uses sample data."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "左侧是日程，右侧是未完成提醒。短条越长，数量越多。点击月历面板中对应的数量，可分别开关标记。预览使用示例数据。"
+          }
+        }
+      }
+    },
     "Events by start date and incomplete reminders by due date." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3055,23 +3092,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "日程已关闭"
-          }
-        }
-      }
-    },
-    "Events appear on the left and incomplete reminders on the right. Longer bars mean more items. Click each count in the calendar panel to toggle its markers. Preview uses sample data." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Events appear on the left and incomplete reminders on the right. Longer bars mean more items. Click each count in the calendar panel to toggle its markers. Preview uses sample data."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "左侧是日程，右侧是未完成提醒。短条越长，数量越多。点击月历面板中对应的数量，可分别开关标记。预览使用示例数据。"
           }
         }
       }
@@ -3654,6 +3674,40 @@
         }
       }
     },
+    "Go to the first day of this break" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Go to the first day of this break"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "跳转到假期第一天"
+          }
+        }
+      }
+    },
+    "Go to this make-up day outside the visible calendar" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Go to this make-up day outside the visible calendar"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "跳转到当前月历未显示的补班日"
+          }
+        }
+      }
+    },
     "Gusts" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3867,13 +3921,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Highlight Weekends"
+            "value" : "Highlight weekend headers"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "周末高亮显示"
+            "value" : "高亮周末标题"
           }
         }
       }
@@ -3884,13 +3938,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Show weekend dates and headers in red for quicker scanning."
+            "value" : "Use a muted red for Saturday and Sunday in the weekday row."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "将周六、周日的日期数字及标题显示为红色，便于快速区分休息日。"
+            "value" : "在星期栏用柔和的红色标出周六和周日。"
           }
         }
       }
@@ -4877,6 +4931,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "大部晴朗"
+          }
+        }
+      }
+    },
+    "Make-up day" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Make-up day"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "补班"
           }
         }
       }

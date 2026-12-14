@@ -1,5 +1,19 @@
 import Foundation
 
+struct CalendarMonthDisplay {
+    let days: [CalendarDay]
+    let summaries: [CalendarHolidaySummary]
+}
+
+struct CalendarHolidaySummary: Equatable {
+    let name: String
+    let start: Date
+    let end: Date
+    let dayCount: Int
+    /// Only the related adjustment workdays outside the visible grid.
+    let workdays: [Date]
+}
+
 struct CalendarDayFactory {
     let monthService: MonthCalendarService
     let lunarService: LunarService
@@ -54,14 +68,43 @@ struct CalendarDayFactory {
         preferences: MenuBarPreferences = .default,
         selectedDate: Date? = nil
     ) throws -> [CalendarDay] {
+        try resolvedMonth(for: month, preferences: preferences, selectedDate: selectedDate).days
+    }
+
+    func makeVisibleMonth(
+        for month: Date,
+        preferences: MenuBarPreferences,
+        selectedDate: Date? = nil
+    ) -> CalendarMonthDisplay {
+        guard let resolved = try? resolvedMonth(for: month, preferences: preferences, selectedDate: selectedDate) else {
+            let days = MonthCalendarService.visibleDays(
+                monthService.makeMonthGrid(for: month), fixedSixWeeks: preferences.fixedSixWeeks
+            )
+            return CalendarMonthDisplay(days: days, summaries: [])
+        }
+        let days = MonthCalendarService.visibleDays(resolved.days, fixedSixWeeks: preferences.fixedSixWeeks)
+        let summaries = holidaySummaries(for: days, holidays: resolved.holidays, workRegionID: preferences.workRegionID)
+        return CalendarMonthDisplay(days: days, summaries: summaries)
+    }
+
+    private func resolvedMonth(
+        for month: Date,
+        preferences: MenuBarPreferences,
+        selectedDate: Date?
+    ) throws -> (days: [CalendarDay], holidays: [Date: [HolidayOccurrence]]) {
         let baseDays = monthService.makeMonthGrid(for: month)
+        // If the grid starts on Jan 1, a break or its adjustment can start in December.
+        var lookupDates = baseDays.map(\.date)
+        if let first = lookupDates.first, let previous = calendar.date(byAdding: .day, value: -1, to: first) {
+            lookupDates.append(previous)
+        }
         let holidayMap = try holidayResolver.holidaysByDay(
-            for: baseDays.map(\.date),
+            for: lookupDates,
             activeRegionIDs: preferences.activeRegionIDs,
             enabledHolidaySetIDs: preferences.enabledHolidayIDs
         )
 
-        return baseDays.map { day in
+        let days = baseDays.map { day in
             let lunarDescriptor = lunarService.describe(date: day.date, timeZone: calendar.timeZone)
             let holidays = holidayMap[calendar.startOfDay(for: day.date)] ?? []
             let resolvedBadges = holidays.filter { $0.regionID == preferences.workRegionID }.map(\.dayBadge)
@@ -81,6 +124,54 @@ struct CalendarDayFactory {
                 supplementalBadges: supplementalBadges(primarySubtitleText: subtitle, badges: resolvedBadges)
                     + regionalNotes(holidays, workRegionID: preferences.workRegionID),
                 badges: resolvedBadges
+            )
+        }
+        return (days, holidayMap)
+    }
+
+    private func holidaySummaries(
+        for days: [CalendarDay],
+        holidays: [Date: [HolidayOccurrence]],
+        workRegionID: String?
+    ) -> [CalendarHolidaySummary] {
+        guard let workRegionID, let first = days.first, let last = days.last else { return [] }
+        let visible = first.date...last.date
+
+        // The resolver returns the whole year's data keyed by local civil dates.
+        // Consecutive days off can span several names, e.g. National Day and Mid-Autumn.
+        typealias Entry = (date: Date, holiday: HolidayOccurrence)
+        var breaks: [[Entry]] = []
+        var shifts: [Entry] = []
+        for date in holidays.keys.sorted() {
+            guard let holiday = holidays[date]?.first(where: {
+                $0.regionID == workRegionID && $0.kind != .festival
+            }) else { continue }
+            if holiday.kind == .workingAdjustmentDay {
+                if !visible.contains(date) { shifts.append((date, holiday)) }
+            } else if let previous = breaks.last?.last,
+                      calendar.dateInterval(of: .day, for: previous.date)?.end == date {
+                breaks[breaks.count - 1].append((date, holiday))
+            } else {
+                breaks.append([(date, holiday)])
+            }
+        }
+
+        return breaks.compactMap { block in
+            guard let start = block.first?.date, let end = block.last?.date,
+                  visible.overlaps(start...end) else { return nil }
+            // Mainland data names the holiday explicitly. Never guess a link by proximity.
+            let workdays = shifts.filter { shift in
+                block.contains { day in
+                    shift.holiday.scheduleYear == day.holiday.scheduleYear
+                        && shift.holiday.name == day.holiday.name + "调休上班"
+                }
+            }.map(\.date)
+            guard !visible.contains(start) || !visible.contains(end) || !workdays.isEmpty else { return nil }
+            var names: [String] = []
+            for day in block where !names.contains(day.holiday.name) { names.append(day.holiday.name) }
+            return CalendarHolidaySummary(
+                name: names.joined(separator: LocaleFeatureAvailability.isChineseLocale ? "、" : ", "),
+                start: start, end: end, dayCount: block.count, workdays: workdays
             )
         }
     }

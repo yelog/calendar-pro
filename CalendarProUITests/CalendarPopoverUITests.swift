@@ -276,6 +276,43 @@ final class CalendarPopoverUITests: XCTestCase {
     }
 
     @MainActor
+    func testClippedHolidaySummaryJumpsToMayWorkdayAndHolidayStart() throws {
+        let suiteName = "CalendarHolidaySummaryUITests-\(UUID().uuidString)"
+        defer {
+            terminateExistingInstances()
+            UserDefaults(suiteName: suiteName)?.removePersistentDomain(forName: suiteName)
+        }
+        let app = XCUIApplication(url: try applicationURL())
+        var preferences = holidayPreferences(activeRegionIDs: ["mainland-cn"])
+        preferences["fixedSixWeeks"] = false
+        try launchApplication(app, environment: [
+            "CALENDAR_PRO_UI_TEST_DEFAULTS_SUITE": suiteName,
+            "CALENDAR_PRO_UI_TEST_NOW": "2026-04-09T04:00:00Z"
+        ], initialZone: "Asia/Shanghai", preferences: preferences)
+
+        let workday = app.buttons["calendar-holiday-workday-2026-05-09"]
+        let start = app.buttons["calendar-holiday-start-2026-05-01"]
+        let mayNinth = app.descendants(matching: .any)["calendar-day-2026-05-09"]
+        let selection = app.descendants(matching: .any)["calendar-popover-selected-date-summary"]
+        XCTAssertTrue(workday.waitForExistence(timeout: 5))
+        XCTAssertTrue(start.exists)
+        XCTAssertFalse(mayNinth.exists)
+
+        workday.click()
+        XCTAssertTrue(mayNinth.waitForExistence(timeout: 5))
+        XCTAssertTrue(selection.label.contains("5月9日"), selection.label)
+        XCTAssertFalse(workday.exists)
+        XCTAssertFalse(start.exists)
+
+        app.buttons["reset-to-today-button"].click()
+        XCTAssertTrue(start.waitForExistence(timeout: 5))
+        start.click()
+        XCTAssertTrue(mayNinth.waitForExistence(timeout: 5))
+        XCTAssertTrue(selection.label.contains("5月1日"), selection.label)
+        XCTAssertFalse(start.exists)
+    }
+
+    @MainActor
     func testPublished2027HolidayScheduleAppearsInCalendar() throws {
         let suiteName = "CalendarPopover2027HolidayUITests-\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))

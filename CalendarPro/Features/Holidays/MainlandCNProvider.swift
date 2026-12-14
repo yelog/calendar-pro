@@ -116,6 +116,7 @@ private struct GregorianFestivalRule {
             id: "\(regionID)-\(dateID)-\(MainlandCNProvider.commemorativeFestivalSetID)-\(HolidayKind.festival.rawValue)",
             regionID: regionID,
             date: date,
+            scheduleYear: year,
             name: name,
             kind: .festival,
             holidaySetID: MainlandCNProvider.commemorativeFestivalSetID,

@@ -2,7 +2,11 @@
 
 对应[设计说明和实施计划](./2026-12-13-calendar-day-markers-design.md)。本次修改保留日期格原有高度和工程结构，复用原有显示开关。用户无需重新授权或迁移设置。
 
-## 实现
+## 2026-12-14 班休改版
+
+月历用 `CalendarDayMarkerVisibility.columns(for:)` 根据筛选结果与可见网格的数据确定列数。只出现一种标记时整列居中，两种都有时仍按左右分列。短条高度改为 2 pt，数字列宽改为 19 pt，紧凑宽度下也能放下两个 `99+`。整月数量模式只显示数字，保留角标和日期格高度。见[班休改版与截图](./2026-12-12-work-calendar.md#2026-12-14-月历班休)。
+
+## 初版实现
 
 - `CalendarDay.swift` 中的 `CalendarDayActivity` 将活动计数限制为非负数。`CalendarDayMarkerVisibility` 支持全部显示、只看日程、只看提醒和全部隐藏，实际显示类别取用户选择与可用来源的交集。
 - `SettingsStore.dayMarkerFilter` 通过独立的同名 `UserDefaults` 键保存每次选择，避免修改 `menuBarPreferences` 触发列表重载和总览分页重置。缺失或无效值回退到 `.all`，恢复日历默认设置时也重置为 `.all`。

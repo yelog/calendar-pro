@@ -337,14 +337,14 @@ struct RootPopoverView: View {
 
     private var popoverContent: some View {
         let preferences = settingsStore.menuBarPreferences
-        let displayedMonthDays = MonthCalendarService.visibleDays(monthDays, fixedSixWeeks: preferences.fixedSixWeeks)
-        let markerRequest = dayMarkerRequest(for: displayedMonthDays)
+        let month = displayedMonth
+        let markerRequest = dayMarkerRequest(for: month.days)
         let dayActivities = dayMarkerResult?.request == markerRequest ? dayMarkerResult?.activities : nil
         let showsDayMarkerSummary = markerRequest.map { request in
             guard let selectedDate = viewModel.selectedDate else { return false }
             return selectedDate >= request.range.start && selectedDate < request.range.end
         } ?? false
-        let selectedDateSummary = makeSelectedDateSummary(visibleDays: displayedMonthDays)
+        let selectedDateSummary = makeSelectedDateSummary(visibleDays: month.days)
 
         return CalendarPopoverView(
             eventService: eventService,
@@ -370,7 +370,7 @@ struct RootPopoverView: View {
             selectionMode: viewModel.selectionMode,
             weekdaySymbols: viewModel.weekdaySymbols(using: displayCalendar),
             weekendIndices: Self.weekendColumnIndices(for: displayCalendar),
-            monthDays: displayedMonthDays,
+            month: month,
             holidayDataNotice: holidayDataNotice,
             highlightWeekends: settingsStore.menuBarPreferences.highlightWeekends,
             showEvents: settingsStore.menuBarPreferences.showEvents,
@@ -429,6 +429,7 @@ struct RootPopoverView: View {
                 viewModel.dismissPicker()
             },
             onSelectDate: handleDateSelection,
+            onJumpToDate: jumpToDate,
             onSelectEvent: { event in
                 handleEventSelection(event)
             },
@@ -460,8 +461,7 @@ struct RootPopoverView: View {
             onMoveDay: { offset in
                 let selected = viewModel.selectedDate ?? timeRefreshCoordinator.currentDate
                 if let date = displayCalendar.date(byAdding: .day, value: offset, to: selected) {
-                    viewModel.showMonth(containing: date, calendar: displayCalendar)
-                    handleDateSelection(date)
+                    jumpToDate(date)
                 }
             },
             onCreateEventAt: { timeRange in
@@ -541,6 +541,11 @@ struct RootPopoverView: View {
         viewModel.selectDate(date)
     }
 
+    private func jumpToDate(_ date: Date) {
+        viewModel.showMonth(containing: date, calendar: displayCalendar)
+        handleDateSelection(date)
+    }
+
     private var holidayDataNotice: String? {
         let preferences = settingsStore.menuBarPreferences
         guard let regionID = preferences.workRegionID,
@@ -568,11 +573,7 @@ struct RootPopoverView: View {
     }
 
     private func handleOpenVacationGuide() {
-        onPresentVacationGuide(viewModel.displayedMonth) { date in
-            dismissEventDetail()
-            viewModel.showMonth(containing: date, calendar: displayCalendar)
-            viewModel.selectDate(date)
-        }
+        onPresentVacationGuide(viewModel.displayedMonth, jumpToDate)
     }
 
     private func handleResetToToday() {
@@ -1432,10 +1433,6 @@ struct RootPopoverView: View {
         return indices
     }
 
-    private var monthService: MonthCalendarService {
-        MonthCalendarService(calendar: displayCalendar)
-    }
-
     private var showVacationGuideButton: Bool {
         LocaleFeatureAvailability.showVacationGuideFeatures
             && ["mainland-cn", "hong-kong"].contains(settingsStore.menuBarPreferences.workRegionID ?? "")
@@ -1459,16 +1456,16 @@ struct RootPopoverView: View {
         return enabledSetIDs.isEmpty || enabledSetIDs.contains(holidaySetID)
     }
 
-    private var monthDays: [CalendarDay] {
+    private var displayedMonth: CalendarMonthDisplay {
         let factory = CalendarDayFactory(
             calendar: displayCalendar,
             registry: .live,
             now: { timeRefreshCoordinator.currentDate }
         )
-        return (try? factory.makeMonthGrid(
+        return factory.makeVisibleMonth(
             for: viewModel.displayedMonth,
             preferences: settingsStore.menuBarPreferences,
             selectedDate: viewModel.selectedDate
-        )) ?? monthService.makeMonthGrid(for: viewModel.displayedMonth)
+        )
     }
 }
