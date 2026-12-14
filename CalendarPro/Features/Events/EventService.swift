@@ -294,39 +294,36 @@ final class EventService: ObservableObject {
     
     /// Resolve a month with one range query per enabled source. A nil source
     /// is disabled, an empty array means all calendars of that kind.
-    func scheduledDays(
+    func scheduledDayActivities(
         in range: DateInterval, eventIDs: [String]?, reminderIDs: [String]?, calendar: Calendar
-    ) async -> Set<Date> {
-        var days = Set<Date>()
+    ) async -> [Date: CalendarDayActivity] {
+        var activities: [Date: CalendarDayActivity] = [:]
         if isAuthorized, let eventIDs {
             let sources = calendars.filter { eventIDs.isEmpty || eventIDs.contains($0.calendarIdentifier) }
             if !sources.isEmpty {
                 let window = CalendarItemDateResolver.queryWindow(from: range.start, through: range.end, calendar: calendar)
                 let predicate = eventStore.predicateForEvents(withStart: window.start, end: window.end, calendars: sources)
-                days = Self.scheduledEventDays(eventStore.events(matching: predicate), in: range, calendar: calendar)
+                let counts = Self.scheduledEventDayCounts(
+                    eventStore.events(matching: predicate),
+                    in: range,
+                    calendar: calendar
+                )
+                activities = counts.mapValues { CalendarDayActivity(eventCount: $0, reminderCount: 0) }
             }
         }
         if remindersAuthorized, let reminderIDs, !Task.isCancelled {
             let reminders = await fetchUpcomingReminders(
                 from: range.start, through: range.end, enabledCalendarIDs: reminderIDs, calendar: calendar
             )
-            for reminder in reminders {
-                guard !Task.isCancelled else { return [] }
-                if reminder.hasRecurrenceRules {
-                    var day = range.start
-                    while day < range.end {
-                        guard let next = calendar.dateInterval(of: .day, for: day)?.end, next > day else { break }
-                        if Self.reminder(reminder, isDueWithin: day, windowEnd: next, calendar: calendar) {
-                            days.insert(day)
-                        }
-                        day = next
-                    }
-                } else if let due = CalendarItem.reminder(reminder).startDate(using: calendar) {
-                    days.insert(calendar.startOfDay(for: due))
-                }
+            let counts = Self.scheduledReminderDayCounts(reminders, in: range, calendar: calendar)
+            for (day, count) in counts {
+                activities[day] = CalendarDayActivity(
+                    eventCount: activities[day]?.eventCount ?? 0,
+                    reminderCount: count
+                )
             }
         }
-        return days
+        return activities
     }
 
     /// Resolve timed commitments in one query, including events that cross
@@ -358,7 +355,15 @@ final class EventService: ObservableObject {
     }
 
     static func scheduledEventDays(_ events: [EKEvent], in range: DateInterval, calendar: Calendar) -> Set<Date> {
-        var days = Set<Date>()
+        Set(scheduledEventDayCounts(events, in: range, calendar: calendar).keys)
+    }
+
+    static func scheduledEventDayCounts(
+        _ events: [EKEvent],
+        in range: DateInterval,
+        calendar: Calendar
+    ) -> [Date: Int] {
+        var counts: [Date: Int] = [:]
         for event in events where !event.isCanceled {
             let start = CalendarItemDateResolver.eventDate(event.startDate, event: event, calendar: calendar)
             let end = CalendarItemDateResolver.eventDate(event.endDate, event: event, calendar: calendar)
@@ -367,12 +372,39 @@ final class EventService: ObservableObject {
             guard lower < upper else { continue }
             var date = calendar.startOfDay(for: lower)
             while date < upper {
-                days.insert(date)
+                counts[date, default: 0] += 1
                 guard let next = calendar.dateInterval(of: .day, for: date)?.end, next > date else { break }
                 date = next
             }
         }
-        return days
+        return counts
+    }
+
+    static func scheduledReminderDayCounts(
+        _ reminders: [EKReminder],
+        in range: DateInterval,
+        calendar: Calendar
+    ) -> [Date: Int] {
+        var counts: [Date: Int] = [:]
+        for reminder in reminders where !reminder.isCompleted {
+            guard !Task.isCancelled else { return [:] }
+            if reminder.hasRecurrenceRules {
+                var day = calendar.startOfDay(for: range.start)
+                while day < range.end {
+                    guard let next = calendar.dateInterval(of: .day, for: day)?.end, next > day else { break }
+                    if Self.reminder(reminder, isDueWithin: day, windowEnd: next, calendar: calendar) {
+                        counts[day, default: 0] += 1
+                    }
+                    day = next
+                }
+            } else if let due = CalendarItem.reminder(reminder).startDate(using: calendar) {
+                let day = calendar.startOfDay(for: due)
+                if day >= range.start, day < range.end {
+                    counts[day, default: 0] += 1
+                }
+            }
+        }
+        return counts
     }
 
     func fetchReminders(

@@ -225,6 +225,7 @@ final class CalendarPopoverUITests: XCTestCase {
         let summary = panel.descendants(matching: .any)["calendar-popover-selected-date-summary"]
         XCTAssertTrue(summary.waitForExistence(timeout: 5))
         XCTAssertEqual(panel.frame.width, 360, accuracy: 1)
+        XCTAssertFalse(panel.buttons["calendar-day-marker-counts-toggle"].exists)
         let march = panel.descendants(matching: .any)["calendar-day-2027-03-01"]
         XCTAssertFalse(march.exists)
         let original = summary.label
@@ -253,6 +254,16 @@ final class CalendarPopoverUITests: XCTestCase {
         calendar.click()
         let fixed = settings.checkBoxes["settings-fixedSixWeeks"]
         XCTAssertTrue(fixed.waitForExistence(timeout: 5))
+        let markers = settings.checkBoxes["settings-showDayMarkers"]
+        let sample = settings.descendants(matching: .any).matching(NSPredicate(
+            format: "identifier BEGINSWITH %@ AND value CONTAINS %@ AND value CONTAINS %@",
+            "calendar-day-", "日程：10", "未完成提醒：7"
+        )).firstMatch
+        XCTAssertTrue(sample.waitForExistence(timeout: 3))
+        markers.click()
+        XCTAssertTrue(sample.waitForNonExistence(timeout: 3))
+        markers.click()
+        XCTAssertTrue(sample.waitForExistence(timeout: 3))
         XCTAssertGreaterThanOrEqual(settings.frame.height, 520)
         XCTAssertGreaterThanOrEqual(settings.frame.width, 760)
         fixed.click()

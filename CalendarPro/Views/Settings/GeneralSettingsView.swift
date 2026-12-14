@@ -155,7 +155,7 @@ struct CalendarDisplaySettingsView: View {
                 get: { store.menuBarPreferences.highlightWeekends },
                 set: store.setHighlightWeekends
             ))
-            Toggle(L("Mark scheduled days"), isOn: Binding(
+            Toggle(L("Show event and reminder markers"), isOn: Binding(
                 get: { store.menuBarPreferences.showDayMarkers },
                 set: store.setShowDayMarkers
             ))
@@ -184,9 +184,16 @@ struct CalendarDisplaySettingsView: View {
             selectedDate: preview.selectedDate
         )) ?? factory.monthService.makeMonthGrid(for: preview.displayedMonth)
         let weekends = Set(days.prefix(7).indices.filter { days[$0].isWeekend })
-        let sampleDates = days.filter {
-            $0.isInDisplayedMonth && [3, 9, 14, 22].contains(calendar.component(.day, from: $0.date))
-        }.map(\.date)
+        let samples = [
+            3: CalendarDayActivity(eventCount: 3, reminderCount: 1),
+            9: CalendarDayActivity(eventCount: 10, reminderCount: 7),
+            14: CalendarDayActivity(eventCount: 4, reminderCount: 0),
+            22: CalendarDayActivity(eventCount: 0, reminderCount: 4)
+        ]
+        var sampleActivities: [Date: CalendarDayActivity] = [:]
+        for day in days where day.isInDisplayedMonth {
+            sampleActivities[calendar.startOfDay(for: day.date)] = samples[calendar.component(.day, from: day.date)]
+        }
 
         return VStack(spacing: PopoverSurfaceMetrics.sectionSpacing) {
             HStack {
@@ -215,7 +222,9 @@ struct CalendarDisplaySettingsView: View {
                 highlightWeekends: preferences.highlightWeekends,
                 weekendIndices: weekends,
                 onSelectDate: { preview.selectDate($0) },
-                markedDays: preferences.showDayMarkers ? Set(sampleDates) : [],
+                dayActivities: preferences.showDayMarkers ? sampleActivities : [:],
+                availableMarkers: preferences.showDayMarkers ? .all : .none,
+                visibleMarkers: preferences.showDayMarkers ? store.dayMarkerFilter : .none,
                 showLunar: preferences.showGridLunar
             )
         }

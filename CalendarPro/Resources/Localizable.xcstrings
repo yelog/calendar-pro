@@ -7,6 +7,9 @@
     "–" : {
 
     },
+    "—" : {
+
+    },
     "·" : {
 
     },
@@ -127,6 +130,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "明天%@"
+          }
+        }
+      }
+    },
+    "%@, %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, %2$@"
           }
         }
       }
@@ -341,6 +354,9 @@
 
     },
     "+%lld" : {
+
+    },
+    "⌥" : {
 
     },
     "1 day inclusive" : {
@@ -1700,6 +1716,23 @@
         }
       }
     },
+    "Click to keep counts visible, or hold Option temporarily" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Click to keep counts visible, or hold Option temporarily"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点击可保持数量显示，或按住 Option 临时查看"
+          }
+        }
+      }
+    },
     "Close" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3026,6 +3059,40 @@
         }
       }
     },
+    "Events appear on the left and incomplete reminders on the right. Longer bars mean more items. Click each count in the calendar panel to toggle its markers. Preview uses sample data." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Events appear on the left and incomplete reminders on the right. Longer bars mean more items. Click each count in the calendar panel to toggle its markers. Preview uses sample data."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "左侧是日程，右侧是未完成提醒。短条越长，数量越多。点击月历面板中对应的数量，可分别开关标记。预览使用示例数据。"
+          }
+        }
+      }
+    },
+    "Events: %d" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Events: %d"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "日程：%d"
+          }
+        }
+      }
+    },
     "Every %d Days" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3604,23 +3671,6 @@
         }
       }
     },
-    "Has scheduled items" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Has scheduled items"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "有安排"
-          }
-        }
-      }
-    },
     "Heavy freezing rain" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3705,6 +3755,57 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "隐藏日程和提醒事项标题"
+          }
+        }
+      }
+    },
+    "Hide event markers" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide event markers"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隐藏日程标记"
+          }
+        }
+      }
+    },
+    "Hide exact counts for the month" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide exact counts for the month"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隐藏整月准确数量"
+          }
+        }
+      }
+    },
+    "Hide reminder markers" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide reminder markers"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隐藏提醒事项标记"
           }
         }
       }
@@ -3998,6 +4099,23 @@
         }
       }
     },
+    "Incomplete reminders" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Incomplete reminders"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未完成提醒"
+          }
+        }
+      }
+    },
     "Incomplete reminders by due date." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4011,6 +4129,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "只查有到期日期且未完成的提醒。"
+          }
+        }
+      }
+    },
+    "Incomplete reminders: %d" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Incomplete reminders: %d"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未完成提醒：%d"
           }
         }
       }
@@ -4865,23 +5000,6 @@
         }
       }
     },
-    "Mark scheduled days" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mark scheduled days"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "标记有安排的日期"
-          }
-        }
-      }
-    },
     "Maybe" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5167,6 +5285,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "周一在前"
+          }
+        }
+      }
+    },
+    "Month counts" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Month counts"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "整月数量"
           }
         }
       }
@@ -6701,23 +6836,6 @@
         }
       }
     },
-    "Preview the monthly calendar with sample activity dots." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Preview the monthly calendar with sample activity dots."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "实时预览月历。圆点仅作示例，不会读取个人日程。"
-          }
-        }
-      }
-    },
     "Previous Month" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -7789,6 +7907,40 @@
         }
       }
     },
+    "Show event and reminder markers" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show event and reminder markers"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示日程与提醒标记"
+          }
+        }
+      }
+    },
+    "Show event markers" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show event markers"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示日程标记"
+          }
+        }
+      }
+    },
     "Show Events Description" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -7819,6 +7971,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在面板中显示日程"
+          }
+        }
+      }
+    },
+    "Show exact counts for the month" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show exact counts for the month"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示整月准确数量"
           }
         }
       }
@@ -7887,6 +8056,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "启用总览视图"
+          }
+        }
+      }
+    },
+    "Show reminder markers" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show reminder markers"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示提醒事项标记"
           }
         }
       }
@@ -8839,6 +9025,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "推荐"
+          }
+        }
+      }
+    },
+    "Turn on a marker to see month counts" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn on a marker to see month counts"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请先开启日程或提醒事项标记，再查看整月数量"
           }
         }
       }

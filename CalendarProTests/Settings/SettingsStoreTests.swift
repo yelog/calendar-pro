@@ -843,6 +843,44 @@ final class SettingsStoreTests: XCTestCase {
         )
     }
 
+    func testDayMarkerFilterDefaultsToAllForMissingOrInvalidValues() {
+        let defaults = makeIsolatedUserDefaults()
+        XCTAssertEqual(makeStore(userDefaults: defaults).dayMarkerFilter, .all)
+
+        defaults.set("unknown", forKey: "dayMarkerFilter")
+        XCTAssertEqual(makeStore(userDefaults: defaults).dayMarkerFilter, .all)
+    }
+
+    func testDayMarkerFilterPersistsEverySelectionIndependentlyOfMenuBarPreferences() {
+        let defaults = makeIsolatedUserDefaults()
+        let store = makeStore(userDefaults: defaults)
+        store.setEventListMode(.overview)
+        let preferences = store.menuBarPreferences
+        let storedPreferences = defaults.data(forKey: "menuBarPreferences")
+
+        for filter in [CalendarDayMarkerVisibility.events, .reminders, .none, .all] {
+            store.setDayMarkerFilter(filter)
+            XCTAssertEqual(store.dayMarkerFilter, filter)
+            XCTAssertEqual(makeStore(userDefaults: defaults).dayMarkerFilter, filter)
+            XCTAssertEqual(store.menuBarPreferences, preferences)
+            XCTAssertEqual(defaults.data(forKey: "menuBarPreferences"), storedPreferences)
+        }
+    }
+
+    func testDayMarkerFilterSurvivesDisablingMarkersAndSources() {
+        let defaults = makeIsolatedUserDefaults()
+        let store = makeStore(userDefaults: defaults)
+        store.setDayMarkerFilter(.reminders)
+        store.setShowDayMarkers(false)
+        store.setShowReminders(false)
+
+        let reloaded = makeStore(userDefaults: defaults)
+        XCTAssertEqual(reloaded.dayMarkerFilter, .reminders)
+        reloaded.setShowDayMarkers(true)
+        reloaded.setShowReminders(true)
+        XCTAssertEqual(makeStore(userDefaults: defaults).dayMarkerFilter, .reminders)
+    }
+
     func testCalendarDisplayPersistsAndResetsWithoutChangingPrivacyOrPanelLayout() {
         let defaults = makeIsolatedUserDefaults()
         let store = makeStore(userDefaults: defaults)
@@ -856,6 +894,7 @@ final class SettingsStoreTests: XCTestCase {
         store.setHighlightWeekends(false)
         store.setCompactPopover(true)
         store.setFixedSixWeeks(true)
+        store.setDayMarkerFilter(.none)
         store.setShowDayMarkers(false)
         store.setShowGridLunar(false)
         store.setHideMeetingTitles(true)
@@ -867,10 +906,14 @@ final class SettingsStoreTests: XCTestCase {
         XCTAssertTrue(reloaded.menuBarPreferences.compactPopover)
         XCTAssertTrue(reloaded.menuBarPreferences.fixedSixWeeks)
         XCTAssertFalse(reloaded.menuBarPreferences.showDayMarkers)
+        XCTAssertEqual(reloaded.dayMarkerFilter, .none)
         XCTAssertFalse(reloaded.menuBarPreferences.showGridLunar)
 
         reloaded.resetCalendarDisplay()
-        let restored = makeStore(userDefaults: defaults).menuBarPreferences
+        XCTAssertEqual(reloaded.dayMarkerFilter, .all)
+        let restoredStore = makeStore(userDefaults: defaults)
+        XCTAssertEqual(restoredStore.dayMarkerFilter, .all)
+        let restored = restoredStore.menuBarPreferences
         XCTAssertEqual(restored.weekStart, initial.weekStart)
         XCTAssertTrue(restored.highlightWeekends)
         XCTAssertFalse(restored.compactPopover)

@@ -33,6 +33,68 @@ struct CalendarDay: Equatable, Identifiable {
     var id: Date { date }
 }
 
+struct CalendarDayActivity: Equatable {
+    static let zero = CalendarDayActivity(eventCount: 0, reminderCount: 0)
+
+    let eventCount: Int
+    let reminderCount: Int
+
+    init(eventCount: Int, reminderCount: Int) {
+        self.eventCount = max(0, eventCount)
+        self.reminderCount = max(0, reminderCount)
+    }
+
+    var totalCount: Int {
+        eventCount + reminderCount
+    }
+
+    var isEmpty: Bool {
+        totalCount == 0
+    }
+}
+
+enum CalendarDayMarkerVisibility: String, Equatable {
+    case none
+    case all
+    case events
+    case reminders
+
+    init(events: Bool, reminders: Bool) {
+        switch (events, reminders) {
+        case (true, true): self = .all
+        case (true, false): self = .events
+        case (false, true): self = .reminders
+        case (false, false): self = .none
+        }
+    }
+
+    var showsEvents: Bool {
+        self == .all || self == .events
+    }
+
+    var showsReminders: Bool {
+        self == .all || self == .reminders
+    }
+
+    func filtered(by selection: Self) -> Self {
+        Self(
+            events: showsEvents && selection.showsEvents,
+            reminders: showsReminders && selection.showsReminders
+        )
+    }
+
+    mutating func toggle(_ kind: CalendarDayMarkerVisibility) {
+        switch kind {
+        case .events:
+            self = Self(events: !showsEvents, reminders: showsReminders)
+        case .reminders:
+            self = Self(events: showsEvents, reminders: !showsReminders)
+        case .all, .none:
+            break
+        }
+    }
+}
+
 enum CalendarDayDisplayMetadata {
     struct Chip: Equatable, Identifiable {
         enum Style: String, Equatable {

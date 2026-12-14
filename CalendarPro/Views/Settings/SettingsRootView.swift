@@ -46,7 +46,7 @@ enum SettingsSidebarItem: String, CaseIterable, Identifiable {
         case .general:
             return L("Set your language, time zone, privacy, panel layout, and shortcuts.")
         case .calendar:
-            return L("Preview the monthly calendar with sample activity dots.")
+            return L("Events appear on the left and incomplete reminders on the right. Longer bars mean more items. Click each count in the calendar panel to toggle its markers. Preview uses sample data.")
         case .menuBar:
             return L("Menu Bar Detail Description")
         case .pomodoro:

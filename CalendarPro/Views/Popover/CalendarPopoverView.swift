@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 import EventKit
 
@@ -24,7 +25,10 @@ struct CalendarPopoverView: View {
     @Environment(\.calendar) private var calendar
     @ObservedObject var eventService: EventService
     @ObservedObject var settingsStore: SettingsStore
-    let markedDays: Set<Date>
+    let dayActivities: [Date: CalendarDayActivity]
+    let showsDayMarkerSummary: Bool
+    let isLoadingDayActivities: Bool
+    let availableMarkers: CalendarDayMarkerVisibility
     let upcomingEventMonitor: UpcomingEventMonitor?
     let panelOrder: [PanelModule]
     let boardDefaultExpanded: Bool
@@ -103,9 +107,14 @@ struct CalendarPopoverView: View {
     let onEndPomodoro: () -> Void
     let onQuit: () -> Void
     @FocusState private var calendarFocused: Bool
+    @State private var pinsMonthCounts = false
+    @State private var isOptionPressed = false
 
     private var preferences: MenuBarPreferences { settingsStore.menuBarPreferences }
     private var canSearch: Bool { eventListMode != nil || showRemindersBoard }
+    private var visibleMarkers: CalendarDayMarkerVisibility {
+        availableMarkers.filtered(by: settingsStore.dayMarkerFilter)
+    }
 
     var body: some View {
         mainPanel
@@ -117,12 +126,25 @@ struct CalendarPopoverView: View {
             .focusEffectDisabled(calendarFocused)
             .onChange(of: presentationGeneration, initial: true) { _, _ in
                 calendarFocused = true
+                pinsMonthCounts = false
+                isOptionPressed = visibleMarkers != .none && NSEvent.modifierFlags.contains(.option)
+            }
+            .onChange(of: selectionMode == .calendar && visibleMarkers == .none) { _, noMarkers in
+                guard noMarkers else { return }
+                pinsMonthCounts = false
+                isOptionPressed = false
             }
             .onKeyPress(keys: [.leftArrow, .rightArrow, .upArrow, .downArrow, .escape, "n", "N"]) { press in
                 guard let action = keyboardAction(for: press) else { return .ignored }
                 // SwiftUI may dispatch key presses while updating the focus tree.
                 Task { @MainActor in action() }
                 return .handled
+            }
+            .background {
+                if visibleMarkers != .none {
+                    OptionKeyMonitor(isPressed: $isOptionPressed)
+                        .frame(width: 0, height: 0)
+                }
             }
     }
 
@@ -228,7 +250,10 @@ struct CalendarPopoverView: View {
                 highlightWeekends: highlightWeekends,
                 weekendIndices: weekendIndices,
                 onSelectDate: onSelectDate,
-                markedDays: markedDays,
+                dayActivities: dayActivities,
+                availableMarkers: availableMarkers,
+                visibleMarkers: visibleMarkers,
+                showsActivityCounts: pinsMonthCounts || isOptionPressed,
                 showLunar: preferences.showGridLunar
             )
 
@@ -251,11 +276,34 @@ struct CalendarPopoverView: View {
 
             SelectedDateSummaryView(summary: selectedDateSummary)
 
+            if showsDayMarkerSummary {
+                CalendarDayMarkerSummaryView(
+                    activity: selectedDayActivity,
+                    availableMarkers: availableMarkers,
+                    visibleMarkers: visibleMarkers,
+                    pinsMonthCounts: pinsMonthCounts,
+                    isLoading: isLoadingDayActivities,
+                    onToggleVisibility: { kind in
+                        var filter = settingsStore.dayMarkerFilter
+                        filter.toggle(kind)
+                        settingsStore.setDayMarkerFilter(filter)
+                    },
+                    onToggleCounts: {
+                        pinsMonthCounts.toggle()
+                    }
+                )
+            }
+
             ForEach(panelOrder, id: \.self) { module in
                 panelSection(module)
             }
         }
         .padding(.vertical, 2)
+    }
+
+    private var selectedDayActivity: CalendarDayActivity {
+        guard let selectedDate else { return .zero }
+        return dayActivities[calendar.startOfDay(for: selectedDate)] ?? .zero
     }
 
     @ViewBuilder
@@ -326,7 +374,7 @@ struct CalendarPopoverView: View {
                         get: { preferences.showGridLunar }, set: settingsStore.setShowGridLunar
                     ))
                 }
-                Toggle(L("Mark scheduled days"), isOn: Binding(
+                Toggle(L("Show event and reminder markers"), isOn: Binding(
                     get: { preferences.showDayMarkers }, set: settingsStore.setShowDayMarkers
                 ))
                 Toggle(L("Hide event and reminder titles"), isOn: Binding(
@@ -603,6 +651,75 @@ struct CalendarPopoverScrollView<Content: View>: View {
             }
             .onChange(of: displayedMonth) { _, _ in
                 scroll.scrollTo("calendar-top", anchor: .top)
+            }
+        }
+    }
+}
+
+private struct OptionKeyMonitor: NSViewRepresentable {
+    @Binding var isPressed: Bool
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(isPressed: $isPressed)
+    }
+
+    func makeNSView(context: Context) -> NSView {
+        let view = NSView(frame: .zero)
+        context.coordinator.install(on: view)
+        return view
+    }
+
+    func updateNSView(_ nsView: NSView, context: Context) {
+        context.coordinator.isPressed = $isPressed
+    }
+
+    static func dismantleNSView(_ nsView: NSView, coordinator: Coordinator) {
+        coordinator.remove()
+    }
+
+    @MainActor
+    final class Coordinator {
+        var isPressed: Binding<Bool>
+        private var keyMonitor: Any?
+        private var resignObserver: NSObjectProtocol?
+
+        init(isPressed: Binding<Bool>) {
+            self.isPressed = isPressed
+        }
+
+        func install(on view: NSView) {
+            guard keyMonitor == nil else { return }
+            let initiallyPressed = NSEvent.modifierFlags.contains(.option)
+            Task { @MainActor in
+                self.isPressed.wrappedValue = initiallyPressed
+            }
+            keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .flagsChanged) { [weak self, weak view] event in
+                let pressed = event.modifierFlags.contains(.option)
+                Task { @MainActor in
+                    guard view?.window?.isKeyWindow == true else { return }
+                    self?.isPressed.wrappedValue = pressed
+                }
+                return event
+            }
+            resignObserver = NotificationCenter.default.addObserver(
+                forName: NSApplication.didResignActiveNotification,
+                object: nil,
+                queue: .main
+            ) { [weak self] _ in
+                Task { @MainActor in
+                    self?.isPressed.wrappedValue = false
+                }
+            }
+        }
+
+        func remove() {
+            if let keyMonitor {
+                NSEvent.removeMonitor(keyMonitor)
+                self.keyMonitor = nil
+            }
+            if let resignObserver {
+                NotificationCenter.default.removeObserver(resignObserver)
+                self.resignObserver = nil
             }
         }
     }

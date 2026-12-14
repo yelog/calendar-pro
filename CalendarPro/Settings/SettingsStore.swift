@@ -8,6 +8,7 @@ final class SettingsStore: ObservableObject {
     @Published var appLanguage: AppLanguage
     @Published private(set) var timeZoneIdentifier: String?
     @Published private(set) var showDayTimeline: Bool
+    @Published private(set) var dayMarkerFilter: CalendarDayMarkerVisibility
     @Published private(set) var holidayDataRevision: Int = 0
     @Published private(set) var launchAtLoginStatus: LaunchAtLoginStatus = .disabled
     @Published private(set) var launchAtLoginEnabled: Bool = false
@@ -22,6 +23,7 @@ final class SettingsStore: ObservableObject {
     private let appLanguageKey = "appLanguage"
     private let timeZoneIdentifierKey = "appTimeZoneIdentifier"
     private let showDayTimelineKey = "showDayTimeline"
+    private let dayMarkerFilterKey = "dayMarkerFilter"
 
     init(
         userDefaults: UserDefaults = .standard,
@@ -31,6 +33,8 @@ final class SettingsStore: ObservableObject {
         self.launchAtLoginController = launchAtLoginController
         timeZoneIdentifier = Self.validatedTimeZoneIdentifier(userDefaults.string(forKey: timeZoneIdentifierKey))
         showDayTimeline = userDefaults.bool(forKey: showDayTimelineKey)
+        dayMarkerFilter = userDefaults.string(forKey: dayMarkerFilterKey)
+            .flatMap(CalendarDayMarkerVisibility.init(rawValue:)) ?? .all
 
         if let rawValue = userDefaults.string(forKey: appLanguageKey),
            let appLanguage = AppLanguage(rawValue: rawValue) {
@@ -385,6 +389,12 @@ final class SettingsStore: ObservableObject {
         persistMenuBarPreferences()
     }
 
+    func setDayMarkerFilter(_ filter: CalendarDayMarkerVisibility) {
+        guard dayMarkerFilter != filter else { return }
+        dayMarkerFilter = filter
+        userDefaults.set(filter.rawValue, forKey: dayMarkerFilterKey)
+    }
+
     func setShowGridLunar(_ enabled: Bool) {
         menuBarPreferences.showGridLunar = enabled
         persistMenuBarPreferences()
@@ -401,6 +411,7 @@ final class SettingsStore: ObservableObject {
         prefs.showGridLunar = defaults.showGridLunar
         menuBarPreferences = prefs
         persistMenuBarPreferences()
+        setDayMarkerFilter(.all)
     }
 
     func setShowAlmanac(_ enabled: Bool) {

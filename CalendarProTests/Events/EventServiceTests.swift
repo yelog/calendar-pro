@@ -31,6 +31,111 @@ final class EventServiceTests: XCTestCase {
         XCTAssertEqual(busy, Set([1, 2, 28].map { makeDate(2027, 2, $0, calendar: calendar) }))
     }
 
+    func testScheduledEventDayCountsCountOverlapsAndExcludeCancellation() {
+        let calendar = CalendarItemDateResolver.systemCalendar
+        let range = DateInterval(
+            start: makeDate(2027, 2, 1, calendar: calendar),
+            end: makeDate(2027, 2, 4, calendar: calendar)
+        )
+        let overnight = makeEvent(
+            start: makeDate(2027, 2, 1, hour: 23, calendar: calendar),
+            end: makeDate(2027, 2, 3, hour: 1, calendar: calendar)
+        )
+        overnight.timeZone = calendar.timeZone
+        let allDay = makeEvent(
+            start: makeDate(2027, 2, 2, calendar: calendar),
+            end: makeDate(2027, 2, 3, calendar: calendar)
+        )
+        allDay.isAllDay = true
+        let short = makeEvent(
+            start: makeDate(2027, 2, 3, hour: 1, calendar: calendar),
+            end: makeDate(2027, 2, 3, hour: 2, calendar: calendar)
+        )
+        short.timeZone = calendar.timeZone
+        let cancelled = makeEvent(
+            start: makeDate(2027, 2, 2, calendar: calendar),
+            end: makeDate(2027, 2, 3, calendar: calendar)
+        )
+        cancelled.timeZone = calendar.timeZone
+        cancelled.setValue(EKEventStatus.canceled.rawValue, forKey: "status")
+
+        let counts = EventService.scheduledEventDayCounts(
+            [overnight, allDay, short, cancelled],
+            in: range,
+            calendar: calendar
+        )
+
+        XCTAssertEqual(counts, [
+            makeDate(2027, 2, 1, calendar: calendar): 1,
+            makeDate(2027, 2, 2, calendar: calendar): 2,
+            makeDate(2027, 2, 3, calendar: calendar): 2
+        ])
+    }
+
+    func testScheduledReminderDayCountsIncludeOnlyIncompleteDueOccurrences() {
+        let calendar = makeCalendar("UTC")
+        let range = DateInterval(
+            start: makeDate(2027, 2, 1, calendar: calendar),
+            end: makeDate(2027, 2, 4, calendar: calendar)
+        )
+        let single = makeReminder(
+            due: DateComponents(year: 2027, month: 2, day: 2, hour: 9),
+            calendar: calendar
+        )
+        let recurring = makeReminder(
+            due: DateComponents(year: 2027, month: 2, day: 1, hour: 10),
+            calendar: calendar
+        )
+        recurring.recurrenceRules = [EKRecurrenceRule(
+            recurrenceWith: .daily,
+            interval: 1,
+            end: nil
+        )]
+        let completed = makeReminder(
+            due: DateComponents(year: 2027, month: 2, day: 2, hour: 11),
+            calendar: calendar
+        )
+        completed.isCompleted = true
+        let undated = EKReminder(eventStore: EKEventStore())
+
+        let counts = EventService.scheduledReminderDayCounts(
+            [single, recurring, completed, undated],
+            in: range,
+            calendar: calendar
+        )
+
+        XCTAssertEqual(counts, [
+            makeDate(2027, 2, 1, calendar: calendar): 1,
+            makeDate(2027, 2, 2, calendar: calendar): 2,
+            makeDate(2027, 2, 3, calendar: calendar): 1
+        ])
+    }
+
+    func testMarkerCountsUseDisplayZoneAndExcludeRemindersAtNextMidnight() {
+        let display = makeCalendar("Asia/Shanghai")
+        let source = makeCalendar("UTC")
+        let start = makeDate(2027, 2, 2, calendar: display)
+        let range = DateInterval(start: start, end: makeDate(2027, 2, 3, calendar: display))
+        let midnight = makeReminder(
+            due: DateComponents(year: 2027, month: 2, day: 1, hour: 16),
+            calendar: source
+        )
+        let nextMidnight = makeReminder(
+            due: DateComponents(year: 2027, month: 2, day: 2, hour: 16),
+            calendar: source
+        )
+        let allDay = makeReminder(
+            due: DateComponents(year: 2027, month: 2, day: 2),
+            calendar: source
+        )
+        let counts = EventService.scheduledReminderDayCounts(
+            [midnight, nextMidnight, allDay],
+            in: range,
+            calendar: display
+        )
+        XCTAssertEqual(counts, [start: 2])
+    }
+
     func testInitialAuthorizationStatusIsNotDetermined() {
         let service = EventService()
         XCTAssertEqual(service.authorizationStatus, .notDetermined)
@@ -825,5 +930,14 @@ final class EventServiceTests: XCTestCase {
         event.endDate = end
         event.timeZone = nil
         return event
+    }
+
+    private func makeReminder(due: DateComponents, calendar: Calendar) -> EKReminder {
+        let reminder = EKReminder(eventStore: EKEventStore())
+        var components = due
+        components.calendar = calendar
+        components.timeZone = calendar.timeZone
+        reminder.dueDateComponents = components
+        return reminder
     }
 }

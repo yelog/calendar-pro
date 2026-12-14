@@ -51,7 +51,7 @@ struct RootPopoverView: View {
     let onQuit: () -> Void
 
     @State private var itemsForSelectedDate: [CalendarItem] = []
-    @State private var markedDays: Set<Date> = []
+    @State private var dayMarkerResult: (request: DayMarkerRequest, activities: [Date: CalendarDayActivity])?
     @State private var isSearching = false
     @State private var creationError: String?
     @State private var isLoadingEvents: Bool = false
@@ -339,12 +339,23 @@ struct RootPopoverView: View {
         let preferences = settingsStore.menuBarPreferences
         let displayedMonthDays = MonthCalendarService.visibleDays(monthDays, fixedSixWeeks: preferences.fixedSixWeeks)
         let markerRequest = dayMarkerRequest(for: displayedMonthDays)
+        let dayActivities = dayMarkerResult?.request == markerRequest ? dayMarkerResult?.activities : nil
+        let showsDayMarkerSummary = markerRequest.map { request in
+            guard let selectedDate = viewModel.selectedDate else { return false }
+            return selectedDate >= request.range.start && selectedDate < request.range.end
+        } ?? false
         let selectedDateSummary = makeSelectedDateSummary(visibleDays: displayedMonthDays)
 
         return CalendarPopoverView(
             eventService: eventService,
             settingsStore: settingsStore,
-            markedDays: markerRequest == nil ? [] : markedDays,
+            dayActivities: dayActivities ?? [:],
+            showsDayMarkerSummary: showsDayMarkerSummary,
+            isLoadingDayActivities: markerRequest != nil && dayActivities == nil,
+            availableMarkers: CalendarDayMarkerVisibility(
+                events: markerRequest?.events != nil,
+                reminders: markerRequest?.reminders != nil
+            ),
             upcomingEventMonitor: upcomingEventMonitor,
             panelOrder: preferences.panelOrder,
             boardDefaultExpanded: preferences.boardDefaultExpanded,
@@ -484,18 +495,18 @@ struct RootPopoverView: View {
             onQuit: onQuit
         )
         .task(id: markerRequest) {
-            markedDays = []
+            dayMarkerResult = nil
             guard let markerRequest else { return }
             // Avoid querying intermediate months during rapid keyboard navigation.
             do { try await Task.sleep(for: .milliseconds(120)) } catch { return }
-            let days = await eventService.scheduledDays(
+            let activities = await eventService.scheduledDayActivities(
                 in: markerRequest.range,
                 eventIDs: markerRequest.events,
                 reminderIDs: markerRequest.reminders,
                 calendar: markerRequest.calendar
             )
             guard !Task.isCancelled else { return }
-            markedDays = days
+            dayMarkerResult = (markerRequest, activities)
         }
     }
 
