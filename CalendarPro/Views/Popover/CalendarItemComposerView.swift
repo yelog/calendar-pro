@@ -35,7 +35,6 @@ struct CalendarItemComposerView: View {
     let maximumHeight: CGFloat
     let onPreferredHeightChange: ((CGFloat) -> Void)?
 
-    @Environment(\.colorScheme) private var colorScheme
     @State private var selectedKind: CalendarItemCreationKind
     @State private var title: String = ""
     @State private var reviewedTitle: String?
@@ -52,6 +51,7 @@ struct CalendarItemComposerView: View {
     @FocusState private var focusedField: FocusedField?
 
     let editingCalendar: Calendar
+    private static let verticalPadding: CGFloat = 12
     private let settingsStore: SettingsStore?
     private let initialValues: InitialValues
     private var isAllDay: Bool { schedule.isAllDay }
@@ -85,7 +85,7 @@ struct CalendarItemComposerView: View {
 
     private enum FocusedField: Hashable {
         case title
-        case allDay
+        case timeToggle
         case startDate
         case startTime
         case endDate
@@ -165,7 +165,7 @@ struct CalendarItemComposerView: View {
                     }
             }
             .scrollIndicators(.automatic)
-            .frame(height: min(regionHeights[.content] ?? maximumScrollHeight, maximumScrollHeight))
+            .frame(height: scrollHeight)
             footer
                 .background {
                     GeometryReader { proxy in
@@ -173,7 +173,8 @@ struct CalendarItemComposerView: View {
                     }
                 }
         }
-        .padding(PopoverSurfaceMetrics.outerPadding)
+        .padding(.horizontal, PopoverSurfaceMetrics.outerPadding)
+        .padding(.vertical, Self.verticalPadding)
         .frame(width: PopoverSurfaceMetrics.width, alignment: .topLeading)
         .background(surfaceBackground)
         .environment(\.calendar, editingCalendar)
@@ -200,87 +201,79 @@ struct CalendarItemComposerView: View {
     }
 
     private var header: some View {
-        HStack(alignment: .center, spacing: 12) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(headerTitle)
-                    .font(.system(size: 16, weight: .semibold, design: .rounded))
-                Text(formattedScheduleSummary)
-                    .font(.system(size: 11, weight: .medium, design: .rounded))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(2)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("calendar-item-composer-schedule-summary")
-                Text(LF("Editing Time Zone: %@", editingCalendar.timeZone.identifier))
-                    .font(.system(size: 10))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(2)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("calendar-item-composer-time-zone")
-            }
-
-            Spacer(minLength: 0)
-
-            Button(action: onClose) {
-                Image(systemName: "xmark")
-                    .font(.system(size: 11, weight: .bold))
-                    .foregroundStyle(.secondary)
-                    .frame(width: 28, height: 28)
-                    .background(
-                        Circle()
-                            .fill(Color(nsColor: .controlBackgroundColor).opacity(0.92))
-                    )
-            }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("calendar-item-composer-close-button")
-        }
-    }
-
-    private var content: some View {
         VStack(alignment: .leading, spacing: 10) {
-            if showsKindPicker {
-                Picker(L("Type"), selection: $selectedKind) {
-                    ForEach(availableKinds, id: \.self) { kind in
-                        Text(kind == .event ? L("Event") : L("Reminder"))
-                            .tag(kind)
+            HStack(spacing: 8) {
+                Text(headerTitle)
+                    .font(.system(size: 17, weight: .semibold))
+                    .accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 4)
+                if showsKindPicker {
+                    Picker(L("Type"), selection: $selectedKind) {
+                        ForEach(availableKinds, id: \.self) { kind in
+                            Text(kind == .event ? L("Event") : L("Reminder")).tag(kind)
+                        }
                     }
+                    .pickerStyle(.segmented)
+                    .controlSize(.small)
+                    .labelsHidden()
+                    .fixedSize()
+                    .accessibilityLabel(L("Type"))
+                    .accessibilityIdentifier("calendar-item-composer-kind")
+                    Divider().frame(height: 16)
                 }
-                .pickerStyle(.segmented)
-                .labelsHidden()
+                Button(action: onClose) {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 12, weight: .medium))
+                        .frame(width: 26, height: 28)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(L("Close"))
+                .help(L("Close"))
+                .accessibilityIdentifier("calendar-item-composer-close-button")
             }
 
             TextField(
                 L("Title"),
                 text: $title,
-                prompt: isEditing ? nil : Text(L("Title, e.g. 15:30 Team meeting"))
+                prompt: Text(isEditing ? L("Title") : L("Title, e.g. 15:30 Team meeting"))
+                    .foregroundColor(.secondary)
             )
-            .textFieldStyle(.roundedBorder)
+            .textFieldStyle(.plain)
+            .font(.system(size: 15, weight: .medium))
             .focused($focusedField, equals: .title)
             .onSubmit(submit)
+            .padding(.horizontal, 10)
+            .frame(height: 36)
+            .background {
+                RoundedRectangle(cornerRadius: 8)
+                    .fill(Color.primary.opacity(0.055))
+                    .onTapGesture { focusedField = .title }
+                    .accessibilityHidden(true)
+            }
+            .overlay {
+                if focusedField == .title {
+                    RoundedRectangle(cornerRadius: 8)
+                        .strokeBorder(Color.accentColor.opacity(0.7), lineWidth: 1)
+                        .allowsHitTesting(false)
+                }
+            }
             .accessibilityIdentifier("calendar-item-composer-title-field")
+        }
+    }
 
+    private var content: some View {
+        VStack(alignment: .leading, spacing: 10) {
             if selectedKind == .event {
                 eventFields
             } else {
                 reminderFields
             }
 
-            TextEditor(text: $notes)
-                .font(.system(size: 12))
-                .frame(minHeight: 68, maxHeight: 112)
-                .focused($focusedField, equals: .notes)
-                .accessibilityIdentifier("calendar-item-composer-notes-field")
-                .scrollContentBackground(.hidden)
-                .background(sectionBackground, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-                .overlay(alignment: .topLeading) {
-                    if notes.isEmpty {
-                        Text(L("Notes"))
-                            .font(.system(size: 12))
-                            .foregroundStyle(.tertiary)
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 8)
-                            .allowsHitTesting(false)
-                    }
-                }
+            Divider()
+            calendarPicker
+            Divider()
+            notesField
 
             if let validationMessage {
                 Label(validationMessage, systemImage: "exclamationmark.triangle.fill")
@@ -289,45 +282,55 @@ struct CalendarItemComposerView: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("calendar-item-composer-validation-error")
             }
-
         }
-        .padding(12)
-        .background(sectionBackground, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+    }
+
+    private var notesField: some View {
+        HStack(alignment: .top, spacing: 4) {
+            Image(systemName: "note.text")
+                .foregroundStyle(focusedField == .notes ? Color.accentColor : .secondary)
+                .frame(width: 16, height: 18)
+                .accessibilityHidden(true)
+            TextEditor(text: $notes)
+                .frame(height: 64)
+                .focused($focusedField, equals: .notes)
+                .scrollContentBackground(.hidden)
+                .scrollIndicators(notes.isEmpty ? .hidden : .automatic)
+                .accessibilityLabel(L("Notes"))
+                .accessibilityIdentifier("calendar-item-composer-notes-field")
+                .overlay(alignment: .topLeading) {
+                    if notes.isEmpty {
+                        Text(L("Notes"))
+                            .foregroundStyle(.secondary)
+                            .padding(.leading, 5)
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
+                    }
+                }
+        }
+        .font(.system(size: 13))
     }
 
     private var eventFields: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            VStack(alignment: .leading, spacing: 0) {
-                eventScheduleFields
-                if let settingsStore {
-                    RegionalHolidayNotice(
-                        day: editingCalendar.startOfDay(for: schedule.startDate),
-                        calendar: editingCalendar,
-                        settingsStore: settingsStore
-                    )
-                }
+        VStack(alignment: .leading, spacing: 0) {
+            eventScheduleFields
+            if let settingsStore {
+                RegionalHolidayNotice(
+                    day: editingCalendar.startOfDay(for: schedule.startDate),
+                    calendar: editingCalendar,
+                    settingsStore: settingsStore
+                )
             }
-
-            calendarPicker(
-                title: L("Calendar"),
-                calendars: eventCalendars,
-                selection: $selectedEventCalendarIdentifier
-            )
-            .focused($focusedField, equals: .calendar)
         }
     }
 
     private var eventScheduleFields: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Toggle(L("All Day"), isOn: Binding(
-                get: { schedule.isAllDay },
-                set: { setAllDay($0) }
-            ))
-                .font(.system(size: 12))
-                .accessibilityIdentifier("calendar-item-composer-all-day-toggle")
-                .focused($focusedField, equals: .allDay)
-
-            HStack(spacing: 8) {
+            scheduleHeader(
+                toggleTitle: L("All Day"),
+                isOn: Binding(get: { schedule.isAllDay }, set: setAllDay)
+            )
+            scheduleRow(L("Start")) {
                 CalendarComposerDateButton(
                     title: L("Start Date"),
                     date: schedule.startDate,
@@ -343,16 +346,11 @@ struct CalendarItemComposerView: View {
                         calendar: editingCalendar,
                         onSelectTime: setStartTime
                     )
-                    .frame(width: 112)
                     .focused($focusedField, equals: .startTime)
-                } else {
-                    Color.clear
-                        .frame(width: 112, height: 1)
-                        .accessibilityHidden(true)
                 }
             }
 
-            HStack(spacing: 8) {
+            scheduleRow(L("End")) {
                 CalendarComposerDateButton(
                     title: L("End Date"),
                     date: schedule.isAllDay ? (schedule.displayedEndDate ?? schedule.endDate) : schedule.endDate,
@@ -368,12 +366,7 @@ struct CalendarItemComposerView: View {
                         calendar: editingCalendar,
                         onSelectTime: setEndTime
                     )
-                    .frame(width: 112)
                     .focused($focusedField, equals: .endTime)
-                } else {
-                    Color.clear
-                        .frame(width: 112, height: 1)
-                        .accessibilityHidden(true)
                 }
             }
 
@@ -400,43 +393,103 @@ struct CalendarItemComposerView: View {
 
     private var reminderFields: some View {
         VStack(alignment: .leading, spacing: 8) {
-            calendarPicker(
-                title: L("List"),
-                calendars: reminderCalendars,
-                selection: $selectedReminderCalendarIdentifier
-            )
-            .focused($focusedField, equals: .calendar)
-
-            CalendarComposerDateButton(
-                title: L("Date"),
-                date: $dueDate,
-                calendar: editingCalendar
-            )
-
-            Toggle(L("Include Time"), isOn: $reminderIncludesTime)
-                .font(.system(size: 12))
-
-            if reminderIncludesTime {
-                CalendarComposerTimeButton(
-                    title: L("Time"),
+            scheduleHeader(toggleTitle: L("Include Time"), isOn: $reminderIncludesTime)
+            scheduleRow(L("Date")) {
+                CalendarComposerDateButton(
+                    title: L("Date"),
                     date: $dueDate,
                     calendar: editingCalendar
                 )
+                .focused($focusedField, equals: .startDate)
+
+                if reminderIncludesTime {
+                    CalendarComposerTimeButton(
+                        title: L("Time"),
+                        date: $dueDate,
+                        calendar: editingCalendar
+                    )
+                    .focused($focusedField, equals: .startTime)
+                }
             }
+        }
+    }
+
+    private func scheduleHeader(toggleTitle: String, isOn: Binding<Bool>) -> some View {
+        let summary = formattedScheduleSummary
+        return HStack(spacing: 8) {
+            HStack(spacing: 8) {
+                Image(systemName: "clock")
+                    .foregroundStyle(.secondary)
+                    .frame(width: 16)
+                let heading = Text(L("Time")).fontWeight(.semibold)
+                if let duration = scheduleDuration {
+                    let detail = Text(duration).font(.system(size: 11)).foregroundStyle(.secondary)
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 8) {
+                            heading
+                            detail
+                        }
+                        .fixedSize()
+                        detail.fixedSize(horizontal: false, vertical: true)
+                    }
+                } else {
+                    heading
+                }
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel(L("Time"))
+            .accessibilityValue(summary)
+            .accessibilityIdentifier("calendar-item-composer-schedule-summary")
+            .help(summary)
+            Spacer(minLength: 0)
+            Toggle(toggleTitle, isOn: isOn)
+                .font(.system(size: 12))
+                .toggleStyle(.switch)
+                .controlSize(.small)
+                .fixedSize()
+                .focused($focusedField, equals: .timeToggle)
+                .accessibilityIdentifier(selectedKind == .event
+                    ? "calendar-item-composer-all-day-toggle" : "calendar-item-composer-include-time-toggle")
+        }
+        .font(.system(size: 13))
+        .frame(minHeight: 24)
+    }
+
+    private var scheduleDuration: String? {
+        guard selectedKind == .event, schedule.inputError == nil, schedule.validationError == nil else { return nil }
+        if isAllDay { return schedule.coveredDayCount.map(allDayRangeSummary(for:)) }
+        let seconds = schedule.endDate.timeIntervalSince(schedule.startDate)
+        return Duration.seconds(seconds).formatted(
+            .units(allowed: [.hours, .minutes, .seconds], width: .abbreviated).locale(formatters.locale)
+        )
+    }
+
+    private func scheduleRow<Fields: View>(_ title: String, @ViewBuilder fields: () -> Fields) -> some View {
+        HStack(spacing: 8) {
+            Text(title)
+                .font(.system(size: 12))
+                .foregroundStyle(.secondary)
+                .frame(minWidth: 32, alignment: .leading)
+                .fixedSize()
+                .accessibilityHidden(true)
+            fields()
         }
     }
 
     private var footer: some View {
         let preview = pendingEntry
-        return VStack(alignment: .leading, spacing: 8) {
+        return VStack(alignment: .leading, spacing: 10) {
+            Divider()
             if let preview {
                 quickEntrySummary(preview)
             }
             HStack(spacing: 8) {
+                if preview == nil {
+                    editingTimeZone
+                }
+                Spacer(minLength: 0)
                 Button(L("Cancel"), action: onClose)
                     .keyboardShortcut(.cancelAction)
-
-                Spacer(minLength: 0)
 
                 if preview != nil {
                     Button(L("Keep Original")) { reviewedTitle = title }
@@ -466,18 +519,80 @@ struct CalendarItemComposerView: View {
         }
     }
 
-    private func calendarPicker(
-        title: String,
-        calendars: [EKCalendar],
-        selection: Binding<String>
-    ) -> some View {
-        Picker(title, selection: selection) {
-            ForEach(calendars, id: \.calendarIdentifier) { calendar in
-                Text(calendarPickerDisplayText(for: calendar))
-                .tag(calendar.calendarIdentifier)
-            }
+    private var editingTimeZone: some View {
+        let identifier = editingCalendar.timeZone.identifier
+        let label = LF("Editing Time Zone: %@", identifier)
+        return HStack(spacing: 5) {
+            Image(systemName: "globe")
+            Text(verbatim: AppTimeZoneCatalog.localizedName(for: identifier, locale: formatters.locale))
+                .lineLimit(1)
         }
-        .font(.system(size: 12))
+        .font(.system(size: 11))
+        .foregroundStyle(.secondary)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(label)
+        .accessibilityIdentifier("calendar-item-composer-time-zone")
+        .help(label)
+    }
+
+    private var calendarPicker: some View {
+        let isEvent = selectedKind == .event
+        let title = isEvent ? L("Calendar") : L("List")
+        let calendars = isEvent ? eventCalendars : reminderCalendars
+        let selection = isEvent ? $selectedEventCalendarIdentifier : $selectedReminderCalendarIdentifier
+        let selected = calendars.first { $0.calendarIdentifier == selection.wrappedValue }
+        let fullName = selected.map(calendarPickerDisplayText(for:)) ?? ""
+        return Menu {
+            Picker(title, selection: selection) {
+                ForEach(calendars, id: \.calendarIdentifier) { calendar in
+                    Text(calendarPickerDisplayText(for: calendar))
+                        .tag(calendar.calendarIdentifier)
+                }
+            }
+            .pickerStyle(.inline)
+        } label: {
+            HStack(spacing: 8) {
+                Image(systemName: isEvent ? "calendar" : "list.bullet")
+                    .foregroundStyle(.secondary)
+                    .frame(width: 16)
+                Text(title)
+                    .fontWeight(.semibold)
+                    .fixedSize()
+                Spacer(minLength: 0)
+                if let selected {
+                    let context = selected.calendarContextPresentation
+                    VStack(alignment: .trailing, spacing: 2) {
+                        HStack(spacing: 6) {
+                            if let color = selected.cgColor {
+                                Circle().fill(Color(cgColor: color)).frame(width: 8, height: 8)
+                            }
+                            Text(verbatim: context.calendarTitle)
+                        }
+                        if let account = context.accountTitle {
+                            Text(verbatim: account)
+                                .font(.system(size: 11))
+                                .foregroundStyle(.secondary)
+                                .truncationMode(.middle)
+                        }
+                    }
+                    .lineLimit(1)
+                }
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(.secondary)
+            }
+            .font(.system(size: 13))
+            .frame(minHeight: 28)
+            .contentShape(Rectangle())
+        }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .menuIndicator(.hidden)
+        .focused($focusedField, equals: .calendar)
+        .help(fullName)
+        .accessibilityLabel(title)
+        .accessibilityValue(fullName)
+        .accessibilityIdentifier("calendar-item-composer-calendar")
     }
 
     private func calendarPickerDisplayText(for calendar: EKCalendar) -> String {
@@ -519,7 +634,8 @@ struct CalendarItemComposerView: View {
     private var headerTitle: String {
         switch mode {
         case .create:
-            return L("New Item")
+            if showsKindPicker { return L("New Item") }
+            return selectedKind == .event ? L("New Event") : L("New Reminder")
         case .editEvent:
             return L("Edit Event")
         case .editReminder:
@@ -580,9 +696,13 @@ struct CalendarItemComposerView: View {
             Text(verbatim: summary)
                 .fontWeight(.medium)
                 .fixedSize(horizontal: false, vertical: true)
-            Text(verbatim: suggestion.title)
-                .lineLimit(2)
-                .help(suggestion.title)
+            HStack(alignment: .firstTextBaseline) {
+                Text(verbatim: suggestion.title)
+                    .lineLimit(2)
+                    .help(suggestion.title)
+                Spacer(minLength: 0)
+                editingTimeZone
+            }
         }
         .font(.system(size: 12))
         .accessibilityIdentifier("calendar-item-composer-quick-entry-preview")
@@ -835,29 +955,24 @@ struct CalendarItemComposerView: View {
 
     private var surfaceBackground: some View {
         RoundedRectangle(cornerRadius: PopoverSurfaceMetrics.cornerRadius, style: .continuous)
-            .fill(PopoverSurfaceMetrics.floatingPanelBaseFill(for: colorScheme))
-            .overlay(
+            .fill(Color(nsColor: .windowBackgroundColor))
+            .overlay {
                 RoundedRectangle(cornerRadius: PopoverSurfaceMetrics.cornerRadius, style: .continuous)
-                    .fill(PopoverSurfaceMetrics.floatingPanelTintOverlay(accent: .accentColor, for: colorScheme))
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: PopoverSurfaceMetrics.cornerRadius, style: .continuous)
-                    .stroke(PopoverSurfaceMetrics.floatingPanelBorderColor(for: colorScheme), lineWidth: 1)
-            )
+                    .strokeBorder(Color(nsColor: .separatorColor), lineWidth: 0.5)
+            }
     }
 
-    private var sectionBackground: Color {
-        Color(nsColor: .controlBackgroundColor).opacity(0.88)
+    private var scrollHeight: CGFloat? {
+        guard let contentHeight = regionHeights[.content], let fixedHeight = fixedHeight(for: regionHeights) else {
+            return maximumHeight.isFinite ? maximumHeight : nil
+        }
+        let preferredHeight = max(EventDetailWindowSizing.idealHeight, fixedHeight + contentHeight)
+        return max(0, min(maximumHeight, preferredHeight) - fixedHeight)
     }
 
-    private var maximumScrollHeight: CGFloat {
-        guard maximumHeight.isFinite else { return .infinity }
-        let headerHeight = regionHeights[.header] ?? 0
-        let footerHeight = regionHeights[.footer] ?? 0
-        let chromeHeight = headerHeight + footerHeight
-            + PopoverSurfaceMetrics.outerPadding * 2
-            + PopoverSurfaceMetrics.sectionSpacing * 2
-        return max(0, maximumHeight - chromeHeight)
+    private func fixedHeight(for heights: [ComposerMeasuredRegion: CGFloat]) -> CGFloat? {
+        guard let headerHeight = heights[.header], let footerHeight = heights[.footer] else { return nil }
+        return headerHeight + footerHeight + (Self.verticalPadding + PopoverSurfaceMetrics.sectionSpacing) * 2
     }
 
     private func updateMeasuredRegions(_ measurements: [ComposerMeasuredRegion: CGFloat]) {
@@ -870,16 +985,8 @@ struct CalendarItemComposerView: View {
         guard updatedHeights != regionHeights else { return }
         regionHeights = updatedHeights
 
-        guard let headerHeight = updatedHeights[.header],
-              let contentHeight = updatedHeights[.content],
-              let footerHeight = updatedHeights[.footer] else {
-            return
-        }
-
-        let naturalHeight = headerHeight + contentHeight + footerHeight
-            + PopoverSurfaceMetrics.outerPadding * 2
-            + PopoverSurfaceMetrics.sectionSpacing * 2
-        onPreferredHeightChange?(ceil(naturalHeight))
+        guard let contentHeight = updatedHeights[.content], let fixedHeight = fixedHeight(for: updatedHeights) else { return }
+        onPreferredHeightChange?(ceil(fixedHeight + contentHeight))
     }
 }
 
@@ -946,21 +1053,20 @@ private struct RegionalHolidayNotice: View {
 
 private struct CalendarComposerDateButton: View {
     private struct Formatters {
-        let locale: Locale
-        let calendar: Calendar
         let date: DateFormatter
+        let shortDate: DateFormatter
 
         init(calendar: Calendar) {
-            let locale = AppLocalization.locale
-            self.locale = locale
-            self.calendar = calendar
-
-            let formatter = DateFormatter()
-            formatter.locale = locale
-            formatter.calendar = calendar
-            formatter.timeZone = calendar.timeZone
-            formatter.setLocalizedDateFormatFromTemplate("yMdEEE")
-            date = formatter
+            func formatter(_ template: String) -> DateFormatter {
+                let formatter = DateFormatter()
+                formatter.locale = AppLocalization.locale
+                formatter.calendar = calendar
+                formatter.timeZone = calendar.timeZone
+                formatter.setLocalizedDateFormatFromTemplate(template)
+                return formatter
+            }
+            date = formatter("yMMMdEEE")
+            shortDate = formatter("yMd")
         }
     }
 
@@ -1002,13 +1108,14 @@ private struct CalendarComposerDateButton: View {
         Button {
             isShowingPicker.toggle()
         } label: {
-            CalendarComposerFieldChrome(
-                title: title,
-                value: formattedDate,
-                systemImage: "calendar"
-            )
+            ViewThatFits(in: .horizontal) {
+                Text(verbatim: formattedDate).fixedSize()
+                Text(verbatim: formatters.shortDate.string(from: date))
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(CalendarComposerFieldStyle(isPresented: isShowingPicker))
+        .help("\(title) · \(formattedDate)")
         .popover(isPresented: $isShowingPicker, arrowEdge: .bottom) {
             VStack(alignment: .leading, spacing: 10) {
                 CalendarComposerMonthPicker(
@@ -1337,13 +1444,11 @@ private struct CalendarComposerTimeButton: View {
         Button {
             isShowingPicker.toggle()
         } label: {
-            CalendarComposerFieldChrome(
-                title: title,
-                value: displayValue,
-                systemImage: "clock"
-            )
+            Text(verbatim: displayValue)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(CalendarComposerFieldStyle(isPresented: isShowingPicker))
+        .fixedSize()
+        .help(title)
         .popover(isPresented: $isShowingPicker, arrowEdge: .bottom) {
             VStack(alignment: .leading, spacing: 8) {
                 customTimeField
@@ -1410,7 +1515,6 @@ private struct CalendarComposerTimeButton: View {
                 Button(L("OK")) {
                     applyCustomTime()
                 }
-                .keyboardShortcut(.defaultAction)
                 .keyboardShortcut(.defaultAction)
             }
 
@@ -1519,46 +1623,30 @@ private struct CalendarComposerTimeSlot {
     }
 }
 
-private struct CalendarComposerFieldChrome: View {
-    let title: String
-    let value: String
-    let systemImage: String
+private struct CalendarComposerFieldStyle: ButtonStyle {
+    let isPresented: Bool
+    @State private var hovered = false
 
-    var body: some View {
-        HStack(spacing: 8) {
-            Image(systemName: systemImage)
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(.secondary)
-                .frame(width: 16)
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(.system(size: 10, weight: .medium))
-                    .foregroundStyle(.secondary)
-                Text(value)
-                    .font(.system(size: 13, weight: .semibold, design: .rounded))
-                    .foregroundStyle(.primary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.84)
-            }
-
-            Spacer(minLength: 4)
-
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 6) {
+            configuration.label
+                .font(.system(size: 13, weight: .medium))
+                .monospacedDigit()
+                .lineLimit(1)
             Image(systemName: "chevron.down")
-                .font(.system(size: 9, weight: .bold))
-                .foregroundStyle(.tertiary)
+                .font(.system(size: 9, weight: .semibold))
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 8)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                .fill(Color(nsColor: .textBackgroundColor).opacity(0.65))
-        )
+        .padding(.horizontal, 8)
+        .frame(height: 28)
         .overlay(
-            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                .stroke(Color(nsColor: .separatorColor).opacity(0.18), lineWidth: 1)
+            RoundedRectangle(cornerRadius: 6)
+                .strokeBorder(isPresented ? Color.accentColor : .clear, lineWidth: 1)
         )
+        .background(Color.primary.opacity(configuration.isPressed ? 0.14 : hovered ? 0.1 : 0.06), in: .rect(cornerRadius: 6))
+        .contentShape(Rectangle())
+        .onHover { hovered = $0 }
     }
 }
 

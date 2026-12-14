@@ -32,6 +32,49 @@ final class EventDetailWindowSizingTests: XCTestCase {
 
 @MainActor
 final class EventPanelLayoutTests: XCTestCase {
+    func testCrossYearComposerFitsBothTimeRowsWithoutScrolling() throws {
+        let host = try makeComposerHost(kind: .event, availableHeight: 410)
+
+        XCTAssertGreaterThan(host.naturalHeight, 0)
+        XCTAssertLessThanOrEqual(host.naturalHeight, host.panelHeight)
+        XCTAssertEqual(host.contentSize.width, EventDetailWindowSizing.width)
+        XCTAssertLessThanOrEqual(host.resizeCount, 8)
+    }
+
+    func testShortReminderComposerFillsThePanelUpToItsMinimumVisibleHeight() throws {
+        let host = try makeComposerHost(kind: .reminder, availableHeight: 700)
+
+        XCTAssertGreaterThan(host.naturalHeight, 0)
+        XCTAssertEqual(host.panelHeight, EventDetailWindowSizing.idealHeight, accuracy: 1)
+        XCTAssertEqual(host.contentSize.height, host.panelHeight, accuracy: 1)
+    }
+
+    private func makeComposerHost(kind: CalendarItemCreationKind, availableHeight: CGFloat) throws -> EventPanelLayoutHost {
+        let store = EKEventStore()
+        let work = EKCalendar(for: .event, eventStore: store)
+        work.title = String(repeating: "Project calendar ", count: 5)
+        let list = EKCalendar(for: .reminder, eventStore: store)
+        list.title = "Personal"
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "Asia/Shanghai"))
+        let start = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 12, day: 31, hour: 23)))
+        let range = CalendarItemCreationTimeRange(startDate: start, endDate: start.addingTimeInterval(3600))
+        let host = EventPanelLayoutHost(availableHeight: availableHeight)
+        host.install(CalendarItemComposerView(
+            mode: .create(kind: kind, selectedDate: start, initialTimeRange: range),
+            eventCalendars: [work],
+            reminderCalendars: [list],
+            calendar: calendar,
+            maximumHeight: availableHeight,
+            onPreferredHeightChange: { [weak host] in host?.resize(to: $0) },
+            onSaveEvent: { _ in },
+            onSaveReminder: { _ in },
+            onClose: {}
+        ))
+        host.pumpMainRunLoop(for: 0.5)
+        return host
+    }
+
     func testComposerWindowHeightSettlesWithoutInteraction() {
         let host = EventPanelLayoutHost(availableHeight: 700)
         let view = CalendarItemComposerView(
@@ -325,8 +368,10 @@ private final class EventPanelLayoutHost {
     private let panel: NSPanel
     private let availableHeight: CGFloat
     private(set) var resizeCount = 0
+    private(set) var naturalHeight: CGFloat = 0
 
     var panelHeight: CGFloat { panel.frame.height }
+    var contentSize: CGSize { panel.contentView?.fittingSize ?? .zero }
 
     init(availableHeight: CGFloat) {
         self.availableHeight = availableHeight
@@ -353,6 +398,7 @@ private final class EventPanelLayoutHost {
 
     func resize(to preferredHeight: CGFloat) {
         guard preferredHeight.isFinite, preferredHeight > 0, resizeCount < 64 else { return }
+        naturalHeight = preferredHeight
         let size = EventDetailWindowSizing.panelSize(
             for: CGSize(width: EventDetailWindowSizing.width, height: preferredHeight),
             availableHeight: availableHeight
