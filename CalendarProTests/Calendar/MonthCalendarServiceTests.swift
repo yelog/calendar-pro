@@ -48,6 +48,28 @@ final class MonthCalendarServiceTests: XCTestCase {
         XCTAssertTrue(cells.contains { $0.solarText == "15" && $0.isToday })
     }
 
+    func testSelectionTintsOnlyOrdinaryDaysAndPreservesWorkStatusBackgrounds() {
+        XCTAssertEqual(CalendarDayHighlight.selectionStyle(isSelected: false, hasWorkStatus: false), .none)
+        XCTAssertEqual(CalendarDayHighlight.selectionStyle(isSelected: false, hasWorkStatus: true), .none)
+        XCTAssertEqual(CalendarDayHighlight.selectionStyle(isSelected: true, hasWorkStatus: false), .tinted)
+        XCTAssertEqual(CalendarDayHighlight.selectionStyle(isSelected: true, hasWorkStatus: true), .outline)
+    }
+
+    func testSelectingTodayInAdjacentMonthKeepsContinuousDayOffHighlight() throws {
+        let april = makeDate(year: 2026, month: 4, day: 1)
+        let today = makeDate(year: 2026, month: 5, day: 2)
+        let factory = CalendarDayFactory(calendar: .gregorianMondayFirst, now: { today })
+        let days = factory.makeVisibleMonth(for: april, preferences: .previewShort, selectedDate: today).days
+        let index = try XCTUnwrap(days.firstIndex { $0.date == today })
+        let day = days[index]
+        let highlight = try XCTUnwrap(CalendarDayHighlight(days: days, index: index))
+
+        XCTAssertFalse(day.isInDisplayedMonth)
+        XCTAssertTrue(day.isToday && day.isSelected)
+        XCTAssertEqual(highlight.status, .dayOff)
+        XCTAssertTrue(highlight.joinsPrevious && highlight.joinsNext)
+    }
+
     func testDayOffHighlightJoinsOnlyWithinTheWeekAndKeepsAdjacentMonth() throws {
         let april = makeDate(year: 2026, month: 4, day: 1)
         let month = CalendarDayFactory.makePreview().makeVisibleMonth(for: april, preferences: .previewShort)

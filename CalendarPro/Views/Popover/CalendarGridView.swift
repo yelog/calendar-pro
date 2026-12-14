@@ -19,12 +19,13 @@ private enum CalendarGridPalette {
     static let weekend = color(light: 0x9C545D, dark: 0xDB969D)
     static let holiday = color(light: 0xA12136, dark: 0xFFB3B8)
     static let workday = color(light: 0x874605, dark: 0xFFC47A)
-    static let holidayFill = color(light: 0xFFE7E7, dark: 0x502B32)
-    static let workdayFill = color(light: 0xFFECD0, dark: 0x513A21)
-    static let holidayBadge = color(light: 0xC62742, dark: 0xFF7882)
-    static let workdayBadge = color(light: 0xF5AE49, dark: 0xFFB655)
-    static let holidayLabel = color(light: 0xFFFFFF, dark: 0x3B0910)
-    static let workdayLabel = Color(red: 0.26, green: 0.13, blue: 0)
+    static let holidayFill = color(light: 0xFFF0F2, dark: 0x39282C)
+    static let workdayFill = color(light: 0xFFF1DF, dark: 0x392F23)
+    static let holidayLabel = color(light: 0xAC223D, dark: 0xFF929F)
+    static let workdayLabel = color(light: 0x924708, dark: 0xFFC17E)
+    static let today = color(light: 0x005DBD, dark: 0x77BEFF)
+    static let selectionBorder = color(light: 0x1370D4, dark: 0x5AAAFF)
+    static let selectionFill = color(light: 0xE3F0FF, dark: 0x213955)
 
     private static func color(light: Int, dark: Int) -> Color {
         Color(nsColor: NSColor(name: nil) { appearance in
@@ -40,6 +41,17 @@ private enum CalendarGridPalette {
 }
 
 struct CalendarDayHighlight {
+    static let cornerRadius: CGFloat = 8
+
+    enum SelectionStyle {
+        case none, tinted, outline
+    }
+
+    static func selectionStyle(isSelected: Bool, hasWorkStatus: Bool) -> SelectionStyle {
+        guard isSelected else { return .none }
+        return hasWorkStatus ? .outline : .tinted
+    }
+
     let status: CalendarDay.WorkStatus
     let joinsPrevious: Bool
     let joinsNext: Bool
@@ -55,10 +67,10 @@ struct CalendarDayHighlight {
 
     var shape: UnevenRoundedRectangle {
         UnevenRoundedRectangle(
-            topLeadingRadius: joinsPrevious ? 0 : 8,
-            bottomLeadingRadius: joinsPrevious ? 0 : 8,
-            bottomTrailingRadius: joinsNext ? 0 : 8,
-            topTrailingRadius: joinsNext ? 0 : 8
+            topLeadingRadius: joinsPrevious ? 0 : Self.cornerRadius,
+            bottomLeadingRadius: joinsPrevious ? 0 : Self.cornerRadius,
+            bottomTrailingRadius: joinsNext ? 0 : Self.cornerRadius,
+            topTrailingRadius: joinsNext ? 0 : Self.cornerRadius
         )
     }
 }
@@ -324,10 +336,11 @@ private struct CalendarDayCellView: View {
     let select: () -> Void
 
     var body: some View {
-        let markerAboveSubtitle = !showLunar && !showsActivityCounts
+        let selection = CalendarDayHighlight.selectionStyle(isSelected: day.isSelected, hasWorkStatus: highlight != nil)
+        let cell = RoundedRectangle(cornerRadius: CalendarDayHighlight.cornerRadius)
         VStack(spacing: 0) {
             dateNumber
-            if markerAboveSubtitle { marker }
+            if !showLunar && !showsActivityCounts { marker.frame(height: 5) }
             Group {
                 if showsActivityCounts {
                     DayActivityMarkerView(activity: activity, visibility: visibleMarkers, showsCounts: true)
@@ -342,17 +355,27 @@ private struct CalendarDayCellView: View {
                     }
                 }
             }
+            .padding(.horizontal, 2.5)
             .frame(maxWidth: .infinity)
-            .frame(height: 14)
-            if !markerAboveSubtitle { marker }
+            .frame(height: 13)
+            if showLunar && !showsActivityCounts { marker.frame(height: 7) }
         }
+        // Reserve the same space for the border on every day so selection never moves the content.
+        .frame(height: 44, alignment: .top)
         .opacity(isAdjacentMonth && highlight == nil ? 0.55 : 1)
-        .background(Color.primary.opacity(isHovered ? 0.07 : 0), in: RoundedRectangle(cornerRadius: 7))
         .background {
             if let highlight {
                 highlight.shape.fill(
                     highlight.status == .dayOff ? CalendarGridPalette.holidayFill : CalendarGridPalette.workdayFill
                 )
+            }
+            if selection == .tinted {
+                cell.fill(CalendarGridPalette.selectionFill)
+            }
+            if selection != .none {
+                cell.strokeBorder(CalendarGridPalette.selectionBorder, lineWidth: 1.5)
+            } else if isHovered {
+                cell.fill(Color.primary.opacity(0.07))
             }
         }
         .contentShape(Rectangle())
@@ -375,8 +398,7 @@ private struct CalendarDayCellView: View {
 
     private var marker: some View {
         DayActivityMarkerView(activity: activity, visibility: visibleMarkers, showsCounts: false)
-            .frame(height: 5)
-            .opacity(showsActivityCounts ? 0 : 0.78)
+            .opacity(0.78)
     }
 
     private var badge: String? {
@@ -390,24 +412,29 @@ private struct CalendarDayCellView: View {
     private var dateNumber: some View {
         let label = badge
         let longLabel = (label?.count ?? 0) > 1
-        let diameter: CGFloat = label == nil ? 25 : 21
+        let reserveBadgeSpace = longLabel || (label != nil && day.solarText.count > 1)
+        let badgeWidth: CGFloat = longLabel ? 16 : 11
         return Text(day.solarText)
-            .font(.system(size: 15, weight: day.isSelected || day.isToday ? .semibold : .medium))
+            .font(.system(size: 15, weight: day.isToday ? .bold : day.isSelected ? .semibold : .medium))
             .monospacedDigit()
-            .foregroundStyle(numberColor)
+            .fontWidth(longLabel ? .condensed : .standard)
+            .foregroundStyle(day.isToday ? CalendarGridPalette.today : .primary)
             .opacity(isAdjacentMonth && highlight != nil ? 0.75 : 1)
-            .frame(width: diameter, height: diameter)
-            .background {
-                if day.isSelected {
-                    Circle().fill(Color.accentColor)
-                } else if day.isToday {
-                    Circle().strokeBorder(Color.accentColor, lineWidth: 1.5)
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+            .overlay(alignment: .leading) {
+                if day.isToday {
+                    Circle()
+                        .fill(CalendarGridPalette.today)
+                        .frame(width: 4, height: 4)
+                        .offset(x: -6)
                 }
             }
-            // Keep the number still on selection, even in a 44 pt compact column.
-            .offset(x: label == nil ? 0 : longLabel ? -8.5 : -3.5)
             .frame(maxWidth: .infinity)
-            .frame(height: 25)
+            // Keep the dot and badge clear of the outline, even with a non-overlay scrollbar.
+            .padding(.leading, reserveBadgeSpace ? 8.5 : 0)
+            .padding(.trailing, reserveBadgeSpace ? badgeWidth + 3.5 : 0)
+            .frame(height: 23)
             .overlay(alignment: .topTrailing) {
                 if let label, let highlight {
                     let off = highlight.status == .dayOff
@@ -417,12 +444,8 @@ private struct CalendarDayCellView: View {
                         .lineLimit(1)
                         .minimumScaleFactor(0.85)
                         .foregroundStyle(off ? CalendarGridPalette.holidayLabel : CalendarGridPalette.workdayLabel)
-                        .frame(width: longLabel ? 18 : 13, height: 14)
-                        .background(
-                            off ? CalendarGridPalette.holidayBadge : CalendarGridPalette.workdayBadge,
-                            in: RoundedRectangle(cornerRadius: 4)
-                        )
-                        .padding(1)
+                        .frame(width: badgeWidth, height: 13)
+                        .padding(3)
                 }
             }
     }
@@ -440,12 +463,6 @@ private struct CalendarDayCellView: View {
             return String(subtitle.suffix(2))
         }
         return subtitle
-    }
-
-    private var numberColor: Color {
-        if day.isSelected { return Color(nsColor: .alternateSelectedControlTextColor) }
-        if day.isToday { return .accentColor }
-        return .primary
     }
 
     private var subtitleColor: Color {
@@ -500,7 +517,8 @@ private struct DayActivityMarkerView: View {
         Group {
             if showsCounts {
                 Text(count > 99 ? "99+" : count > 0 ? "\(count)" : "")
-                    .font(.system(size: 10, weight: .medium, design: .rounded))
+                    .font(.system(size: 10, weight: .medium))
+                    .fontWidth(count > 99 ? .condensed : .standard)
                     .monospacedDigit()
                     .lineLimit(1)
                     .minimumScaleFactor(0.85)
@@ -508,6 +526,6 @@ private struct DayActivityMarkerView: View {
                 Capsule().frame(width: CalendarDayMarkerScale.width(for: count), height: 2)
             }
         }
-        .frame(width: showsCounts ? 19 : 16, alignment: visibility == .all ? alignment : .center)
+        .frame(width: 16, alignment: visibility == .all ? alignment : .center)
     }
 }
