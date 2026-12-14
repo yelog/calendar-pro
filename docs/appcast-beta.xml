@@ -7,6 +7,15 @@
         <language>zh-CN</language>
 
         <item>
+            <title>Version 0.3.5</title>
+            <pubDate>Mon, 14 Dec 2026 09:14:53 +0000</pubDate>
+            <sparkle:version>03599</sparkle:version>
+            <sparkle:shortVersionString>0.3.5</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <description>&lt;h2&gt;CalendarPro 0.3.5&lt;/h2&gt;&lt;h4&gt;Added&lt;/h4&gt;&lt;ul&gt;&lt;li&gt;Add optional global shortcuts, local time recognition, and title search across enabled calendars and reminder lists.&lt;/li&gt;&lt;li&gt;Show a meeting card with join, conflict selection, link fallback, optional countdown, and title privacy controls.&lt;/li&gt;&lt;li&gt;Add work region selection, cross-region scheduling hints, make-up day alerts, and holiday countdowns.&lt;/li&gt;&lt;li&gt;Compare leave budgets, check timed conflicts, count workdays, copy a plan image, and confirm all-day placeholders in a chosen calendar.&lt;/li&gt;&lt;li&gt;Add panel presets and module ordering, configurable Pomodoro durations, and a short focus option before events.&lt;/li&gt;&lt;li&gt;Choose a list or a 24-hour timeline for the selected day.&lt;/li&gt;&lt;li&gt;Show separate event and unfinished reminder markers, display exact counts for the month, and remember which markers are visible.&lt;/li&gt;&lt;/ul&gt;&lt;h4&gt;Changed&lt;/h4&gt;&lt;ul&gt;&lt;li&gt;Request calendar and reminder permissions independently on demand and respect the system login item setting.&lt;/li&gt;&lt;li&gt;Add compact and six-week display options. Make today, the selected date, and holiday ranges easier to distinguish, and link to related make-up workdays outside the grid.&lt;/li&gt;&lt;li&gt;Redesign the reminders board with filters, grouped previews, and undo for completion.&lt;/li&gt;&lt;li&gt;Streamline the event and reminder editor, keep the calendar and time zone visible, and let users review recognized times before saving.&lt;/li&gt;&lt;/ul&gt;&lt;h4&gt;Fixed&lt;/h4&gt;&lt;ul&gt;&lt;li&gt;Fit the calendar popover to the current screen's available height when it opens.&lt;/li&gt;&lt;/ul&gt;</description>
+            <enclosure url="https://github.com/yelog/calendar-pro/releases/download/v0.3.5/CalendarPro-0.3.5-universal.dmg" length="9184200" type="application/octet-stream" sparkle:edSignature="4Glu1QZauXCyWLFy3LRGCMnzVtYKRgVH2lbL+DQRG9CgI0G1wiySnFW3zPgA7NMAF1I/RDQru7NYSM+5tGKICQ==" />
+        </item>
+        <item>
             <title>Version 0.3.4</title>
             <pubDate>Wed, 02 Dec 2026 10:30:41 +0000</pubDate>
             <sparkle:version>03499</sparkle:version>
