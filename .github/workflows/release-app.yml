@@ -11,26 +11,32 @@ on:
 
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: xcode-27
     permissions:
       contents: write
     steps:
-      - name: Checkout
+      - name: Determine version
+        id: version
+        env:
+          REQUESTED_TAG: ${{ inputs.tag }}
+        run: |
+          TAG="${REQUESTED_TAG:-${GITHUB_REF#refs/tags/}}"
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-(beta|alpha|rc)\.[0-9]+)?$ ]]; then
+            echo "::error::Specify an existing release tag, for example v1.0.0"
+            exit 1
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout release tag
         uses: actions/checkout@v4
         with:
+          ref: refs/tags/${{ steps.version.outputs.tag }}
           fetch-depth: 0
 
       - name: Select Xcode
-        run: sudo xcode-select -s /Applications/Xcode_26.3.app/Contents/Developer
-
-      - name: Determine version
-        id: version
         run: |
-          if [ -n "${{ github.event.inputs.tag }}" ]; then
-            echo "tag=${{ github.event.inputs.tag }}" >> "$GITHUB_OUTPUT"
-          else
-            echo "tag=${GITHUB_REF#refs/tags/}" >> "$GITHUB_OUTPUT"
-          fi
+          sudo xcode-select -s /Applications/Xcode_27.2.app/Contents/Developer
+          xcodebuild -version
 
       - name: Import signing certificate
         env:
@@ -377,6 +383,7 @@ jobs:
           if [ -s /tmp/release_notes.md ]; then
             echo "Using changelog from CHANGELOG.md"
             gh release create "$TAG" \
+              --verify-tag \
               --title "$TAG" \
               --notes-file /tmp/release_notes.md \
               $PRERELEASE_FLAG \
@@ -385,6 +392,7 @@ jobs:
           else
             echo "Using auto-generated notes"
             gh release create "$TAG" \
+              --verify-tag \
               --title "$TAG" \
               --generate-notes \
               $PRERELEASE_FLAG \
