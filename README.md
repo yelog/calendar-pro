@@ -20,23 +20,23 @@
 
 <table>
   <tr>
-    <th>亮色主题</th>
-    <th>暗色主题</th>
+    <th>亮色主题 · 日程列表</th>
+    <th>暗色主题 · 时间轴</th>
   </tr>
   <tr>
-    <td>
-      <img width="363" height="695" alt="Xnip2026-04-09_09-20-11" src="https://github.com/user-attachments/assets/d7c96704-22cb-40ad-80a9-49d5b822e737" />
+    <td align="center">
+      <img width="360" alt="亮色月历中的春节连休、补班标记和单日日程列表" src="./docs/screenshots/calendar-light.png" />
     </td>
-    <td>
-      <img width="386" height="693" alt="Xnip2026-04-09_09-19-55" src="https://github.com/user-attachments/assets/2bfd23c0-dd3b-4a51-8920-228f0d07bbd7" />
+    <td align="center">
+      <img width="360" alt="暗色月历中的单日时间轴，按时间展示日程和提醒事项" src="./docs/screenshots/calendar-dark.png" />
     </td>
   </tr>
   <tr>
-    <th colspan="2">日程详情页</th>
+    <th colspan="2">日程详情与一键入会</th>
   </tr>
   <tr>
-    <td colspan="2">
-      <img width="752" height="965" alt="image" src="https://github.com/user-attachments/assets/4dcdaa18-8b01-4370-87b5-8cf1a0546c5b" />
+    <td colspan="2" align="center">
+      <img width="710" alt="左侧是设计评审的会议议程和加入腾讯会议按钮，右侧月历显示每天的日程和提醒事项数量" src="./docs/screenshots/event-detail.png" />
     </td>
   </tr>
 </table>
