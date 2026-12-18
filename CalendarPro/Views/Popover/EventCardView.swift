@@ -20,6 +20,7 @@ struct EventCardView: View {
     let isSelected: Bool
     let showsDisclosure: Bool
     let timelineState: EventCardTimelineState
+    let agendaState: EventAgendaItemState
     let isCompact: Bool
     @State private var hovered = false
     var onToggleReminder: ((EKReminder) -> Void)?
@@ -30,6 +31,7 @@ struct EventCardView: View {
         isSelected: Bool = false,
         showsDisclosure: Bool = true,
         timelineState: EventCardTimelineState = .regular,
+        agendaState: EventAgendaItemState = .regular,
         isCompact: Bool = false,
         onToggleReminder: ((EKReminder) -> Void)? = nil
     ) {
@@ -38,6 +40,7 @@ struct EventCardView: View {
         self.isSelected = isSelected
         self.showsDisclosure = showsDisclosure
         self.timelineState = timelineState
+        self.agendaState = agendaState
         self.onToggleReminder = onToggleReminder
     }
 
@@ -46,17 +49,13 @@ struct EventCardView: View {
     }
     
     var body: some View {
-        HStack(alignment: isCompact ? .center : .top, spacing: 8) {
+        HStack(alignment: isCompact && agendaStatusText == nil ? .center : .top, spacing: 8) {
             if item.isReminder {
                 reminderCheckbox
             }
             if isCompact {
                 itemTitle
-                Text(timeRangeText)
-                    .font(.system(size: 12))
-                    .monospacedDigit()
-                    .foregroundStyle(timeTextColor)
-                    .fixedSize()
+                compactTime
             } else {
                 details
             }
@@ -77,6 +76,49 @@ struct EventCardView: View {
         .contentShape(Rectangle())
         .opacity(contentOpacity)
         .onHover { hovered = $0 }
+    }
+
+    private var compactTime: some View {
+        VStack(alignment: .trailing, spacing: 1) {
+            Text(timeRangeText)
+                .font(.system(size: 12, weight: agendaState == .next ? .semibold : .regular))
+                .monospacedDigit()
+                .foregroundStyle(compactTimeColor)
+
+            if let agendaStatusText {
+                Text(agendaStatusText)
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(agendaStatusColor)
+            }
+        }
+        .fixedSize(horizontal: true, vertical: false)
+    }
+
+    private var agendaStatusText: String? {
+        switch agendaState {
+        case .regular, .next:
+            return nil
+        case .active(.ongoing):
+            return L("Ongoing")
+        case .active(.due):
+            return L("Due")
+        }
+    }
+
+    private var agendaStatusColor: Color {
+        colorScheme == .dark
+            ? Color(red: 0.55, green: 0.76, blue: 1)
+            : Color(red: 0.035, green: 0.36, blue: 0.68)
+    }
+
+    private var compactTimeColor: Color {
+        if item.isCanceled {
+            return Color(nsColor: .tertiaryLabelColor)
+        }
+        if agendaState != .regular {
+            return .primary
+        }
+        return .secondary
     }
 
     private var itemTitle: some View {

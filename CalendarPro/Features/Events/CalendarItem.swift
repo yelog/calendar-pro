@@ -515,10 +515,12 @@ enum CalendarItem: Identifiable {
             guard !event.isAllDay,
                   let startDate = startDate(using: calendar),
                   let endDate = endDate(using: calendar) else { return nil }
-            if startDate <= now, now <= endDate {
+            if startDate == endDate {
+                if now == startDate { return .ongoing }
+            } else if startDate <= now, now < endDate {
                 return .ongoing
             }
-            return endDate < now ? .past : .future
+            return endDate <= now ? .past : .future
         case .reminder:
             guard let dueDate = timelineDate(using: calendar) else { return nil }
             if Self.isSameMinute(dueDate, now, calendar: calendar) {
@@ -535,7 +537,7 @@ enum CalendarItem: Identifiable {
                   let startDate = startDate(using: calendar),
                   let endDate = endDate(using: calendar),
                   startDate <= now,
-                  now <= endDate else {
+                  now < endDate || (startDate == endDate && now == startDate) else {
                 return nil
             }
 

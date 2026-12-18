@@ -73,14 +73,11 @@ struct EventTimelineSnapshot {
         now: Date,
         calendar: Calendar = .autoupdatingCurrent
     ) -> (activeIndex: Int?, timedCount: Int) {
-        let timedItems = items.compactMap { item -> (CalendarItem, Int)? in
-            guard case .timed(let mins) = item.timelinePlacement(using: calendar) else {
-                return nil
+        let timedCount = items.reduce(into: 0) { count, item in
+            if case .timed = item.timelinePlacement(using: calendar) {
+                count += 1
             }
-            return (item, mins)
         }
-
-        let timedCount = timedItems.count
 
         guard let selectedDate,
               calendar.isDate(selectedDate, inSameDayAs: now),
@@ -88,18 +85,26 @@ struct EventTimelineSnapshot {
             return (nil, timedCount)
         }
 
-        let currentMinutes = Self.minutes(for: now, calendar: calendar)
-
-        for (index, pair) in timedItems.enumerated() {
-            if pair.0.timelineStatus(at: now, calendar: calendar) == .ongoing {
-                return (index + 1, timedCount)
-            }
+        let layout = EventAgendaTimelineLayout.make(
+            items: items,
+            selectedDate: selectedDate,
+            now: now,
+            calendar: calendar
+        )
+        let timedStates = zip(layout.items, layout.itemStates).compactMap { pair -> EventAgendaItemState? in
+            guard case .timed = pair.0.timelinePlacement(using: calendar) else { return nil }
+            return pair.1
         }
 
-        for (index, pair) in timedItems.enumerated() {
-            if pair.1 >= currentMinutes {
-                return (index + 1, timedCount)
-            }
+        if let index = timedStates.firstIndex(where: { state in
+            if case .active = state { return true }
+            return false
+        }) {
+            return (index + 1, timedCount)
+        }
+
+        if let index = timedStates.firstIndex(of: .next) {
+            return (index + 1, timedCount)
         }
 
         return (timedCount, timedCount)
@@ -686,7 +691,7 @@ struct EventDayTimelineLayout {
                 calendar: calendar
             )
             let progress: Double?
-            if let now, now >= clippedStart, now <= clippedEnd, clippedEnd > clippedStart {
+            if let now, now >= clippedStart, now < clippedEnd, clippedEnd > clippedStart {
                 progress = now.timeIntervalSince(clippedStart) / clippedEnd.timeIntervalSince(clippedStart)
             } else {
                 progress = nil
@@ -806,6 +811,176 @@ struct EventDayTimelineLayout {
     }
 }
 
+enum EventAgendaActivity: Equatable {
+    case ongoing
+    case due
+}
+
+enum EventAgendaItemState: Equatable {
+    case regular
+    case active(EventAgendaActivity)
+    case next
+
+    var isActive: Bool {
+        if case .active = self { return true }
+        return false
+    }
+}
+
+struct EventAgendaTimelineLayout {
+    let items: [CalendarItem]
+    let markerIndex: Int?
+    let itemStates: [EventAgendaItemState]
+
+    static func make(
+        items: [CalendarItem],
+        selectedDate: Date?,
+        now: Date,
+        calendar: Calendar = .autoupdatingCurrent
+    ) -> EventAgendaTimelineLayout {
+        let regularStates = Array(repeating: EventAgendaItemState.regular, count: items.count)
+        guard let selectedDate else {
+            return EventAgendaTimelineLayout(items: items, markerIndex: nil, itemStates: regularStates)
+        }
+
+        let dayStart = calendar.startOfDay(for: selectedDate)
+        let orderedItems = orderedItems(items, dayStart: dayStart, calendar: calendar)
+        guard calendar.isDate(selectedDate, inSameDayAs: now) else {
+            return EventAgendaTimelineLayout(
+                items: orderedItems,
+                markerIndex: nil,
+                itemStates: Array(repeating: .regular, count: orderedItems.count)
+            )
+        }
+
+        let currentMinutes = Self.minutes(for: now, calendar: calendar)
+        var itemStates = Array(repeating: EventAgendaItemState.regular, count: orderedItems.count)
+        var markerIndex: Int?
+        var lastTimedIndex: Int?
+        var nextIndex: Int?
+
+        for (index, item) in orderedItems.enumerated() {
+            guard let scheduledTime = scheduledTime(for: item, calendar: calendar) else { continue }
+            lastTimedIndex = index
+
+            if markerIndex == nil,
+               scheduledTime.isAfterNow(now, currentMinutes: currentMinutes) {
+                markerIndex = index
+            }
+
+            guard !item.isCompleted, !item.isCanceled else { continue }
+
+            switch scheduledTime {
+            case .event(let startDate, _):
+                if scheduledTime.isOngoing(at: now) {
+                    itemStates[index] = .active(.ongoing)
+                } else if nextIndex == nil, startDate > now {
+                    itemStates[index] = .next
+                    nextIndex = index
+                }
+            case .reminder(let dueMinutes):
+                if dueMinutes == currentMinutes {
+                    itemStates[index] = .active(.due)
+                } else if nextIndex == nil, dueMinutes > currentMinutes {
+                    itemStates[index] = .next
+                    nextIndex = index
+                }
+            }
+        }
+
+        if markerIndex == nil, let lastTimedIndex {
+            markerIndex = lastTimedIndex + 1
+        }
+
+        return EventAgendaTimelineLayout(
+            items: orderedItems,
+            markerIndex: markerIndex,
+            itemStates: itemStates
+        )
+    }
+
+    private enum ScheduledTime {
+        case event(start: Date, end: Date)
+        case reminder(minutes: Int)
+
+        func isAfterNow(_ now: Date, currentMinutes: Int) -> Bool {
+            switch self {
+            case .event(let start, _):
+                return start > now
+            case .reminder(let minutes):
+                return minutes > currentMinutes
+            }
+        }
+
+        func isOngoing(at now: Date) -> Bool {
+            guard case .event(let start, let end) = self else { return false }
+            if end > start {
+                return start <= now && now < end
+            }
+            return start == now
+        }
+    }
+
+    private static func scheduledTime(
+        for item: CalendarItem,
+        calendar: Calendar
+    ) -> ScheduledTime? {
+        guard case .timed(let minutes) = item.timelinePlacement(using: calendar) else { return nil }
+
+        switch item {
+        case .event:
+            guard let startDate = item.startDate(using: calendar),
+                  let endDate = item.endDate(using: calendar) else { return nil }
+            return .event(start: startDate, end: endDate)
+        case .reminder:
+            return .reminder(minutes: minutes)
+        }
+    }
+
+    private static func orderedItems(
+        _ items: [CalendarItem],
+        dayStart: Date,
+        calendar: Calendar
+    ) -> [CalendarItem] {
+        items.enumerated().sorted { lhs, rhs in
+            let leftKey = orderKey(for: lhs.element, dayStart: dayStart, calendar: calendar)
+            let rightKey = orderKey(for: rhs.element, dayStart: dayStart, calendar: calendar)
+            if leftKey.section != rightKey.section {
+                return leftKey.section < rightKey.section
+            }
+            if leftKey.minutes != rightKey.minutes {
+                return leftKey.minutes < rightKey.minutes
+            }
+            return lhs.offset < rhs.offset
+        }.map(\.element)
+    }
+
+    private static func orderKey(
+        for item: CalendarItem,
+        dayStart: Date,
+        calendar: Calendar
+    ) -> (section: Int, minutes: Int) {
+        switch item.timelinePlacement(using: calendar) {
+        case .allDay:
+            return (0, 0)
+        case .untimed:
+            return (2, 0)
+        case .timed(let minutes):
+            if case .event = item,
+               let startDate = item.startDate(using: calendar),
+               startDate < dayStart {
+                return (1, 0)
+            }
+            return (1, minutes)
+        }
+    }
+
+    private static func minutes(for date: Date, calendar: Calendar) -> Int {
+        let components = calendar.dateComponents([.hour, .minute], from: date)
+        return (components.hour ?? 0) * 60 + (components.minute ?? 0)
+    }
+}
+
 struct EventListView: View {
     @Environment(\.hideCalendarTitles) private var hideCalendarTitles
     @Environment(\.calendar) private var calendar
@@ -851,6 +1026,7 @@ struct EventListView: View {
             }
             .frame(height: 60)
         } else if !showTimeline {
+            let layout = agendaLayout
             if items.isEmpty {
                 Text(emptyStateText)
                     .font(.system(size: 12))
@@ -858,8 +1034,19 @@ struct EventListView: View {
                     .padding(.vertical, 4)
             } else {
                 VStack(alignment: .leading, spacing: 3) {
-                    ForEach(items, id: \.selectionIdentifier) { item in
-                        itemButton(item, timelineState: timelineState(for: item))
+                    ForEach(Array(layout.items.enumerated()), id: \.element.selectionIdentifier) { index, item in
+                        if layout.markerIndex == index {
+                            EventAgendaNowMarkerView(timeText: formattedCurrentTime)
+                        }
+                        let agendaState = layout.itemStates[index]
+                        itemButton(
+                            item,
+                            timelineState: agendaState.isActive ? .ongoing : timelineState(for: item),
+                            agendaState: agendaState
+                        )
+                    }
+                    if layout.markerIndex == layout.items.count {
+                        EventAgendaNowMarkerView(timeText: formattedCurrentTime)
                     }
                 }
             }
@@ -1029,6 +1216,15 @@ struct EventListView: View {
 
     private var currentTime: Date {
         timeRefreshCoordinator.currentDate
+    }
+
+    private var agendaLayout: EventAgendaTimelineLayout {
+        EventAgendaTimelineLayout.make(
+            items: items,
+            selectedDate: selectedDate,
+            now: currentTime,
+            calendar: calendar
+        )
     }
 
     private var dayTimelineLayout: EventDayTimelineLayout {
@@ -1298,7 +1494,7 @@ struct EventListView: View {
 
             VStack(alignment: .leading, spacing: 8) {
                 ForEach(items) { item in
-                    itemButton(item, timelineState: .regular)
+                    itemButton(item, timelineState: .regular, agendaState: .regular)
                 }
             }
         }
@@ -1306,7 +1502,11 @@ struct EventListView: View {
     }
 
     @ViewBuilder
-    private func itemButton(_ item: CalendarItem, timelineState: EventCardTimelineState) -> some View {
+    private func itemButton(
+        _ item: CalendarItem,
+        timelineState: EventCardTimelineState,
+        agendaState: EventAgendaItemState
+    ) -> some View {
         switch item {
         case .event(let event):
             Button {
@@ -1316,6 +1516,7 @@ struct EventListView: View {
                     item: item,
                     isSelected: selectedEventIdentifier == event.selectionIdentifier,
                     timelineState: timelineState,
+                    agendaState: agendaState,
                     isCompact: !showTimeline
                 )
             }
@@ -1328,6 +1529,7 @@ struct EventListView: View {
                     item: item,
                     isSelected: selectedEventIdentifier == CalendarItem.reminder(reminder).selectionIdentifier,
                     timelineState: timelineState,
+                    agendaState: agendaState,
                     isCompact: !showTimeline,
                     onToggleReminder: onToggleReminder
                 )
@@ -1337,7 +1539,9 @@ struct EventListView: View {
     }
 
     private func timelineState(for item: CalendarItem) -> EventCardTimelineState {
-        guard let status = item.timelineStatus(at: currentTime, calendar: calendar) else {
+        guard let selectedDate,
+              !item.isCanceled,
+              let status = item.timelineStatus(at: currentTime, calendar: calendar) else {
             return .regular
         }
 
@@ -1345,6 +1549,8 @@ struct EventListView: View {
         case .past:
             return .past
         case .ongoing:
+            guard !item.isCompleted,
+                  calendar.isDate(selectedDate, inSameDayAs: currentTime) else { return .regular }
             return .ongoing
         case .future:
             return .regular
@@ -1374,6 +1580,46 @@ struct EventListView: View {
                 Color(nsColor: .windowBackgroundColor).opacity(0.94),
                 in: RoundedRectangle(cornerRadius: Metrics.markerChipCornerRadius, style: .continuous)
             )
+    }
+}
+
+private struct EventAgendaNowMarkerView: View {
+    @Environment(\.colorScheme) private var colorScheme
+    let timeText: String
+
+    private var markerColor: Color {
+        colorScheme == .dark
+            ? Color(red: 1, green: 0.41, blue: 0.38)
+            : Color(red: 0.75, green: 0.16, blue: 0.16)
+    }
+
+    private var accessibilityText: String {
+        LF("Now %@", timeText)
+    }
+
+    var body: some View {
+        HStack(spacing: 7) {
+            Circle()
+                .fill(markerColor)
+                .frame(width: 5, height: 5)
+
+            Rectangle()
+                .fill(markerColor.opacity(0.72))
+                .frame(maxWidth: .infinity)
+                .frame(height: 1)
+
+            Text(accessibilityText)
+                .font(.system(size: 11, weight: .semibold))
+                .monospacedDigit()
+                .foregroundStyle(markerColor)
+                .fixedSize()
+        }
+        .frame(height: 14)
+        .padding(.trailing, 6)
+        .allowsHitTesting(false)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(accessibilityText)
+        .accessibilityIdentifier("calendar-popover-agenda-now")
     }
 }
 

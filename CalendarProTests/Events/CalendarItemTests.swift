@@ -1040,6 +1040,329 @@ final class CalendarItemTests: XCTestCase {
         XCTAssertEqual(info.timedCount, 1)
     }
 
+    // MARK: - agenda list timeline
+
+    func testAgendaLayoutShowsOngoingEventAndNextReminderAroundNowLine() {
+        let layout = EventAgendaTimelineLayout.make(
+            items: makeAgendaSample(),
+            selectedDate: makeDate(year: 2026, month: 4, day: 1, hour: 0, minute: 0),
+            now: makeDate(year: 2026, month: 4, day: 1, hour: 15, minute: 12),
+            calendar: .gregorianMondayFirst
+        )
+
+        XCTAssertEqual(
+            layout.items.map(\.title),
+            ["iChain SDK 方案沟通", "交房租", "LSSC 茶话会", "豆包英语语音练习", "晚间运动"]
+        )
+        XCTAssertEqual(layout.markerIndex, 3)
+        XCTAssertEqual(layout.itemStates, [
+            .regular,
+            .regular,
+            .active(.ongoing),
+            .next,
+            .regular
+        ])
+    }
+
+    func testAgendaLayoutHighlightsNextItemBeforeStart() {
+        let layout = EventAgendaTimelineLayout.make(
+            items: makeAgendaSample(),
+            selectedDate: makeDate(year: 2026, month: 4, day: 1, hour: 0, minute: 0),
+            now: makeDate(year: 2026, month: 4, day: 1, hour: 14, minute: 55),
+            calendar: .gregorianMondayFirst
+        )
+
+        XCTAssertEqual(layout.markerIndex, 2)
+        XCTAssertEqual(layout.itemStates, [
+            .regular,
+            .regular,
+            .next,
+            .regular,
+            .regular
+        ])
+    }
+
+    func testAgendaLayoutClearsEndedEventAtExclusiveEndAndAdvancesHeader() {
+        let items = makeAgendaSample()
+        let selectedDate = makeDate(year: 2026, month: 4, day: 1, hour: 0, minute: 0)
+        let now = makeDate(year: 2026, month: 4, day: 1, hour: 15, minute: 30)
+        let layout = EventAgendaTimelineLayout.make(
+            items: items,
+            selectedDate: selectedDate,
+            now: now,
+            calendar: .gregorianMondayFirst
+        )
+
+        XCTAssertEqual(layout.markerIndex, 3)
+        XCTAssertEqual(layout.itemStates[2], .regular)
+        XCTAssertEqual(layout.itemStates[3], .next)
+        XCTAssertEqual(items[2].timelineStatus(at: now, calendar: .gregorianMondayFirst), .past)
+        XCTAssertNil(items[2].timelineProgress(at: now, calendar: .gregorianMondayFirst))
+        let dayTimeline = EventDayTimelineLayout.make(
+            items: [items[2]],
+            selectedDate: selectedDate,
+            now: now,
+            calendar: .gregorianMondayFirst
+        )
+        XCTAssertNil(dayTimeline.timedItems.first?.currentProgress)
+
+        let info = EventTimelineSnapshot.activeTimedItemInfo(
+            items: items,
+            selectedDate: selectedDate,
+            now: now,
+            calendar: .gregorianMondayFirst
+        )
+        XCTAssertEqual(info.activeIndex, 4)
+        XCTAssertEqual(info.timedCount, 5)
+    }
+
+    func testTimelineStatusTreatsZeroDurationEventAsActiveOnlyAtStart() {
+        let start = makeDate(year: 2026, month: 4, day: 1, hour: 10, minute: 0)
+        let item = CalendarItem.event(makeEvent(title: "零时长提醒", start: start, end: start))
+
+        XCTAssertEqual(item.timelineStatus(at: start, calendar: .gregorianMondayFirst), .ongoing)
+        XCTAssertEqual(item.timelineProgress(at: start, calendar: .gregorianMondayFirst), 0.5)
+        XCTAssertEqual(
+            item.timelineStatus(at: start.addingTimeInterval(1), calendar: .gregorianMondayFirst),
+            .past
+        )
+        XCTAssertNil(item.timelineProgress(at: start.addingTimeInterval(1), calendar: .gregorianMondayFirst))
+
+        let layout = EventAgendaTimelineLayout.make(
+            items: [item],
+            selectedDate: makeDate(year: 2026, month: 4, day: 1, hour: 0, minute: 0),
+            now: start,
+            calendar: .gregorianMondayFirst
+        )
+        XCTAssertEqual(layout.markerIndex, 1)
+        XCTAssertEqual(layout.itemStates, [.active(.ongoing)])
+    }
+
+    func testAgendaLayoutMarksDueReminderAndMovesLineToEndOfDay() {
+        let selectedDate = makeDate(year: 2026, month: 4, day: 1, hour: 0, minute: 0)
+        let dueLayout = EventAgendaTimelineLayout.make(
+            items: makeAgendaSample(),
+            selectedDate: selectedDate,
+            now: makeDate(year: 2026, month: 4, day: 1, hour: 21, minute: 0),
+            calendar: .gregorianMondayFirst
+        )
+
+        XCTAssertEqual(dueLayout.markerIndex, 4)
+        XCTAssertEqual(dueLayout.itemStates, [
+            .regular,
+            .regular,
+            .regular,
+            .active(.due),
+            .next
+        ])
+
+        let endedLayout = EventAgendaTimelineLayout.make(
+            items: makeAgendaSample(),
+            selectedDate: selectedDate,
+            now: makeDate(year: 2026, month: 4, day: 1, hour: 21, minute: 35),
+            calendar: .gregorianMondayFirst
+        )
+        XCTAssertEqual(endedLayout.markerIndex, 5)
+        XCTAssertEqual(endedLayout.itemStates, Array(repeating: .regular, count: 5))
+    }
+
+    func testAgendaLayoutMarksRecurringReminderDueByDisplayedTime() {
+        let reminder = makeReminder(
+            year: 2026,
+            month: 3,
+            day: 31,
+            hour: 21,
+            minute: 0,
+            title: "每日复盘"
+        )
+        reminder.recurrenceRules = [
+            EKRecurrenceRule(recurrenceWith: .daily, interval: 1, end: nil)
+        ]
+
+        let layout = EventAgendaTimelineLayout.make(
+            items: [.reminder(reminder)],
+            selectedDate: makeDate(year: 2026, month: 4, day: 1, hour: 0, minute: 0),
+            now: makeDate(year: 2026, month: 4, day: 1, hour: 21, minute: 0),
+            calendar: .gregorianMondayFirst
+        )
+
+        XCTAssertEqual(layout.markerIndex, 1)
+        XCTAssertEqual(layout.itemStates, [.active(.due)])
+    }
+
+    func testAgendaLayoutSkipsCanceledAndCompletedItemsForStateButKeepsChronology() throws {
+        let sample = makeAgendaSample()
+        guard case .event(let teaEvent) = sample[2],
+              case .reminder(let englishReminder) = sample[3],
+              case .reminder(let workoutReminder) = sample[4] else {
+            return XCTFail("Expected agenda sample items")
+        }
+        teaEvent.setValue(EKEventStatus.canceled.rawValue, forKey: "status")
+        englishReminder.isCompleted = true
+        let items = [
+            CalendarItem.event(teaEvent),
+            CalendarItem.reminder(englishReminder),
+            CalendarItem.reminder(workoutReminder)
+        ]
+        let selectedDate = makeDate(year: 2026, month: 4, day: 1, hour: 0, minute: 0)
+
+        let beforeDue = EventAgendaTimelineLayout.make(
+            items: items,
+            selectedDate: selectedDate,
+            now: makeDate(year: 2026, month: 4, day: 1, hour: 15, minute: 12),
+            calendar: .gregorianMondayFirst
+        )
+        XCTAssertEqual(beforeDue.markerIndex, 1)
+        XCTAssertEqual(beforeDue.itemStates, [.regular, .regular, .next])
+
+        let atDue = EventAgendaTimelineLayout.make(
+            items: items,
+            selectedDate: selectedDate,
+            now: makeDate(year: 2026, month: 4, day: 1, hour: 21, minute: 0),
+            calendar: .gregorianMondayFirst
+        )
+        XCTAssertEqual(atDue.markerIndex, 2)
+        XCTAssertEqual(atDue.itemStates, [.regular, .regular, .next])
+
+        let info = EventTimelineSnapshot.activeTimedItemInfo(
+            items: items,
+            selectedDate: selectedDate,
+            now: makeDate(year: 2026, month: 4, day: 1, hour: 21, minute: 0),
+            calendar: .gregorianMondayFirst
+        )
+        XCTAssertEqual(info.activeIndex, 3)
+        XCTAssertEqual(info.timedCount, 3)
+    }
+
+    func testAgendaLayoutKeepsAllDayAndUntimedOutsideTimeline() {
+        let allDay = CalendarItem.event(makeAllDayEvent(
+            title: "全天",
+            start: makeDate(year: 2026, month: 4, day: 1, hour: 0, minute: 0),
+            end: makeDate(year: 2026, month: 4, day: 2, hour: 0, minute: 0)
+        ))
+        let meeting = CalendarItem.event(makeEvent(
+            title: "会议",
+            start: makeDate(year: 2026, month: 4, day: 1, hour: 15, minute: 0),
+            end: makeDate(year: 2026, month: 4, day: 1, hour: 16, minute: 0)
+        ))
+        let untimed = CalendarItem.reminder(makeDateOnlyReminder(
+            year: 2026,
+            month: 4,
+            day: 1,
+            title: "无时间"
+        ))
+        let selectedDate = makeDate(year: 2026, month: 4, day: 1, hour: 0, minute: 0)
+        let layout = EventAgendaTimelineLayout.make(
+            items: [untimed, meeting, allDay],
+            selectedDate: selectedDate,
+            now: makeDate(year: 2026, month: 4, day: 1, hour: 14, minute: 55),
+            calendar: .gregorianMondayFirst
+        )
+
+        XCTAssertEqual(layout.items.map(\.title), ["全天", "会议", "无时间"])
+        XCTAssertEqual(layout.markerIndex, 1)
+        XCTAssertEqual(layout.itemStates, [.regular, .next, .regular])
+
+        let afterMeeting = EventAgendaTimelineLayout.make(
+            items: [untimed, meeting, allDay],
+            selectedDate: selectedDate,
+            now: makeDate(year: 2026, month: 4, day: 1, hour: 16, minute: 5),
+            calendar: .gregorianMondayFirst
+        )
+        XCTAssertEqual(afterMeeting.markerIndex, 2)
+        XCTAssertEqual(afterMeeting.itemStates, Array(repeating: .regular, count: 3))
+
+        let noTimedItems = EventAgendaTimelineLayout.make(
+            items: [untimed, allDay],
+            selectedDate: selectedDate,
+            now: makeDate(year: 2026, month: 4, day: 1, hour: 16, minute: 5),
+            calendar: .gregorianMondayFirst
+        )
+        XCTAssertNil(noTimedItems.markerIndex)
+    }
+
+    func testAgendaLayoutHidesNowLineOutsideToday() {
+        let layout = EventAgendaTimelineLayout.make(
+            items: makeAgendaSample(),
+            selectedDate: makeDate(year: 2026, month: 4, day: 1, hour: 0, minute: 0),
+            now: makeDate(year: 2026, month: 4, day: 2, hour: 15, minute: 12),
+            calendar: .gregorianMondayFirst
+        )
+
+        XCTAssertNil(layout.markerIndex)
+        XCTAssertEqual(layout.itemStates, Array(repeating: .regular, count: 5))
+    }
+
+    func testAgendaLayoutPlacesCarriedEventAboveNowLineInAppTimeZone() {
+        let shanghai = calendar(in: "Asia/Shanghai")
+        let carriedEvent = makeEvent(
+            title: "跨夜发布",
+            start: date(2026, 12, 17, hour: 23, minute: 0, calendar: shanghai),
+            end: date(2026, 12, 18, hour: 16, minute: 0, calendar: shanghai)
+        )
+        carriedEvent.timeZone = shanghai.timeZone
+        let afternoonEvent = makeEvent(
+            title: "下午评审",
+            start: date(2026, 12, 18, hour: 15, minute: 0, calendar: shanghai),
+            end: date(2026, 12, 18, hour: 16, minute: 0, calendar: shanghai)
+        )
+        afternoonEvent.timeZone = shanghai.timeZone
+
+        let layout = EventAgendaTimelineLayout.make(
+            items: [.event(afternoonEvent), .event(carriedEvent)],
+            selectedDate: date(2026, 12, 18, hour: 0, minute: 0, calendar: shanghai),
+            now: date(2026, 12, 18, hour: 10, minute: 0, calendar: shanghai),
+            calendar: shanghai
+        )
+
+        XCTAssertEqual(layout.items.map(\.title), ["跨夜发布", "下午评审"])
+        XCTAssertEqual(layout.markerIndex, 1)
+        XCTAssertEqual(layout.itemStates, [.active(.ongoing), .next])
+    }
+
+    func testAgendaLayoutSharesNowLineAcrossConcurrentActiveItems() {
+        let selectedDate = makeDate(year: 2026, month: 4, day: 1, hour: 0, minute: 0)
+        let items: [CalendarItem] = [
+            .event(makeEvent(
+                title: "专注工作",
+                start: makeDate(year: 2026, month: 4, day: 1, hour: 10, minute: 0),
+                end: makeDate(year: 2026, month: 4, day: 1, hour: 11, minute: 0)
+            )),
+            .event(makeEvent(
+                title: "站会",
+                start: makeDate(year: 2026, month: 4, day: 1, hour: 10, minute: 15),
+                end: makeDate(year: 2026, month: 4, day: 1, hour: 10, minute: 45)
+            )),
+            .reminder(makeReminder(
+                year: 2026,
+                month: 4,
+                day: 1,
+                hour: 10,
+                minute: 30,
+                title: "提交进展"
+            )),
+            .event(makeEvent(
+                title: "午餐",
+                start: makeDate(year: 2026, month: 4, day: 1, hour: 14, minute: 0),
+                end: makeDate(year: 2026, month: 4, day: 1, hour: 15, minute: 0)
+            ))
+        ]
+        let layout = EventAgendaTimelineLayout.make(
+            items: items,
+            selectedDate: selectedDate,
+            now: makeDate(year: 2026, month: 4, day: 1, hour: 10, minute: 30),
+            calendar: .gregorianMondayFirst
+        )
+
+        XCTAssertEqual(layout.markerIndex, 3)
+        XCTAssertEqual(layout.itemStates, [
+            .active(.ongoing),
+            .active(.ongoing),
+            .active(.due),
+            .next
+        ])
+    }
+
     func testFixedEventPreservesInstantWhenAppZoneChangesAcrossYearBoundary() {
         let shanghai = calendar(in: "Asia/Shanghai")
         let losAngeles = calendar(in: "America/Los_Angeles")
@@ -1257,5 +1580,47 @@ final class CalendarItemTests: XCTestCase {
             hour: hour,
             minute: minute
         ).date!
+    }
+
+    private func makeAgendaSample() -> [CalendarItem] {
+        let rentReminder = makeReminder(
+            year: 2026,
+            month: 4,
+            day: 1,
+            hour: 10,
+            minute: 0,
+            title: "交房租"
+        )
+        rentReminder.isCompleted = true
+
+        return [
+            .event(makeEvent(
+                title: "iChain SDK 方案沟通",
+                start: makeDate(year: 2026, month: 4, day: 1, hour: 10, minute: 0),
+                end: makeDate(year: 2026, month: 4, day: 1, hour: 11, minute: 0)
+            )),
+            .reminder(rentReminder),
+            .event(makeEvent(
+                title: "LSSC 茶话会",
+                start: makeDate(year: 2026, month: 4, day: 1, hour: 15, minute: 0),
+                end: makeDate(year: 2026, month: 4, day: 1, hour: 15, minute: 30)
+            )),
+            .reminder(makeReminder(
+                year: 2026,
+                month: 4,
+                day: 1,
+                hour: 21,
+                minute: 0,
+                title: "豆包英语语音练习"
+            )),
+            .reminder(makeReminder(
+                year: 2026,
+                month: 4,
+                day: 1,
+                hour: 21,
+                minute: 30,
+                title: "晚间运动"
+            ))
+        ]
     }
 }
