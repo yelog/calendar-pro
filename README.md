@@ -173,6 +173,27 @@ xcodebuild build \
 
 ### 运行测试
 
+日常开发先预览范围。`python3 tools/affected_tests.py` 默认读取相对 `HEAD` 的已暂存、未暂存改动和未跟踪文件。工作区有多项任务时，传入本次修改的仓库相对路径。
+
+```bash
+python3 tools/affected_tests.py CalendarPro/Features/Events/MeetingActionResolver.swift
+python3 tools/affected_tests.py CalendarPro/Features/Events/MeetingActionResolver.swift --run
+```
+
+工具优先匹配同名 XCTest 类，找不到时检查测试中直接引用的 Swift 类型。单个测试类的文件如果只增改了测试方法，就只选这些方法。改动共享辅助代码或同一文件包含多个测试类时，按文件选择单测类。UI 测试始终精确到方法。
+
+预览会列出候选范围和命令，执行时检查实际通过数。请结合改动内容复核间接调用方。遇到无法匹配的文件或无法确定具体方法的 UI 改动时，工具会提示补充判断，`--run` 会停止，避免误跑。
+
+用 `--only` 指定复核后的完整集合，可重复传入单测类、单测方法或 UI 方法。工具复用 `.build/ScopedTests` 构建缓存，使用独立的应用标识，涉及 UI 时串行执行。
+
+```bash
+python3 tools/affected_tests.py --run \
+  --only CalendarProTests/CalendarSearchTests \
+  --only CalendarProUITests/CalendarPopoverUITests/testSearchAndReturnToCalendarWithoutGrantingAccess
+```
+
+**完整回归**时使用以下命令。共享 Scheme 的默认测试动作会执行全部单测和 UI 测试。
+
 ```bash
 xcodebuild test \
   -project CalendarPro.xcodeproj \
@@ -180,9 +201,7 @@ xcodebuild test \
   -destination 'platform=macOS'
 ```
 
-当前仓库包含较完整的单元测试与 UI 测试。
-
-已安装并运行 Calendar Pro 时，请用独立的应用标识和临时构建目录验收界面。签名参数只对这次测试生效。
+已安装并运行 Calendar Pro 时，可用独立的应用标识和临时构建目录验收全部 UI 用例。签名参数只对这次测试生效。
 
 ```bash
 xcodebuild test -project CalendarPro.xcodeproj -scheme CalendarPro \
@@ -196,7 +215,7 @@ xcodebuild test -project CalendarPro.xcodeproj -scheme CalendarPro \
 节假日同步工具使用 Python 标准库，可单独校验：
 
 ```bash
-python3 -m unittest discover -s tools/tests -p 'test_*.py'
+python3 -B -m unittest tools/tests/test_sync_holidays.py
 python3 tools/sync_holidays.py --years 2027 --dry-run
 ```
 
