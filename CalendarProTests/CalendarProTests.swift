@@ -490,6 +490,7 @@ private final class FakeEventDetailWindowPresenter: EventDetailWindowPresenting 
         kind: CalendarItemCreationKind,
         selectedDate: Date,
         initialTimeRange: CalendarItemCreationTimeRange?,
+        smartEntry: SmartEntryContext?,
         eventCalendars: [EKCalendar],
         reminderCalendars: [EKCalendar],
         anchoredTo anchorWindow: NSWindow?,

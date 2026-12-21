@@ -30,6 +30,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var connectingSource = false
     private var uiTestWindow: NSWindow?
     private var settingsWindow: NSWindow?
+    private weak var smartEntryPanelBehindSettings: NSPanel?
     private var holidayFeedRefreshScheduler: HolidayFeedRefreshScheduler?
     private lazy var uiTestEventDetailWindowController = EventDetailWindowController(settingsStore: settingsStore)
     private let uiTestVacationGuideWindowController = VacationGuideWindowController()
@@ -115,6 +116,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
     }
 
+    @objc func openSmartEntrySettings() {
+        if let panel = NSApp.keyWindow as? NSPanel, panel.level == .floating {
+            smartEntryPanelBehindSettings = panel
+            panel.level = .normal
+        }
+        openSettings()
+        DispatchQueue.main.async {
+            NotificationCenter.default.post(name: .openSmartEntrySettings, object: nil)
+        }
+    }
+
     @objc func openSettings() {
         if let window = settingsWindow {
             centerSettingsWindowOnCurrentScreen(window)
@@ -165,6 +177,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         guard let window = notification.object as? NSWindow else { return }
 
         if window === settingsWindow {
+            if let panel = smartEntryPanelBehindSettings, panel.isVisible {
+                panel.level = .floating
+                panel.makeKeyAndOrderFront(nil)
+            }
+            smartEntryPanelBehindSettings = nil
             DispatchQueue.main.async { [weak self] in
                 self?.settingsWindow = nil
                 NSApp.setActivationPolicy(.accessory)
@@ -259,13 +276,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                         onClose: onClose
                     )
                 },
-                onPresentItemComposer: { [weak self] kind, selectedDate, initialTimeRange, eventCalendars, reminderCalendars, onSaveEvent, onSaveReminder, onClose in
+                onPresentItemComposer: { [weak self] kind, selectedDate, initialTimeRange, smartEntry, eventCalendars, reminderCalendars, onSaveEvent, onSaveReminder, onClose in
                     self?.uiTestVacationGuideWindowController.close()
                     self?.uiTestWeatherDetailWindowController.close()
                     self?.uiTestEventDetailWindowController.showComposer(
                         kind: kind,
                         selectedDate: selectedDate,
                         initialTimeRange: initialTimeRange,
+                        smartEntry: smartEntry,
                         eventCalendars: eventCalendars,
                         reminderCalendars: reminderCalendars,
                         anchoredTo: self?.uiTestWindow,
@@ -328,6 +346,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 },
                 onQuit: { NSApp.terminate(nil) }
             )
+            .environment(\.smartEntryPasteSource, .sample(ProcessInfo.processInfo.environment["CALENDAR_PRO_UI_TEST_PASTE"]))
         )
         if #available(macOS 13.0, *) {
             hostingController.sizingOptions = NSHostingSizingOptions.preferredContentSize

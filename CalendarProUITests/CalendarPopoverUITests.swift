@@ -12,6 +12,95 @@ final class CalendarPopoverUITests: XCTestCase {
     }
 
     @MainActor
+    func testSmartEntryReviewsPastedMessageWithoutSaving() throws {
+        let suite = "SmartEntryUITests-\(UUID())"
+        defer { UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite) }
+        let app = XCUIApplication(url: try applicationURL())
+        try launchApplication(app, environment: [
+            "CALENDAR_PRO_UI_TEST_DEFAULTS_SUITE": suite,
+            "CALENDAR_PRO_UI_TEST_NOW": "2026-12-19T04:00:00Z",
+            "CALENDAR_PRO_UI_TEST_PASTE": "12月22日 3 点在松林厅开新品评审会。请在12月21日17:00前提交原型。"
+        ])
+        XCTAssertTrue(app.buttons["calendar-search"].waitForExistence(timeout: 5))
+        app.typeKey("v", modifierFlags: .command)
+        let analyze = app.buttons["smart-entry-analyze"]
+        XCTAssertTrue(analyze.waitForExistence(timeout: 8))
+        XCTAssertTrue(analyze.isEnabled)
+        attachScreenshot(app, name: "smart-entry-input")
+        analyze.click()
+        let afternoon = app.buttons["smart-entry-pm"]
+        XCTAssertTrue(afternoon.waitForExistence(timeout: 5))
+        let create = app.buttons["smart-entry-create"]
+        XCTAssertFalse(create.isEnabled)
+        attachScreenshot(app, name: "smart-entry-review")
+        afternoon.click()
+        XCTAssertTrue(afternoon.waitForNonExistence(timeout: 3))
+        XCTAssertTrue(app.textFields["smart-entry-instruction"].waitForExistence(timeout: 3))
+        app.buttons["smart-entry-close"].click()
+        let discard = app.buttons["smart-entry-discard"]
+        XCTAssertTrue(discard.waitForExistence(timeout: 3))
+        discard.click()
+        XCTAssertTrue(create.waitForNonExistence(timeout: 3))
+    }
+
+    @MainActor
+    func testSmartEntryOpensProviderSettingsAndReturnsWithoutSending() throws {
+        let suite = "SmartEntrySettingsUITests-\(UUID())"
+        defer { UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite) }
+        let app = XCUIApplication(url: try applicationURL())
+        try launchApplication(app, environment: [
+            "CALENDAR_PRO_UI_TEST_DEFAULTS_SUITE": suite,
+            "CALENDAR_PRO_UI_TEST_PASTE": "12月22日 14:00 开会"
+        ])
+        XCTAssertTrue(app.buttons["calendar-search"].waitForExistence(timeout: 5))
+        app.typeKey("v", modifierFlags: .command)
+        let settingsButton = app.descendants(matching: .any)["smart-entry-settings-button"]
+        XCTAssertTrue(settingsButton.waitForExistence(timeout: 8))
+        settingsButton.click()
+        let settings = app.windows["设置"]
+        XCTAssertTrue(settings.waitForExistence(timeout: 5))
+        let provider = settings.descendants(matching: .any)["smart-entry-provider"]
+        XCTAssertTrue(provider.waitForExistence(timeout: 5))
+        provider.radioButtons.element(boundBy: 2).click()
+        let endpoint = settings.textFields["smart-entry-endpoint"]
+        XCTAssertTrue(endpoint.waitForExistence(timeout: 5))
+        XCTAssertTrue(endpoint.isHittable)
+        endpoint.click()
+        endpoint.typeText("http://127.0.0.1:3425/v1")
+        XCTAssertEqual(endpoint.value as? String, "http://127.0.0.1:3425/v1")
+        XCTAssertTrue(settings.descendants(matching: .any)["smart-entry-request-paths"].waitForExistence(timeout: 3))
+        let attachment = XCTAttachment(screenshot: settings.screenshot())
+        attachment.name = "smart-entry-custom-provider"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        let keyField = settings.descendants(matching: .any)["smart-entry-api-key"]
+        XCTAssertTrue(keyField.waitForExistence(timeout: 3))
+        if !keyField.isHittable {
+            settings.scrollViews["settings-general-scroll"].scroll(byDeltaX: 0, deltaY: -220)
+        }
+        XCTAssertTrue(keyField.isHittable)
+        XCTAssertTrue(keyField.isEnabled)
+        keyField.click()
+        keyField.typeText("sk-ui-local-test")
+        let visibility = settings.buttons["smart-entry-api-key-visibility"]
+        XCTAssertTrue(visibility.waitForExistence(timeout: 2))
+        XCTAssertTrue(visibility.isEnabled)
+        visibility.click()
+        let revealedKey = settings.textFields["smart-entry-api-key"]
+        XCTAssertTrue(revealedKey.waitForExistence(timeout: 2))
+        XCTAssertEqual(revealedKey.value as? String, "sk-ui-local-test")
+        visibility.click()
+        XCTAssertTrue(settings.buttons["smart-entry-load-models"].isEnabled)
+        settings.buttons[XCUIIdentifierCloseWindow].click()
+        XCTAssertTrue(app.buttons["smart-entry-analyze"].waitForExistence(timeout: 3))
+        XCTAssertEqual(app.buttons["smart-entry-analyze"].label, "配置自定义 AI")
+        app.buttons["smart-entry-close"].click()
+        app.buttons["smart-entry-discard"].click()
+        XCTAssertTrue(settingsButton.waitForNonExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["calendar-search"].exists)
+    }
+
+    @MainActor
     func testSearchAndReturnToCalendarWithoutGrantingAccess() throws {
         let suiteName = "CalendarSearchUITests-\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))

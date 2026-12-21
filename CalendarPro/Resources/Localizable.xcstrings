@@ -13,6 +13,23 @@
     "·" : {
 
     },
+    "“%d o'clock” is ambiguous. Choose morning or afternoon." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%d o'clock” is ambiguous. Choose morning or afternoon."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请确认「%d 点」是上午还是下午。"
+          }
+        }
+      }
+    },
     "%@ · %@" : {
       "localizations" : {
         "zh-Hans" : {
@@ -140,6 +157,23 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$@, %2$@"
+          }
+        }
+      }
+    },
+    "%@, selected" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, selected"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@，已选中"
           }
         }
       }
@@ -348,6 +382,23 @@
         }
       }
     },
+    "%d more items were found. Split the text or choose to process the first 3." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%d more items were found. Split the text or choose to process the first 3."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "另有 %d 项。请分段识别，或确认这次仅处理前 3 项。"
+          }
+        }
+      }
+    },
     "%lld" : {
 
     },
@@ -371,6 +422,9 @@
 
     },
     "+%lld" : {
+
+    },
+    "+1" : {
 
     },
     "⌥" : {
@@ -523,6 +577,57 @@
     "99+" : {
 
     },
+    "A key is stored in the macOS keychain for this service." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A key is stored in the macOS keychain for this service."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此服务的密钥已保存在 macOS 钥匙串中。"
+          }
+        }
+      }
+    },
+    "A new key will be used for loading and testing. Save Configuration to replace the stored key." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A new key will be used for loading and testing. Save Configuration to replace the stored key."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新密钥将用于加载模型和测试；点击「保存配置」后替换已存储的密钥。"
+          }
+        }
+      }
+    },
+    "A new key will be used for loading and testing. Save Configuration to store it in the keychain." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A new key will be used for loading and testing. Save Configuration to store it in the keychain."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新密钥将用于加载模型和测试；点击「保存配置」后存入钥匙串。"
+          }
+        }
+      }
+    },
     "About" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -591,6 +696,23 @@
         }
       }
     },
+    "Access denied in System Settings" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Access denied in System Settings"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "系统设置中未授权"
+          }
+        }
+      }
+    },
     "Add" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -604,6 +726,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "添加"
+          }
+        }
+      }
+    },
+    "Add a title." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add a title."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请填写标题。"
+          }
+        }
+      }
+    },
+    "Add one screenshot at a time." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add one screenshot at a time."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一次只能添加一张截图。"
           }
         }
       }
@@ -880,6 +1036,23 @@
         }
       }
     },
+    "AM · %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AM · %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上午 · %@"
+          }
+        }
+      }
+    },
     "An event is already in progress." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -893,6 +1066,91 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "当前有日程正在进行。"
+          }
+        }
+      }
+    },
+    "Anthropic" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anthropic"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anthropic"
+          }
+        }
+      }
+    },
+    "API format" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API format"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API 格式"
+          }
+        }
+      }
+    },
+    "API key" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API key"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API 密钥"
+          }
+        }
+      }
+    },
+    "API key removed for this service." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API key removed for this service."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已移除此服务的 API 密钥。"
+          }
+        }
+      }
+    },
+    "API prefix" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API prefix"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API 前缀"
           }
         }
       }
@@ -965,6 +1223,23 @@
         }
       }
     },
+    "Apple Intelligence is ready on this Mac." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Intelligence is ready on this Mac."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这台 Mac 的 Apple 智能已就绪。"
+          }
+        }
+      }
+    },
     "Apply Detected Time" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -978,6 +1253,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "应用识别结果"
+          }
+        }
+      }
+    },
+    "Apply Edit" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apply Edit"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "应用修改"
+          }
+        }
+      }
+    },
+    "Apply or clear your edit before creating items." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apply or clear your edit before creating items."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请先应用或清空修改指令。"
           }
         }
       }
@@ -1135,6 +1444,23 @@
         }
       }
     },
+    "Assuming 1 hour" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Assuming 1 hour"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂按 1 小时"
+          }
+        }
+      }
+    },
     "At Due Time" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1186,6 +1512,23 @@
         }
       }
     },
+    "Available models" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Available models"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可用模型"
+          }
+        }
+      }
+    },
     "Avoid" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1203,6 +1546,23 @@
         }
       }
     },
+    "Back" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "返回"
+          }
+        }
+      }
+    },
     "Bank Holidays" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1216,6 +1576,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "银行假日"
+          }
+        }
+      }
+    },
+    "Basic" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Basic"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "基础识别"
+          }
+        }
+      }
+    },
+    "Basic Recognition" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Basic Recognition"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "基础识别"
           }
         }
       }
@@ -1410,6 +1804,23 @@
         }
       }
     },
+    "Calendar access is off. Allow Calendar Pro in System Settings → Privacy & Security → Calendars." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calendar access is off. Allow Calendar Pro in System Settings → Privacy & Security → Calendars."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请在「系统设置 → 隐私与安全性 → 日历」中允许 Calendar Pro 访问。"
+          }
+        }
+      }
+    },
     "Calendar Access Required" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1498,6 +1909,40 @@
         }
       }
     },
+    "Cancel Loading" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancel Loading"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消加载"
+          }
+        }
+      }
+    },
+    "Cancel Test" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancel Test"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消测试"
+          }
+        }
+      }
+    },
     "Canceled" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1549,6 +1994,23 @@
         }
       }
     },
+    "Chat Completions" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chat Completions"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chat Completions"
+          }
+        }
+      }
+    },
     "Check Automatically for Updates" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1583,6 +2045,57 @@
         }
       }
     },
+    "Check the original time zone (%@) and enter the time in the app’s zone." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check the original time zone (%@) and enter the time in the app’s zone."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "原文使用%@，请按应用时区核对并填写时间。"
+          }
+        }
+      }
+    },
+    "Checking for overlapping items…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Checking for overlapping items…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在检查时间冲突…"
+          }
+        }
+      }
+    },
+    "Choose a date." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose a date."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请选择日期。"
+          }
+        }
+      }
+    },
     "Choose a meeting to join (%d)" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1596,6 +2109,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "选择要加入的会议（%d 场）"
+          }
+        }
+      }
+    },
+    "Choose a start time." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose a start time."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请选择开始时间。"
           }
         }
       }
@@ -1702,6 +2232,40 @@
         }
       }
     },
+    "Choose Screenshot…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose Screenshot…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择截图…"
+          }
+        }
+      }
+    },
+    "Choose the message date for relative dates such as “tomorrow” or “next Tuesday”." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose the message date for relative dates such as “tomorrow” or “next Tuesday”."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请先选择消息发送日期，以确定「明天」「下周二」等日期。"
+          }
+        }
+      }
+    },
     "Choose whether to update only this event or the whole series." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1715,6 +2279,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "选择只更新本次日程，还是应用到整个系列。"
+          }
+        }
+      }
+    },
+    "Clear" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清空"
           }
         }
       }
@@ -1957,6 +2538,23 @@
         }
       }
     },
+    "Configuration saved. Smart Entry will use this service." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configuration saved. Smart Entry will use this service."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "配置已保存。智能新建将使用此服务。"
+          }
+        }
+      }
+    },
     "Configure All Events" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1970,6 +2568,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "配置全部日程版块"
+          }
+        }
+      }
+    },
+    "Configure Custom AI" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configure Custom AI"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "配置自定义 AI"
           }
         }
       }
@@ -2025,6 +2640,74 @@
         }
       }
     },
+    "Confirm" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirm"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "确认"
+          }
+        }
+      }
+    },
+    "Confirm Date" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirm Date"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "确认日期"
+          }
+        }
+      }
+    },
+    "Confirm the API key for this service before loading models or testing." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirm the API key for this service before loading models or testing."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请先确认当前服务使用的 API 密钥，再加载模型或测试连接。"
+          }
+        }
+      }
+    },
+    "Confirm the year and weekday or choose another date." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirm the year and weekday or choose another date."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请核对年份和星期，确认或另选日期。"
+          }
+        }
+      }
+    },
     "Conflicts" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2038,6 +2721,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "冲突"
+          }
+        }
+      }
+    },
+    "Connect a calendar with write access." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect a calendar with write access."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请连接可写入的日历。"
+          }
+        }
+      }
+    },
+    "Connect a reminder list with write access." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect a reminder list with write access."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请连接可写入的提醒清单。"
           }
         }
       }
@@ -2076,6 +2793,57 @@
         }
       }
     },
+    "Connected. The service returned a sample draft." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connected. The service returned a sample draft."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连接成功，已收到示例草稿。"
+          }
+        }
+      }
+    },
+    "Connection successful. The service returned a valid sample draft." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connection successful. The service returned a valid sample draft."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连接成功，服务返回了有效的示例草稿。"
+          }
+        }
+      }
+    },
+    "Connection test canceled." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connection test canceled."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已取消连接测试。"
+          }
+        }
+      }
+    },
     "Copied" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2110,6 +2878,23 @@
         }
       }
     },
+    "Could not access the API key in the macOS Keychain." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not access the API key in the macOS Keychain."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法访问 macOS 钥匙串中的 API 密钥。"
+          }
+        }
+      }
+    },
     "Could not open meeting." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2127,6 +2912,91 @@
         }
       }
     },
+    "Could not reach the AI service. Check your connection and try again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not reach the AI service. Check your connection and try again."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法连接 AI 服务，请检查网络后重试。"
+          }
+        }
+      }
+    },
+    "Could not reach the service to load models. Check the address and connection." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not reach the service to load models. Check the address and connection."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法连接服务以加载模型。请检查地址和网络连接。"
+          }
+        }
+      }
+    },
+    "Could not reach the service. Check the address and network connection." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not reach the service. Check the address and network connection."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法连接服务。请检查地址和网络连接。"
+          }
+        }
+      }
+    },
+    "Could not recognize text from this screenshot. You can type or edit the text manually." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not recognize text from this screenshot. You can type or edit the text manually."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "截图识字失败，可以手动输入或编辑文字。"
+          }
+        }
+      }
+    },
+    "Could not remove this item: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not remove this item: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法撤销此项，%@"
+          }
+        }
+      }
+    },
     "Countdown" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2140,6 +3010,74 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "倒计时"
+          }
+        }
+      }
+    },
+    "Create %d Items" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create %d Items"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "创建 %d 项"
+          }
+        }
+      }
+    },
+    "Create 1 Item" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create 1 Item"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "创建 1 项"
+          }
+        }
+      }
+    },
+    "Created" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Created"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已创建"
+          }
+        }
+      }
+    },
+    "Creating…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Creating…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在创建…"
           }
         }
       }
@@ -2208,6 +3146,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "当前：%@"
+          }
+        }
+      }
+    },
+    "Custom AI" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Custom AI"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自定义 AI"
           }
         }
       }
@@ -2310,6 +3265,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "日期"
+          }
+        }
+      }
+    },
+    "Date updated" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Date updated"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已修改日期"
           }
         }
       }
@@ -2552,6 +3524,57 @@
         }
       }
     },
+    "Discard draft edits and return to the message?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discard draft edits and return to the message?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "放弃草稿修改并返回原文？"
+          }
+        }
+      }
+    },
+    "Discard Drafts" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discard Drafts"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "放弃草稿"
+          }
+        }
+      }
+    },
+    "Discard unsaved content? Saved items will stay." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discard unsaved content? Saved items will stay."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要放弃未保存的内容吗？已创建的事项会保留。"
+          }
+        }
+      }
+    },
     "Display Items" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2603,6 +3626,23 @@
         }
       }
     },
+    "Done" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Done"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完成"
+          }
+        }
+      }
+    },
     "Due" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2620,6 +3660,40 @@
         }
       }
     },
+    "Due %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Due %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 截止"
+          }
+        }
+      }
+    },
+    "Duration updated to %d minutes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duration updated to %d minutes"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "时长改为 %d 分钟"
+          }
+        }
+      }
+    },
     "Edit" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2633,6 +3707,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "编辑"
+          }
+        }
+      }
+    },
+    "Edit drafts in one sentence…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit drafts in one sentence…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一句话修改草稿…"
           }
         }
       }
@@ -2667,6 +3758,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "编辑提醒事项"
+          }
+        }
+      }
+    },
+    "Edit Text" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit Text"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "修改原文"
           }
         }
       }
@@ -2841,6 +3949,57 @@
         }
       }
     },
+    "End time must be later than start time." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "End time must be later than start time."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "结束时间须晚于开始时间。"
+          }
+        }
+      }
+    },
+    "Endpoint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Endpoint"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务地址"
+          }
+        }
+      }
+    },
+    "Ends" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ends"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "结束"
+          }
+        }
+      }
+    },
     "English" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2854,6 +4013,227 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "英语"
+          }
+        }
+      }
+    },
+    "Enter a key to load models, test, or save this service." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter a key to load models, test, or save this service."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请输入密钥以加载模型、测试或保存此服务。"
+          }
+        }
+      }
+    },
+    "Enter a model ID, or load the available models." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter a model ID, or load the available models."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "输入模型 ID，或加载可用模型。"
+          }
+        }
+      }
+    },
+    "Enter a model name in Settings." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter a model name in Settings."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请在设置中填写模型名。"
+          }
+        }
+      }
+    },
+    "Enter a short edit instruction first." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter a short edit instruction first."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请先输入修改指令。"
+          }
+        }
+      }
+    },
+    "Enter a valid AI service address in Settings." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter a valid AI service address in Settings."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请在设置中填写有效的 AI 服务地址。"
+          }
+        }
+      }
+    },
+    "Enter a valid API address with a host and optional port." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter a valid API address with a host and optional port."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请输入包含主机和可选端口的有效 API 地址。"
+          }
+        }
+      }
+    },
+    "Enter a valid HTTPS Chat Completions endpoint in Settings." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter a valid HTTPS Chat Completions endpoint in Settings."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请在设置中填写有效的 HTTPS Chat Completions 地址。"
+          }
+        }
+      }
+    },
+    "Enter an API key for this service in Settings." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter an API key for this service in Settings."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请在设置中填写此服务的 API 密钥。"
+          }
+        }
+      }
+    },
+    "Enter an API prefix, for example https://api.openai.com/v1." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter an API prefix, for example https://api.openai.com/v1."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请输入 API 前缀，例如 https://api.openai.com/v1。"
+          }
+        }
+      }
+    },
+    "Enter an API prefix." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter an API prefix."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请输入 API 前缀。"
+          }
+        }
+      }
+    },
+    "Enter API key" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter API key"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "输入 API 密钥"
+          }
+        }
+      }
+    },
+    "Enter text or add a screenshot first." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter text or add a screenshot first."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请先输入文字或添加截图。"
+          }
+        }
+      }
+    },
+    "Enter the full HTTPS Chat Completions URL without credentials or query parameters." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter the full HTTPS Chat Completions URL without credentials or query parameters."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请填写完整的 HTTPS Chat Completions 地址，勿包含凭据或查询参数。"
           }
         }
       }
@@ -3402,6 +4782,23 @@
         }
       }
     },
+    "Fill Manually" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fill Manually"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "手动填写"
+          }
+        }
+      }
+    },
     "Filled Background" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3432,6 +4829,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "预留 5 分钟准备时间，本次专注结束后停止计时。"
+          }
+        }
+      }
+    },
+    "First occurrence" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "First occurrence"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第一次"
           }
         }
       }
@@ -3657,6 +5071,40 @@
         }
       }
     },
+    "Generate Drafts" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Generate Drafts"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "生成草稿"
+          }
+        }
+      }
+    },
+    "Generate with On-device AI" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Generate with On-device AI"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本机 AI 生成草稿"
+          }
+        }
+      }
+    },
     "Global Shortcuts" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3813,6 +5261,23 @@
     "HH:mm" : {
 
     },
+    "Hide API key" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide API key"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隐藏 API 密钥"
+          }
+        }
+      }
+    },
     "Hide event and reminder titles" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3860,6 +5325,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "隐藏整月准确数量"
+          }
+        }
+      }
+    },
+    "Hide model list" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide model list"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隐藏模型列表"
           }
         }
       }
@@ -4051,6 +5533,9 @@
         }
       }
     },
+    "https://api.openai.com/v1" : {
+
+    },
     "Humidity" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4153,6 +5638,23 @@
         }
       }
     },
+    "Include time" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Include time"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "指定时间"
+          }
+        }
+      }
+    },
     "Include Time" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4234,6 +5736,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "中断率"
+          }
+        }
+      }
+    },
+    "Is “%d o'clock” morning or afternoon?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Is “%d o'clock” morning or afternoon?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%d 点」是上午还是下午？"
           }
         }
       }
@@ -4374,6 +5893,23 @@
         }
       }
     },
+    "Keep Editing" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep Editing"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "继续编辑"
+          }
+        }
+      }
+    },
     "Keep Original" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4387,6 +5923,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "保留原文和时间"
+          }
+        }
+      }
+    },
+    "Kept: this item changed or was completed after it was created." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kept: this item changed or was completed after it was created."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此项可能已修改、已完成或无法核实，未删除。"
           }
         }
       }
@@ -4765,6 +6318,40 @@
         }
       }
     },
+    "Load Models" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Load Models"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "加载模型"
+          }
+        }
+      }
+    },
+    "Loaded %d models. Filter the list or keep a custom model ID." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Loaded %d models. Filter the list or keep a custom model ID."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已加载 %d 个模型。可筛选列表，也可继续使用自定义模型 ID。"
+          }
+        }
+      }
+    },
     "Loading" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -4778,6 +6365,91 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "加载中"
+          }
+        }
+      }
+    },
+    "Loading available models…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Loading available models…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在加载可用模型…"
+          }
+        }
+      }
+    },
+    "Loading models timed out. Check the service address and try again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Loading models timed out. Check the service address and try again."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "加载模型超时。请检查服务地址后重试。"
+          }
+        }
+      }
+    },
+    "Local HTTP · Not encrypted" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Local HTTP · Not encrypted"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本机 HTTP · 未加密"
+          }
+        }
+      }
+    },
+    "Local HTTP is not encrypted. Use it only for services you trust." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Local HTTP is not encrypted. Use it only for services you trust."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本机 HTTP 未加密，请仅用于你信任的服务。"
+          }
+        }
+      }
+    },
+    "Local HTTPS" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Local HTTPS"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本机 HTTPS"
           }
         }
       }
@@ -5088,6 +6760,23 @@
         }
       }
     },
+    "Match by title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Match by title"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按标题匹配"
+          }
+        }
+      }
+    },
     "Maybe" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5152,6 +6841,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "菜单栏显示会议倒计时"
+          }
+        }
+      }
+    },
+    "Meeting link: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meeting link: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "会议链接 %@"
           }
         }
       }
@@ -5224,6 +6930,57 @@
         }
       }
     },
+    "Message date" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Message date"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "发送日期"
+          }
+        }
+      }
+    },
+    "Message text" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Message text"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "消息原文"
+          }
+        }
+      }
+    },
+    "Messages" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Messages"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Messages"
+          }
+        }
+      }
+    },
     "Minimal" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5271,6 +7028,74 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "分钟"
+          }
+        }
+      }
+    },
+    "Model" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Model"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "模型"
+          }
+        }
+      }
+    },
+    "Model ID" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Model ID"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "模型 ID"
+          }
+        }
+      }
+    },
+    "Model loading canceled. Your current model is unchanged." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Model loading canceled. Your current model is unchanged."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已取消加载模型，当前模型保持不变。"
+          }
+        }
+      }
+    },
+    "Model name" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Model name"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "模型名"
           }
         }
       }
@@ -5411,6 +7236,23 @@
         }
       }
     },
+    "Most settings autosave. Custom AI configuration is saved with Save Configuration." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Most settings autosave. Custom AI configuration is saved with Save Configuration."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "大多数设置会自动保存；自定义 AI 配置需点击「保存配置」。"
+          }
+        }
+      }
+    },
     "Move Down" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5492,6 +7334,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "新建日程"
+          }
+        }
+      }
+    },
+    "New from Text or Screenshot…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New from Text or Screenshot…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从文字或截图新建…"
           }
         }
       }
@@ -5734,6 +7593,23 @@
         }
       }
     },
+    "No models match this ID. You can still enter and test it." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No models match this ID. You can still enter and test it."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有匹配的模型。你仍可手动输入并测试。"
+          }
+        }
+      }
+    },
     "No More Details" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -5751,6 +7627,23 @@
         }
       }
     },
+    "No notification alarm will be added." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No notification alarm will be added."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本次不会设置通知铃声。"
+          }
+        }
+      }
+    },
     "No overdue reminders" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5764,6 +7657,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "没有逾期的提醒事项"
+          }
+        }
+      }
+    },
+    "No readable text was found in the screenshot. You can add or edit the text manually." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No readable text was found in the screenshot. You can add or edit the text manually."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未在截图中识别到文字，请手动输入或编辑。"
           }
         }
       }
@@ -5832,6 +7742,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "未配置远程节假日数据源，当前使用内置数据"
+          }
+        }
+      }
+    },
+    "No schedule or reminder was found. Edit the text, split it into smaller parts, or fill in a draft manually." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No schedule or reminder was found. Edit the text, split it into smaller parts, or fill in a draft manually."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没找到需要记录的安排。请修改原文、分段识别或手动填写。"
           }
         }
       }
@@ -5955,6 +7882,23 @@
         }
       }
     },
+    "No writable calendar or reminder list is available." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No writable calendar or reminder list is available."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有可写入的日历或提醒清单。"
+          }
+        }
+      }
+    },
     "No writable reminder list is available." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5968,6 +7912,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "没有可写入的提醒事项列表。"
+          }
+        }
+      }
+    },
+    "No writable source is available." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No writable source is available."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂无可写入的来源。"
           }
         }
       }
@@ -5989,6 +7950,23 @@
         }
       }
     },
+    "not set" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "not set"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未设置"
+          }
+        }
+      }
+    },
     "Notes" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -6002,6 +7980,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "备注"
+          }
+        }
+      }
+    },
+    "Notes updated" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notes updated"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已修改备注"
           }
         }
       }
@@ -6176,6 +8171,74 @@
         }
       }
     },
+    "On-device AI" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On-device AI"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本机 AI"
+          }
+        }
+      }
+    },
+    "On-device AI could not generate drafts. Try again, use Basic, or fill in the draft manually." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On-device AI could not generate drafts. Try again, use Basic, or fill in the draft manually."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本机 AI 生成失败，请重试、使用基础识别或手动填写。"
+          }
+        }
+      }
+    },
+    "On-device AI is unavailable in this build. Use Basic or your own AI service." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On-device AI is unavailable in this build. Use Basic or your own AI service."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当前版本无法使用本机 AI，可选择基础识别或自定义 AI。"
+          }
+        }
+      }
+    },
+    "On-device AI requires macOS 26 or later." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On-device AI requires macOS 26 or later."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本机 AI 需要 macOS 26 或更高版本。"
+          }
+        }
+      }
+    },
     "Ongoing" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6189,6 +8252,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "进行中"
+          }
+        }
+      }
+    },
+    "Only the text above and date context will be sent. Check for private details first." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only the text above and date context will be sent. Check for private details first."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只会发送上述文字和日期上下文。请先移除隐私信息。"
           }
         }
       }
@@ -6414,6 +8494,57 @@
         }
       }
     },
+    "OpenAI Compatible" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenAI Compatible"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenAI 兼容"
+          }
+        }
+      }
+    },
+    "Optional for local services" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Optional for local services"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本机服务可留空"
+          }
+        }
+      }
+    },
+    "Original message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Original message"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "消息原文"
+          }
+        }
+      }
+    },
     "Overcast" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6427,6 +8558,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "阴天"
+          }
+        }
+      }
+    },
+    "Overlaps an event at %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Overlaps an event at %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "与 %@ 的日程重叠"
           }
         }
       }
@@ -6567,6 +8715,40 @@
         }
       }
     },
+    "Paste" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paste"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "粘贴"
+          }
+        }
+      }
+    },
+    "Paste a message, type an arrangement, or drop a screenshot here." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paste a message, type an arrangement, or drop a screenshot here."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "粘贴消息、输入安排，或把一张截图拖到这里。"
+          }
+        }
+      }
+    },
     "Pause" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -6699,6 +8881,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "番茄阶段结束时播放一声温和提示音。"
+          }
+        }
+      }
+    },
+    "PM · %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PM · %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下午 · %@"
           }
         }
       }
@@ -6890,6 +9089,23 @@
         }
       }
     },
+    "Possible duplicate. Select it only to create another copy." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Possible duplicate. Select it only to create another copy."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可能重复。如需再创建一份，请勾选此项。"
+          }
+        }
+      }
+    },
     "Precipitation" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6971,6 +9187,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "优先级"
+          }
+        }
+      }
+    },
+    "Processed on this Mac. Review drafts before anything is saved." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Processed on this Mac. Review drafts before anything is saved."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在本机处理。核对草稿并点击创建后才会保存。"
           }
         }
       }
@@ -7128,6 +9361,57 @@
         }
       }
     },
+    "Ready" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ready"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已就绪"
+          }
+        }
+      }
+    },
+    "Recognition method" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recognition method"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "识别方式"
+          }
+        }
+      }
+    },
+    "Recognizing text on this Mac…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recognizing text on this Mac…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在本机识别截图文字…"
+          }
+        }
+      }
+    },
     "Recommended" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -7141,6 +9425,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "宜"
+          }
+        }
+      }
+    },
+    "Refresh Models" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Refresh Models"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "刷新模型"
           }
         }
       }
@@ -7298,6 +9599,23 @@
         }
       }
     },
+    "Reminders access is off. Allow Calendar Pro in System Settings → Privacy & Security → Reminders." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reminders access is off. Allow Calendar Pro in System Settings → Privacy & Security → Reminders."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请在「系统设置 → 隐私与安全性 → 提醒事项」中允许 Calendar Pro 访问。"
+          }
+        }
+      }
+    },
     "Reminders Access Required" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -7400,6 +9718,108 @@
         }
       }
     },
+    "Remote services require HTTPS. Only local loopback addresses may use HTTP." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remote services require HTTPS. Only local loopback addresses may use HTTP."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "远程服务必须使用 HTTPS；只有本机回环地址可以使用 HTTP。"
+          }
+        }
+      }
+    },
+    "Remove API Key?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove API Key?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移除 API 密钥？"
+          }
+        }
+      }
+    },
+    "Remove credentials, query parameters, and fragments from the API prefix." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove credentials, query parameters, and fragments from the API prefix."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请移除 API 前缀中的账号密码、查询参数和片段。"
+          }
+        }
+      }
+    },
+    "Remove Key" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove Key"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移除密钥"
+          }
+        }
+      }
+    },
+    "Remove Screenshot" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove Screenshot"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移除截图"
+          }
+        }
+      }
+    },
+    "Removed %d newly created items." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Removed %d newly created items."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已撤销本次创建的 %d 项。"
+          }
+        }
+      }
+    },
     "Repeat" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -7447,6 +9867,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "请求通知权限"
+          }
+        }
+      }
+    },
+    "Request URLs" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Request URLs"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请求地址"
+          }
+        }
+      }
+    },
+    "Requesting access…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Requesting access…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在请求授权…"
           }
         }
       }
@@ -7553,6 +10007,57 @@
         }
       }
     },
+    "Retry %d Items" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retry %d Items"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重试 %d 项"
+          }
+        }
+      }
+    },
+    "Retry 1 Item" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retry 1 Item"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重试 1 项"
+          }
+        }
+      }
+    },
+    "Review Only the First 3" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Review Only the First 3"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅处理前 3 项"
+          }
+        }
+      }
+    },
     "Round %d of 4" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -7587,6 +10092,108 @@
         }
       }
     },
+    "Save an API key for this service in Settings." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save an API key for this service in Settings."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请在设置中为此服务保存 API 密钥。"
+          }
+        }
+      }
+    },
+    "Save Configuration" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save Configuration"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存配置"
+          }
+        }
+      }
+    },
+    "Save Key" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save Key"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存密钥"
+          }
+        }
+      }
+    },
+    "Saved" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saved"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已保存"
+          }
+        }
+      }
+    },
+    "Saved in Keychain. Enter a new key to replace it." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saved in Keychain. Enter a new key to replace it."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已存入钥匙串，输入新密钥可替换"
+          }
+        }
+      }
+    },
+    "Saved key copied for this service. Save Configuration to apply the change." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saved key copied for this service. Save Configuration to apply the change."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已为此服务复制已保存的密钥；点击「保存配置」后生效。"
+          }
+        }
+      }
+    },
     "Schedule" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7600,6 +10207,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "日程与专注"
+          }
+        }
+      }
+    },
+    "Screenshot" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Screenshot"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "截图"
+          }
+        }
+      }
+    },
+    "Screenshot removed. Recognized text stays editable." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Screenshot removed. Recognized text stays editable."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已移除截图，识别文字仍可编辑。"
           }
         }
       }
@@ -7672,6 +10313,23 @@
         }
       }
     },
+    "Second occurrence" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Second occurrence"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第二次"
+          }
+        }
+      }
+    },
     "Select a calendar to check timed conflicts and preview leave dates." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7702,6 +10360,57 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "请选择有效的起止日期，最多可搜索 366 天。"
+          }
+        }
+      }
+    },
+    "Select at least one draft to create." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select at least one draft to create."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请至少勾选一条待创建的草稿。"
+          }
+        }
+      }
+    },
+    "Select at least one draft to edit." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select at least one draft to edit."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请至少勾选一条待修改的草稿。"
+          }
+        }
+      }
+    },
+    "Select Source" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select Source"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择来源"
           }
         }
       }
@@ -7757,6 +10466,74 @@
         }
       }
     },
+    "Send Text and Recognize" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send Text and Recognize"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "发送文字并识别"
+          }
+        }
+      }
+    },
+    "Send to %@ and Recognize" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send to %@ and Recognize"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "发送至 %@ 并识别"
+          }
+        }
+      }
+    },
+    "Sends only the text you choose to your configured AI service. Screenshots and existing calendar items stay on this Mac." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sends only the text you choose to your configured AI service. Screenshots and existing calendar items stay on this Mac."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅将你选择的文字发送至配置的 AI 服务；截图和已有日程仍保留在这台 Mac 上。"
+          }
+        }
+      }
+    },
+    "Sends only the text you choose to your own HTTPS Chat Completions service." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sends only the text you choose to your own HTTPS Chat Completions service."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将确认的文字和日期上下文发送至你配置的 HTTPS Chat Completions 服务。"
+          }
+        }
+      }
+    },
     "Separator" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -7770,6 +10547,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "分隔符"
+          }
+        }
+      }
+    },
+    "Set up a custom AI service in Settings, or use Basic Recognition on this Mac." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set up a custom AI service in Settings, or use Basic Recognition on this Mac."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请在设置中配置自定义 AI 服务，或使用本机的基础识别。"
+          }
+        }
+      }
+    },
+    "Set up your HTTPS service, or use Basic Recognition on this Mac." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set up your HTTPS service, or use Basic Recognition on this Mac."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请配置 HTTPS 服务，或使用本机基础识别。"
           }
         }
       }
@@ -8012,6 +10823,23 @@
         }
       }
     },
+    "Show API key" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show API key"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示 API 密钥"
+          }
+        }
+      }
+    },
     "Show event and reminder markers" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8127,6 +10955,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "显示农历日期"
+          }
+        }
+      }
+    },
+    "Show model list" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show model list"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示模型列表"
           }
         }
       }
@@ -8488,6 +11333,57 @@
         }
       }
     },
+    "Smart Entry" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Smart Entry"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "智能新建"
+          }
+        }
+      }
+    },
+    "Smart Entry Settings" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Smart Entry Settings"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "智能新建设置"
+          }
+        }
+      }
+    },
+    "Smart Entry will no longer use the saved key for this service. Other edited fields will not be saved." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Smart Entry will no longer use the saved key for this service. Other edited fields will not be saved."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "智能新建将不再为此服务使用已保存的密钥；其他正在编辑的字段不会保存。"
+          }
+        }
+      }
+    },
     "Snow grains" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8675,6 +11571,23 @@
         }
       }
     },
+    "Starts" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starts"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开始"
+          }
+        }
+      }
+    },
     "Statistics" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -8705,6 +11618,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "法定节假日"
+          }
+        }
+      }
+    },
+    "Stop" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停止"
           }
         }
       }
@@ -8794,6 +11724,57 @@
         }
       }
     },
+    "Test Connection" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Test Connection"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "测试连接"
+          }
+        }
+      }
+    },
+    "Testing sends a fictional meeting. Recognition sends the text you confirm and date context. Screenshots and existing calendar items stay on this Mac. Your provider sets fees and retention." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Testing sends a fictional meeting. Recognition sends the text you confirm and date context. Screenshots and existing calendar items stay on this Mac. Your provider sets fees and retention."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "测试仅发送虚构会议。识别时会发送你确认的文字和日期上下文，截图和已有安排留在本机。费用和数据保留规则由服务商决定。"
+          }
+        }
+      }
+    },
+    "Testing with a fictional meeting…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Testing with a fictional meeting…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在使用虚构会议测试连接…"
+          }
+        }
+      }
+    },
     "Text Color" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8807,6 +11788,176 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "文字颜色"
+          }
+        }
+      }
+    },
+    "Text recognized on this Mac. You can edit it before generating drafts." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Text recognized on this Mac. You can edit it before generating drafts."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已在本机识别文字，生成草稿前可修改。"
+          }
+        }
+      }
+    },
+    "The AI response was not a valid draft. Try again or fill in the draft manually." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The AI response was not a valid draft. Try again or fill in the draft manually."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI 返回的草稿格式有误，请重试或手动填写。"
+          }
+        }
+      }
+    },
+    "The AI service did not accept the endpoint or model name. Check both in Settings." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The AI service did not accept the endpoint or model name. Check both in Settings."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI 服务无法识别地址或模型名，请检查设置。"
+          }
+        }
+      }
+    },
+    "The AI service did not respond in time. Your input is still here; try again or fill in the draft manually." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The AI service did not respond in time. Your input is still here; try again or fill in the draft manually."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI 服务响应超时。已保留输入，请重试或手动填写。"
+          }
+        }
+      }
+    },
+    "The AI service is rate limiting requests. Try again later or fill in the draft manually." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The AI service is rate limiting requests. Try again later or fill in the draft manually."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI 服务请求过于频繁，请稍后重试或手动填写。"
+          }
+        }
+      }
+    },
+    "The AI service rejected the API key. Check the configuration in Settings." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The AI service rejected the API key. Check the configuration in Settings."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI 服务拒绝了该密钥，请检查设置。"
+          }
+        }
+      }
+    },
+    "The AI service returned an empty response. Try again or fill in the draft manually." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The AI service returned an empty response. Try again or fill in the draft manually."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI 服务未返回内容，请重试或手动填写。"
+          }
+        }
+      }
+    },
+    "The AI service returned an error (HTTP %d). Try again or fill in the draft manually." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The AI service returned an error (HTTP %d). Try again or fill in the draft manually."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI 服务返回错误（HTTP %d），请重试或手动填写。"
+          }
+        }
+      }
+    },
+    "The clipboard has no text or image." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The clipboard has no text or image."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "剪贴板中没有文字或图片。"
+          }
+        }
+      }
+    },
+    "The connection test timed out. Check the service address and try again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The connection test timed out. Check the service address and try again."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连接测试超时。请检查服务地址后重试。"
           }
         }
       }
@@ -8828,6 +11979,278 @@
         }
       }
     },
+    "The key stays in this draft until the API prefix is valid." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The key stays in this draft until the API prefix is valid."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 API 前缀有效前，密钥只保留在当前草稿中。"
+          }
+        }
+      }
+    },
+    "The model list could not be read. Enter a model ID manually; the service may still generate drafts." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The model list could not be read. Enter a model ID manually; the service may still generate drafts."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法解析模型列表。请手动输入模型 ID；该服务仍可能正常生成草稿。"
+          }
+        }
+      }
+    },
+    "The on-device model does not support the current language. Use Basic or your own AI service." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The on-device model does not support the current language. Use Basic or your own AI service."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本机模型不支持当前语言，可选择基础识别或自定义 AI。"
+          }
+        }
+      }
+    },
+    "The on-device model is not ready yet. Try again later or use Basic." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The on-device model is not ready yet. Try again later or use Basic."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本机模型尚未就绪，请稍后重试或使用基础识别。"
+          }
+        }
+      }
+    },
+    "The screenshot dimensions are too large to process safely." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The screenshot dimensions are too large to process safely."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "截图尺寸过大，请裁剪后重试。"
+          }
+        }
+      }
+    },
+    "The screenshot is too large. Choose an image smaller than 12 MB." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The screenshot is too large. Choose an image smaller than 12 MB."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "截图过大，请选择不超过 12 MB 的图片。"
+          }
+        }
+      }
+    },
+    "The service changed. The entered key has not been used for this service." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The service changed. The entered key has not been used for this service."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务已更改，已输入的密钥尚未用于新服务。"
+          }
+        }
+      }
+    },
+    "The service did not accept the request path or model. Check the API format and model ID." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The service did not accept the request path or model. Check the API format and model ID."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务未接受请求路径或模型。请检查 API 格式和模型 ID。"
+          }
+        }
+      }
+    },
+    "The service is rate limiting model requests. Wait and try again, or enter a model ID manually." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The service is rate limiting model requests. Wait and try again, or enter a model ID manually."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务正在限制模型列表请求。请稍后重试，或手动输入模型 ID。"
+          }
+        }
+      }
+    },
+    "The service is rate limiting requests. Wait and try again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The service is rate limiting requests. Wait and try again."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务正在限制请求频率。请稍后重试。"
+          }
+        }
+      }
+    },
+    "The service rejected the API key while loading models. Check the key and API format." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The service rejected the API key while loading models. Check the key and API format."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "加载模型时服务拒绝了 API 密钥。请检查密钥和 API 格式。"
+          }
+        }
+      }
+    },
+    "The service rejected the API key. Check the key and API format." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The service rejected the API key. Check the key and API format."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务拒绝了 API 密钥。请检查密钥和 API 格式。"
+          }
+        }
+      }
+    },
+    "The service responded but did not return a valid sample draft. Check the API format or try another model." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The service responded but did not return a valid sample draft. Check the API format or try another model."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务已响应，但未返回有效的示例草稿。请检查 API 格式或尝试其他模型。"
+          }
+        }
+      }
+    },
+    "The service returned HTTP %d during the connection test. Check the service and try again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The service returned HTTP %d during the connection test. Check the service and try again."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连接测试时服务返回 HTTP %d。请检查服务后重试。"
+          }
+        }
+      }
+    },
+    "The service returned HTTP %d while loading models. You can still enter a model ID manually." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The service returned HTTP %d while loading models. You can still enter a model ID manually."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "加载模型时服务返回 HTTP %d。你仍可手动输入模型 ID。"
+          }
+        }
+      }
+    },
+    "The service returned no models. Enter a model ID manually and test the connection." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The service returned no models. Enter a model ID manually and test the connection."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务未返回任何模型。请手动输入模型 ID 并测试连接。"
+          }
+        }
+      }
+    },
     "This action cannot be undone." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8845,6 +12268,74 @@
         }
       }
     },
+    "This address does not match the selected API format. Use a prefix or switch formats." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This address does not match the selected API format. Use a prefix or switch formats."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此地址与所选 API 格式不匹配。请填写 API 前缀或切换格式。"
+          }
+        }
+      }
+    },
+    "This draft changed after that edit, so undo is unavailable." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This draft changed after that edit, so undo is unavailable."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此后草稿已被修改，无法撤销上次操作。"
+          }
+        }
+      }
+    },
+    "This edit could match more than one draft. Choose which item to change." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This edit could match more than one draft. Choose which item to change."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有多条草稿符合条件，请选择要修改的一项。"
+          }
+        }
+      }
+    },
+    "This endpoint format is not supported. Use a Chat Completions or Messages API prefix." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This endpoint format is not supported. Use a Chat Completions or Messages API prefix."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不支持此接口格式。请使用 Chat Completions 或 Messages API 前缀。"
+          }
+        }
+      }
+    },
     "This event is read-only" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8858,6 +12349,142 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此日程为只读"
+          }
+        }
+      }
+    },
+    "This image format is not supported. Paste or choose a PNG, JPEG, or TIFF screenshot." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This image format is not supported. Paste or choose a PNG, JPEG, or TIFF screenshot."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不支持此图片格式。请粘贴或选择 PNG、JPEG 或 TIFF 截图。"
+          }
+        }
+      }
+    },
+    "This local service does not require a key unless it is configured to use one." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This local service does not require a key unless it is configured to use one."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本机服务默认不需要密钥；除非服务本身已配置鉴权。"
+          }
+        }
+      }
+    },
+    "This Mac does not support Apple Intelligence. Use Basic or your own AI service." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This Mac does not support Apple Intelligence. Use Basic or your own AI service."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这台 Mac 不支持 Apple 智能，可选择基础识别或自定义 AI。"
+          }
+        }
+      }
+    },
+    "This may contain a code or phone number. Remove it before sending." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This may contain a code or phone number. Remove it before sending."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可能包含验证码或手机号，请在发送前检查并删除。"
+          }
+        }
+      }
+    },
+    "This service did not provide a model list. Enter a model ID manually and test the connection." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This service did not provide a model list. Enter a model ID manually and test the connection."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此服务未提供模型列表。请手动输入模型 ID 并测试连接。"
+          }
+        }
+      }
+    },
+    "This text is too long. Split it and process it in smaller parts." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This text is too long. Split it and process it in smaller parts."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文字过长，请分段处理。"
+          }
+        }
+      }
+    },
+    "This time does not exist on the selected day. Choose another time." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This time does not exist on the selected day. Choose another time."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所选日期没有这个时刻，请另选时间。"
+          }
+        }
+      }
+    },
+    "This time occurs twice when daylight saving ends (UTC offset %@ or %@). Choose which one." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This time occurs twice when daylight saving ends (UTC offset %@ or %@). Choose which one."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "夏令时结束时，此时刻出现两次（%@ 或 %@），请选择。"
           }
         }
       }
@@ -8964,6 +12591,23 @@
         }
       }
     },
+    "Time: %@ → %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Time: %@ → %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "时间 %@ → %@"
+          }
+        }
+      }
+    },
     "Timed events checked" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9045,6 +12689,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "标题，例如「明天下午三点开会」"
+          }
+        }
+      }
+    },
+    "Title: %@ → %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Title: %@ → %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "标题 %@ → %@"
           }
         }
       }
@@ -9134,6 +12795,40 @@
         }
       }
     },
+    "Try “推迟 30 分钟”. Edits stay on this Mac." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try “推迟 30 分钟”. Edits stay on this Mac."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "试试「推迟 30 分钟」。修改指令仅在本机处理。"
+          }
+        }
+      }
+    },
+    "Try a time, date, duration, title, or type change, such as “评审改到下午 3 点”." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try a time, date, duration, title, or type change, such as “评审改到下午 3 点”."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可以修改时间、日期、时长、标题或类型，例如「评审改到下午 3 点」。"
+          }
+        }
+      }
+    },
     "Turn on a marker to see month counts" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9151,6 +12846,23 @@
         }
       }
     },
+    "Turn on Apple Intelligence in System Settings to use on-device AI." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn on Apple Intelligence in System Settings to use on-device AI."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请在系统设置中打开 Apple 智能。"
+          }
+        }
+      }
+    },
     "Type" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9164,6 +12876,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "类型"
+          }
+        }
+      }
+    },
+    "Type: %@ → %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Type: %@ → %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "类型 %@ → %@"
           }
         }
       }
@@ -9317,6 +13046,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "撤销"
+          }
+        }
+      }
+    },
+    "Undo Creation" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Undo Creation"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "撤销本次创建"
+          }
+        }
+      }
+    },
+    "Undo Edit" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Undo Edit"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "撤销修改"
           }
         }
       }
@@ -9555,6 +13318,108 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "请使用 24 小时时间，例如 09:30。"
+          }
+        }
+      }
+    },
+    "Use Basic Recognition" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use Basic Recognition"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用基础识别"
+          }
+        }
+      }
+    },
+    "Use Saved Key for This Service" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use Saved Key for This Service"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将已保存的密钥用于当前服务"
+          }
+        }
+      }
+    },
+    "Use This Key for This Service" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use This Key for This Service"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将此密钥用于当前服务"
+          }
+        }
+      }
+    },
+    "Used Basic Recognition on this Mac." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Used Basic Recognition on this Mac."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已使用本机基础识别。"
+          }
+        }
+      }
+    },
+    "Uses Apple Intelligence on supported Macs. Requests stay on this device." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uses Apple Intelligence on supported Macs. Requests stay on this device."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在支持的 Mac 上使用 Apple 智能，内容仅在本机处理。"
+          }
+        }
+      }
+    },
+    "Uses local OCR and built-in time rules. No API key or network request is needed." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uses local OCR and built-in time rules. No API key or network request is needed."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在本机识别截图文字并按内置规则提取安排，无需密钥或联网。"
           }
         }
       }
@@ -10119,6 +13984,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "每周%@"
+          }
+        }
+      }
+    },
+    "When was this message sent?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When was this message sent?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这条消息是哪天发的？"
           }
         }
       }

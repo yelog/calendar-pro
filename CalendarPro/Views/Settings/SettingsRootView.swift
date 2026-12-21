@@ -99,7 +99,21 @@ struct SettingsRootView: View {
             sidebar
             Divider()
 
-            detailPanel
+            ScrollViewReader { proxy in
+                detailPanel
+                    .onReceive(NotificationCenter.default.publisher(for: .openSmartEntrySettings)) { _ in
+                        selectedItem = .general
+                        DispatchQueue.main.async {
+                            proxy.scrollTo("smart-entry-settings", anchor: .top)
+                        }
+                    }
+                    .onReceive(store.smartEntry.$provider.dropFirst()) { _ in
+                        guard selectedItem == .general else { return }
+                        DispatchQueue.main.async {
+                            proxy.scrollTo("smart-entry-settings", anchor: .top)
+                        }
+                    }
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color(nsColor: .windowBackgroundColor))
@@ -131,7 +145,7 @@ struct SettingsRootView: View {
             .listStyle(.sidebar)
             .environment(\.defaultMinListRowHeight, 30)
 
-            Text(L("Settings autosave"))
+            Text(L("Most settings autosave. Custom AI configuration is saved with Save Configuration."))
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)

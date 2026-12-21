@@ -202,11 +202,12 @@ final class PopoverController: NSObject, NSPopoverDelegate {
                         onClose: onClose
                     )
                 },
-                onPresentItemComposer: { [weak self] kind, selectedDate, initialTimeRange, eventCalendars, reminderCalendars, onSaveEvent, onSaveReminder, onClose in
+                onPresentItemComposer: { [weak self] kind, selectedDate, initialTimeRange, smartEntry, eventCalendars, reminderCalendars, onSaveEvent, onSaveReminder, onClose in
                     self?.showItemComposer(
                         kind: kind,
                         selectedDate: selectedDate,
                         initialTimeRange: initialTimeRange,
+                        smartEntry: smartEntry,
                         eventCalendars: eventCalendars,
                         reminderCalendars: reminderCalendars,
                         onSaveEvent: onSaveEvent,
@@ -375,6 +376,7 @@ final class PopoverController: NSObject, NSPopoverDelegate {
         kind: CalendarItemCreationKind,
         selectedDate: Date,
         initialTimeRange: CalendarItemCreationTimeRange?,
+        smartEntry: SmartEntryContext? = nil,
         eventCalendars: [EKCalendar],
         reminderCalendars: [EKCalendar],
         onSaveEvent: @escaping (CalendarEventCreationRequest) throws -> Void,
@@ -390,6 +392,7 @@ final class PopoverController: NSObject, NSPopoverDelegate {
             kind: kind,
             selectedDate: selectedDate,
             initialTimeRange: initialTimeRange,
+            smartEntry: smartEntry,
             eventCalendars: eventCalendars,
             reminderCalendars: reminderCalendars,
             anchoredTo: popover.contentViewController?.view.window,

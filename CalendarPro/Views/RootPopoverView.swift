@@ -28,6 +28,7 @@ struct RootPopoverView: View {
         CalendarItemCreationKind,
         Date,
         CalendarItemCreationTimeRange?,
+        SmartEntryContext,
         [EKCalendar],
         [EKCalendar],
         @escaping (CalendarEventCreationRequest) throws -> Void,
@@ -448,6 +449,7 @@ struct RootPopoverView: View {
                     handleCreateItem(kind: kind)
                 }
             },
+            onSmartEntry: { input in handleCreateItem(smartInput: input) },
             onCreateBoardReminder: {
                 handleCreateItem(
                     kind: .reminder,
@@ -1319,7 +1321,8 @@ struct RootPopoverView: View {
     private func handleCreateItem(
         kind: CalendarItemCreationKind? = nil,
         initialTimeRange: CalendarItemCreationTimeRange? = nil,
-        preferredReminderCalendarIDs: [String]? = nil
+        preferredReminderCalendarIDs: [String]? = nil,
+        smartInput: SmartEntryInput? = nil
     ) {
         let selectedDate = viewModel.selectedDate ?? timeRefreshCoordinator.currentDate
         if initialTimeRange != nil, !canCreateEvent {
@@ -1335,11 +1338,11 @@ struct RootPopoverView: View {
             eventService.fetchReminderCalendars()
         }
 
-        if initialKind == .event && eventService.writableCalendars.isEmpty {
+        if smartInput == nil, initialKind == .event && eventService.writableCalendars.isEmpty {
             creationError = L("No writable calendar is available.")
             return
         }
-        if initialKind == .reminder && eventService.writableReminderCalendars.isEmpty {
+        if smartInput == nil, initialKind == .reminder && eventService.writableReminderCalendars.isEmpty {
             creationError = L("No writable reminder list is available.")
             return
         }
@@ -1348,6 +1351,13 @@ struct RootPopoverView: View {
             initialKind,
             selectedDate,
             initialTimeRange,
+            SmartEntryContext(
+                input: smartInput,
+                eventService: eventService,
+                settings: settingsStore,
+                onDataChanged: refreshAfterReminderChange,
+                onLocateDate: jumpToDate
+            ),
             CalendarSearchScope.prioritizingVisible(eventService.writableCalendars, ids: scope.calendars),
             CalendarSearchScope.prioritizingVisible(
                 eventService.writableReminderCalendars,

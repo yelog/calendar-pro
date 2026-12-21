@@ -33,6 +33,7 @@ end
 app_target.build_configurations.each do |config|
   config.build_settings['PRODUCT_BUNDLE_IDENTIFIER'] = 'com.yelog.CalendarPro'
   config.build_settings['CODE_SIGN_ENTITLEMENTS'] = 'CalendarPro/CalendarPro.entitlements'
+  config.build_settings['INFOPLIST_FILE'] = 'CalendarPro/Info.plist'
   config.build_settings['INFOPLIST_KEY_LSUIElement'] = config.name == 'Release' ? 'YES' : 'NO'
   config.build_settings['INFOPLIST_KEY_NSCalendarsUsageDescription'] = '用于显示您的日历日程'
   config.build_settings['INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription'] = '用于查看日程、识别会议和保存您确认的日历变更'
@@ -138,6 +139,8 @@ def add_project_files(group, app_target, test_target, ui_test_target, path, role
                end
       target.source_build_phase.add_file_reference(file_ref)
     elsif role == :app && File.extname(entry) == '.entitlements'
+      group.new_file(entry)
+    elsif role == :app && File.extname(entry) == '.plist'
       group.new_file(entry)
     elsif role == :app && ['.json', '.xcstrings'].include?(File.extname(entry))
       file_ref = group.new_file(entry)

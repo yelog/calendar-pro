@@ -1,6 +1,23 @@
 import AppKit
 import SwiftUI
 import EventKit
+import UniformTypeIdentifiers
+
+enum SmartEntryPasteSource: Equatable {
+    case general
+    case sample(String?)
+
+    func read() -> SmartEntryInput? {
+        switch self {
+        case .general: SmartEntryInput.paste(from: .general)
+        case .sample(let text): text.map(SmartEntryInput.text)
+        }
+    }
+}
+
+extension EnvironmentValues {
+    @Entry var smartEntryPasteSource = SmartEntryPasteSource.general
+}
 
 enum CalendarPopoverEventCountFormatter {
     static func text(
@@ -23,6 +40,7 @@ enum CalendarPopoverEventCountFormatter {
 
 struct CalendarPopoverView: View {
     @Environment(\.calendar) private var calendar
+    @Environment(\.smartEntryPasteSource) private var smartEntryPasteSource
     @ObservedObject var eventService: EventService
     @ObservedObject var settingsStore: SettingsStore
     let dayActivities: [Date: CalendarDayActivity]
@@ -90,6 +108,7 @@ struct CalendarPopoverView: View {
     let onToggleReminder: (EKReminder) -> Void
     let onOpenReminder: (EKReminder) -> Void
     let onCreateItem: (CalendarItemCreationKind?) -> Void
+    let onSmartEntry: (SmartEntryInput) -> Void
     let onCreateBoardReminder: () -> Void
     let onSearch: () -> Void
     let onMoveDay: (Int) -> Void
@@ -135,6 +154,11 @@ struct CalendarPopoverView: View {
                 pinsMonthCounts = false
                 isOptionPressed = false
             }
+            .onDrop(of: [.image], isTargeted: nil) { providers in
+                guard selectionMode == .calendar else { return false }
+                onSmartEntry(.drop(providers))
+                return true
+            }
             .onKeyPress(keys: [.leftArrow, .rightArrow, .upArrow, .downArrow, .escape, "n", "N"]) { press in
                 guard let action = keyboardAction(for: press) else { return .ignored }
                 // SwiftUI may dispatch key presses while updating the focus tree.
@@ -142,6 +166,14 @@ struct CalendarPopoverView: View {
                 return .handled
             }
             .background {
+                if selectionMode == .calendar && calendarFocused {
+                    CalendarPasteMonitor {
+                        guard let input = smartEntryPasteSource.read() else { return false }
+                        Task { @MainActor in onSmartEntry(input) }
+                        return true
+                    }
+                    .frame(width: 0, height: 0)
+                }
                 if visibleMarkers != .none {
                     OptionKeyMonitor(isPressed: $isOptionPressed)
                         .frame(width: 0, height: 0)
@@ -586,6 +618,8 @@ struct CalendarPopoverView: View {
                     Button(L("New Reminder")) { onCreateItem(.reminder) }
                         .keyboardShortcut("n", modifiers: [.command, .shift])
                 }
+                Divider()
+                Button(L("New from Text or Screenshot…")) { onSmartEntry(.empty) }
             }
             .accessibilityIdentifier("calendar-popover-add-item-button")
         }
@@ -655,6 +689,33 @@ struct CalendarPopoverScrollView<Content: View>: View {
                 scroll.scrollTo("calendar-top", anchor: .top)
             }
         }
+    }
+}
+
+private struct CalendarPasteMonitor: NSViewRepresentable {
+    let paste: () -> Bool
+
+    @MainActor final class MonitorView: NSView {
+        var monitor: Any?
+        var paste: (() -> Bool)?
+    }
+
+    func makeNSView(context: Context) -> MonitorView {
+        let view = MonitorView()
+        view.monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak view] event in
+            guard let view, let window = view.window, event.window === window, window.isKeyWindow,
+                  event.modifierFlags.intersection([.command, .option, .shift, .control]) == .command,
+                  event.charactersIgnoringModifiers?.lowercased() == "v", !event.isARepeat,
+                  !(window.firstResponder is NSText), !SmartEntryInput.isComposingText else { return event }
+            return view.paste?() == true ? nil : event
+        }
+        return view
+    }
+
+    func updateNSView(_ view: MonitorView, context: Context) { view.paste = paste }
+
+    static func dismantleNSView(_ view: MonitorView, coordinator: ()) {
+        if let monitor = view.monitor { NSEvent.removeMonitor(monitor) }
     }
 }
 

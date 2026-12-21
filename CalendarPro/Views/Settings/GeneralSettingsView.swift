@@ -73,6 +73,9 @@ struct GeneralSettingsView: View {
                 }
 
                 GlobalShortcutSettingsView(controller: shortcutController)
+
+                SmartEntrySettingsView(store: store.smartEntry)
+                    .id("smart-entry-settings")
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 24)

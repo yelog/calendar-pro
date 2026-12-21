@@ -13,6 +13,7 @@ final class SettingsStore: ObservableObject {
     @Published private(set) var launchAtLoginStatus: LaunchAtLoginStatus = .disabled
     @Published private(set) var launchAtLoginEnabled: Bool = false
     @Published private(set) var launchAtLoginStatusMessage: String?
+    let smartEntry: SmartEntrySettingsStore
 
     private let userDefaults: UserDefaults
     private let launchAtLoginController: any LaunchAtLoginControlling
@@ -27,10 +28,15 @@ final class SettingsStore: ObservableObject {
 
     init(
         userDefaults: UserDefaults = .standard,
-        launchAtLoginController: any LaunchAtLoginControlling = SystemLaunchAtLoginController()
+        launchAtLoginController: any LaunchAtLoginControlling = SystemLaunchAtLoginController(),
+        smartEntryKeychain: any SmartEntryKeychainStoring = SystemSmartEntryKeychain()
     ) {
         self.userDefaults = userDefaults
         self.launchAtLoginController = launchAtLoginController
+        self.smartEntry = SmartEntrySettingsStore(
+            userDefaults: userDefaults,
+            keychain: smartEntryKeychain
+        )
         timeZoneIdentifier = Self.validatedTimeZoneIdentifier(userDefaults.string(forKey: timeZoneIdentifierKey))
         showDayTimeline = userDefaults.bool(forKey: showDayTimelineKey)
         dayMarkerFilter = userDefaults.string(forKey: dayMarkerFilterKey)

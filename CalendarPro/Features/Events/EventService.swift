@@ -784,6 +784,10 @@ final class EventService: ObservableObject {
     func calendar(withIdentifier identifier: String) -> EKCalendar? {
         return calendars.first { $0.calendarIdentifier == identifier }
     }
+
+    func calendarItem(withIdentifier identifier: String) -> EKCalendarItem? {
+        eventStore.calendarItem(withIdentifier: identifier)
+    }
     
     func toggleReminderCompletion(_ reminder: EKReminder) throws {
         reminder.isCompleted.toggle()

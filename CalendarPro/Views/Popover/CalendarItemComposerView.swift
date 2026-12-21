@@ -46,12 +46,12 @@ struct CalendarItemComposerView: View {
     @State private var notes: String = ""
     @State private var validationMessage: String?
     @State private var isSaving = false
-    @State private var regionHeights: [ComposerMeasuredRegion: CGFloat] = [:]
+    @State private var showingSmartEntry = false
     @State private var formatters: ScheduleFormatters
     @FocusState private var focusedField: FocusedField?
 
     let editingCalendar: Calendar
-    private static let verticalPadding: CGFloat = 12
+    private let smartEntry: SmartEntryContext?
     private let settingsStore: SettingsStore?
     private let initialValues: InitialValues
     private var isAllDay: Bool { schedule.isAllDay }
@@ -101,6 +101,7 @@ struct CalendarItemComposerView: View {
         reminderCalendars: [EKCalendar],
         calendar: Calendar = .autoupdatingCurrent,
         settingsStore: SettingsStore? = nil,
+        smartEntry: SmartEntryContext? = nil,
         maximumHeight: CGFloat = 700,
         onPreferredHeightChange: ((CGFloat) -> Void)? = nil,
         onSaveEvent: @escaping (CalendarEventCreationRequest) throws -> Void,
@@ -111,6 +112,8 @@ struct CalendarItemComposerView: View {
         self.eventCalendars = eventCalendars
         self.reminderCalendars = reminderCalendars
         self.settingsStore = settingsStore
+        self.smartEntry = smartEntry
+        _showingSmartEntry = State(initialValue: smartEntry?.input != nil)
         self.maximumHeight = maximumHeight
         self.onPreferredHeightChange = onPreferredHeightChange
         self.onSaveEvent = onSaveEvent
@@ -147,39 +150,39 @@ struct CalendarItemComposerView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: PopoverSurfaceMetrics.sectionSpacing) {
-            header
-                .background {
-                    GeometryReader { proxy in
-                        Color.clear.preference(key: ComposerRegionHeightsPreferenceKey.self, value: [.header: proxy.size.height])
+        if showingSmartEntry, let smartEntry, case let .create(_, selectedDate, _) = mode {
+            SmartEntryPanelView(
+                context: smartEntry,
+                selectedDate: selectedDate,
+                calendar: editingCalendar,
+                eventCalendars: eventCalendars.map(\.calendarIdentifier),
+                reminderCalendars: reminderCalendars.map(\.calendarIdentifier),
+                maximumHeight: maximumHeight,
+                onPreferredHeightChange: onPreferredHeightChange,
+                onCancel: {
+                    if smartEntry.input == nil {
+                        showingSmartEntry = false
+                    } else {
+                        onClose()
                     }
-                }
-            ScrollView(.vertical) {
-                content
-                    .padding(.vertical, 1)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .background {
-                        GeometryReader { proxy in
-                            Color.clear.preference(key: ComposerRegionHeightsPreferenceKey.self, value: [.content: proxy.size.height])
-                        }
-                    }
-            }
-            .scrollIndicators(.automatic)
-            .frame(height: scrollHeight)
-            footer
-                .background {
-                    GeometryReader { proxy in
-                        Color.clear.preference(key: ComposerRegionHeightsPreferenceKey.self, value: [.footer: proxy.size.height])
-                    }
-                }
+                },
+                onFinish: onClose
+            )
+        } else {
+            manualComposer
         }
-        .padding(.horizontal, PopoverSurfaceMetrics.outerPadding)
-        .padding(.vertical, Self.verticalPadding)
-        .frame(width: PopoverSurfaceMetrics.width, alignment: .topLeading)
-        .background(surfaceBackground)
+    }
+
+    private var manualComposer: some View {
+        ComposerSurface(
+            maximumHeight: maximumHeight,
+            onPreferredHeightChange: onPreferredHeightChange,
+            header: header,
+            content: content,
+            footer: footer
+        )
         .environment(\.calendar, editingCalendar)
         .environment(\.timeZone, editingCalendar.timeZone)
-        .onPreferenceChange(ComposerRegionHeightsPreferenceKey.self, perform: updateMeasuredRegions)
         .onAppear {
             DispatchQueue.main.async {
                 focusedField = .title
@@ -259,6 +262,17 @@ struct CalendarItemComposerView: View {
                 }
             }
             .accessibilityIdentifier("calendar-item-composer-title-field")
+
+            if !isEditing, smartEntry != nil {
+                Button {
+                    showingSmartEntry = true
+                } label: {
+                    Label(L("New from Text or Screenshot…"), systemImage: "text.viewfinder")
+                }
+                .buttonStyle(.link)
+                .font(.system(size: 12))
+                .accessibilityIdentifier("calendar-item-composer-smart-entry")
+            }
         }
     }
 
@@ -953,6 +967,44 @@ struct CalendarItemComposerView: View {
         isSaving = false
     }
 
+}
+
+struct ComposerSurface<Header: View, Content: View, Footer: View>: View {
+    let maximumHeight: CGFloat
+    let onPreferredHeightChange: ((CGFloat) -> Void)?
+    let header: Header
+    let content: Content
+    let footer: Footer
+    @State private var regionHeights: [ComposerMeasuredRegion: CGFloat] = [:]
+
+    private static var verticalPadding: CGFloat { 12 }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: PopoverSurfaceMetrics.sectionSpacing) {
+            header.background(measure(.header))
+            ScrollView(.vertical) {
+                content
+                    .padding(.vertical, 1)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .background(measure(.content))
+            }
+            .scrollIndicators(.automatic)
+            .frame(height: scrollHeight)
+            footer.background(measure(.footer))
+        }
+        .padding(.horizontal, PopoverSurfaceMetrics.outerPadding)
+        .padding(.vertical, Self.verticalPadding)
+        .frame(width: PopoverSurfaceMetrics.width, alignment: .topLeading)
+        .background(surfaceBackground)
+        .onPreferenceChange(ComposerRegionHeightsPreferenceKey.self, perform: updateMeasuredRegions)
+    }
+
+    private func measure(_ region: ComposerMeasuredRegion) -> some View {
+        GeometryReader { proxy in
+            Color.clear.preference(key: ComposerRegionHeightsPreferenceKey.self, value: [region: proxy.size.height])
+        }
+    }
+
     private var surfaceBackground: some View {
         RoundedRectangle(cornerRadius: PopoverSurfaceMetrics.cornerRadius, style: .continuous)
             .fill(Color(nsColor: .windowBackgroundColor))
@@ -1051,7 +1103,7 @@ private struct RegionalHolidayNotice: View {
     }
 }
 
-private struct CalendarComposerDateButton: View {
+struct CalendarComposerDateButton: View {
     private struct Formatters {
         let date: DateFormatter
         let shortDate: DateFormatter
@@ -1381,7 +1433,7 @@ private struct CalendarComposerMonthPicker: View {
     }
 }
 
-private struct CalendarComposerTimeButton: View {
+struct CalendarComposerTimeButton: View {
     private struct Formatter {
         let locale: Locale
         let calendar: Calendar
