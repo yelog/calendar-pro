@@ -840,41 +840,83 @@ final class EventService: ObservableObject {
             }
             return true
         case .weekly:
-            let weeksBetween = calendar.dateComponents([.weekOfYear], from: baseDate, to: targetDate).weekOfYear ?? 0
-            guard weeksBetween >= 0 && weeksBetween % interval == 0 else { return false }
+            guard daysBetween >= 0 else { return false }
+            var weekCalendar = calendar
+            if (1...7).contains(rule.firstDayOfTheWeek) {
+                weekCalendar.firstWeekday = rule.firstDayOfTheWeek
+            }
+            guard let baseWeek = weekCalendar.dateInterval(of: .weekOfYear, for: baseDate)?.start,
+                  let targetWeek = weekCalendar.dateInterval(of: .weekOfYear, for: targetDate)?.start,
+                  let weeksBetween = weekCalendar.dateComponents([.weekOfYear], from: baseWeek, to: targetWeek).weekOfYear,
+                  weeksBetween >= 0 && weeksBetween % interval == 0 else { return false }
+
+            let baseWeekday = calendar.component(.weekday, from: baseDate)
+            let targetWeekday = calendar.component(.weekday, from: targetDate)
+            let selectedWeekdays = rule.daysOfTheWeek?.map { $0.dayOfTheWeek.rawValue } ?? []
+            let weekdays = Set(selectedWeekdays.isEmpty ? [baseWeekday] : selectedWeekdays)
+            guard weekdays.contains(targetWeekday) else { return false }
+
             if let end = rule.recurrenceEnd {
                 if end.occurrenceCount > 0 {
-                    let occurrenceNumber = weeksBetween / interval + 1
+                    // Skip matching weekdays before the start in the first week.
+                    // Each complete active week contributes every selected weekday.
+                    let firstWeekday = weekCalendar.firstWeekday
+                    let offset = { (weekday: Int) in (weekday - firstWeekday + 7) % 7 }
+                    let baseOffset = offset(baseWeekday)
+                    let targetOffset = offset(targetWeekday)
+                    let beforeBase = weekdays.filter { offset($0) < baseOffset }.count
+                    let throughTarget = weekdays.filter { offset($0) <= targetOffset }.count
+                    let occurrenceNumber = (weeksBetween / interval) * weekdays.count
+                        + throughTarget - beforeBase
                     guard occurrenceNumber <= end.occurrenceCount else { return false }
                 } else if let endDate = end.endDate {
                     guard targetDate <= calendar.startOfDay(for: endDate) else { return false }
                 }
             }
-            if let days = rule.daysOfTheWeek, !days.isEmpty {
-                let targetWeekday = calendar.component(.weekday, from: targetDate)
-                return days.contains { $0.dayOfTheWeek.rawValue == targetWeekday }
-            }
-            return calendar.component(.weekday, from: baseDate) == calendar.component(.weekday, from: targetDate)
+            return true
         case .monthly:
-            let baseMonth = calendar.component(.month, from: baseDate)
-            let baseYear = calendar.component(.year, from: baseDate)
-            let targetMonth = calendar.component(.month, from: targetDate)
-            let targetYear = calendar.component(.year, from: targetDate)
-            let monthsBetween = (targetYear - baseYear) * 12 + (targetMonth - baseMonth)
-            guard monthsBetween >= 0 && monthsBetween % interval == 0 else { return false }
-            if let end = rule.recurrenceEnd {
-                if end.occurrenceCount > 0 {
-                    let occurrenceNumber = monthsBetween / interval + 1
-                    guard occurrenceNumber <= end.occurrenceCount else { return false }
-                } else if let endDate = end.endDate {
-                    guard targetDate <= calendar.startOfDay(for: endDate) else { return false }
-                }
+            guard daysBetween >= 0,
+                  let baseMonth = calendar.dateInterval(of: .month, for: baseDate)?.start,
+                  let targetMonth = calendar.dateInterval(of: .month, for: targetDate)?.start,
+                  let monthsBetween = calendar.dateComponents([.month], from: baseMonth, to: targetMonth).month,
+                  monthsBetween >= 0 && monthsBetween % interval == 0 else { return false }
+
+            let baseDay = calendar.component(.day, from: baseDate)
+            let targetDay = calendar.component(.day, from: targetDate)
+            let configuredDays = rule.daysOfTheMonth?.map { $0.intValue } ?? []
+            let selectedDays = configuredDays.isEmpty ? [baseDay] : configuredDays
+            let positions = rule.setPositions?.map { $0.intValue } ?? []
+            func matchingDays(in month: Date) -> Set<Int> {
+                guard let range = calendar.range(of: .day, in: .month, for: month) else { return [] }
+                let validDays = Set(selectedDays.compactMap { value -> Int? in
+                    let day = value < 0 ? range.upperBound + value : value
+                    return range.contains(day) ? day : nil
+                }).sorted()
+                guard !positions.isEmpty else { return Set(validDays) }
+                return Set(positions.compactMap { position in
+                    let index = position > 0 ? position - 1 : validDays.count + position
+                    return validDays.indices.contains(index) ? validDays[index] : nil
+                })
             }
-            if let days = rule.daysOfTheMonth, !days.isEmpty {
-                let targetDay = calendar.component(.day, from: targetDate)
-                return days.contains { $0.intValue == targetDay }
+
+            let targetDays = matchingDays(in: targetMonth)
+            guard targetDays.contains(targetDay) else { return false }
+            guard let end = rule.recurrenceEnd else { return true }
+            let limit = end.occurrenceCount
+            guard limit > 0 else {
+                return end.endDate.map { targetDate <= calendar.startOfDay(for: $0) } ?? true
             }
-            return calendar.component(.day, from: baseDate) == calendar.component(.day, from: targetDate)
+
+            // Only actual dates in active months count, not the months themselves.
+            // Normalize and deduplicate aliases such as 31 and -1 before counting.
+            var remaining = limit
+            for offset in stride(from: 0, to: monthsBetween, by: interval) {
+                guard let month = calendar.date(byAdding: .month, value: offset, to: baseMonth) else { return false }
+                let days = matchingDays(in: month)
+                remaining -= offset == 0 ? days.filter { $0 >= baseDay }.count : days.count
+                guard remaining > 0 else { return false }
+            }
+            return targetDays.filter { $0 <= targetDay && (monthsBetween > 0 || $0 >= baseDay) }.count <= remaining
         case .yearly:
             let baseYear = calendar.component(.year, from: baseDate)
             let targetYear = calendar.component(.year, from: targetDate)

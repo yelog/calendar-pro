@@ -557,6 +557,123 @@ final class EventServiceTests: XCTestCase {
         XCTAssertFalse(EventService.reminder(reminder, isDueOn: beyondCount, calendar: calendar))
     }
 
+    func testWeeklyReminderCountIncludesEachSelectedWeekday() {
+        var calendar = makeCalendar("UTC")
+        calendar.firstWeekday = 2 // Monday
+        let reminder = EKReminder(eventStore: EKEventStore())
+        reminder.dueDateComponents = DateComponents(
+            calendar: calendar, timeZone: calendar.timeZone, year: 2027, month: 1, day: 6, hour: 9, minute: 0
+        )
+        reminder.recurrenceRules = [EKRecurrenceRule(
+            recurrenceWith: .weekly,
+            interval: 2,
+            daysOfTheWeek: [EKRecurrenceDayOfWeek(.monday), EKRecurrenceDayOfWeek(.wednesday)],
+            daysOfTheMonth: nil, monthsOfTheYear: nil, weeksOfTheYear: nil,
+            daysOfTheYear: nil, setPositions: nil, end: EKRecurrenceEnd(occurrenceCount: 3)
+        )]
+
+        for day in [6, 18, 20] {
+            let date = makeDate(2027, 1, day, calendar: calendar)
+            XCTAssertTrue(EventService.reminder(reminder, isDueOn: date, calendar: calendar), "January \(day)")
+        }
+        for day in [4, 13, 19] {
+            let date = makeDate(2027, 1, day, calendar: calendar)
+            XCTAssertFalse(EventService.reminder(reminder, isDueOn: date, calendar: calendar), "January \(day)")
+        }
+        let beyondCount = makeDate(2027, 2, 1, calendar: calendar)
+        XCTAssertFalse(EventService.reminder(reminder, isDueOn: beyondCount, calendar: calendar))
+    }
+
+    func testMonthlyReminderMatchesLastDayAcrossDifferentMonthLengths() {
+        let calendar = makeCalendar("UTC")
+        let reminder = EKReminder(eventStore: EKEventStore())
+        reminder.dueDateComponents = DateComponents(
+            calendar: calendar, timeZone: calendar.timeZone, year: 2028, month: 1, day: 31, hour: 9, minute: 0
+        )
+        reminder.recurrenceRules = [EKRecurrenceRule(
+            recurrenceWith: .monthly,
+            interval: 1,
+            daysOfTheWeek: nil, daysOfTheMonth: [NSNumber(value: -1)], monthsOfTheYear: nil,
+            weeksOfTheYear: nil, daysOfTheYear: nil, setPositions: nil, end: nil
+        )]
+
+        for (month, lastDay) in [(2, 29), (3, 31), (4, 30)] {
+            let last = makeDate(2028, month, lastDay, calendar: calendar)
+            let previous = makeDate(2028, month, lastDay - 1, calendar: calendar)
+            XCTAssertTrue(EventService.reminder(reminder, isDueOn: last, calendar: calendar))
+            XCTAssertFalse(EventService.reminder(reminder, isDueOn: previous, calendar: calendar))
+        }
+    }
+
+    func testMonthlyReminderCountSkipsMonthsWithoutTheSelectedDay() {
+        let calendar = makeCalendar("UTC")
+        let reminder = EKReminder(eventStore: EKEventStore())
+        reminder.dueDateComponents = DateComponents(
+            calendar: calendar, timeZone: calendar.timeZone, year: 2027, month: 1, day: 31, hour: 9, minute: 0
+        )
+        reminder.recurrenceRules = [EKRecurrenceRule(
+            recurrenceWith: .monthly,
+            interval: 1,
+            daysOfTheWeek: nil,
+            daysOfTheMonth: [31],
+            monthsOfTheYear: nil,
+            weeksOfTheYear: nil,
+            daysOfTheYear: nil,
+            setPositions: nil,
+            end: EKRecurrenceEnd(occurrenceCount: 2)
+        )]
+
+        for (month, day, expected) in [(1, 31, true), (2, 28, false), (3, 31, true), (5, 31, false)] {
+            let date = makeDate(2027, month, day, calendar: calendar)
+            XCTAssertEqual(
+                EventService.reminder(reminder, isDueOn: date, calendar: calendar),
+                expected,
+                "\(month)-\(day)"
+            )
+        }
+    }
+
+    func testMonthlyReminderCountHonorsLastDayPositionFromEventKit() {
+        let calendar = makeCalendar("UTC")
+        let reminder = EKReminder(eventStore: EKEventStore())
+        reminder.dueDateComponents = DateComponents(
+            calendar: calendar, timeZone: calendar.timeZone, year: 2027, month: 1, day: 31, hour: 9, minute: 0
+        )
+        reminder.recurrenceRules = [EKRecurrenceRule(
+            recurrenceWith: .monthly, interval: 1, end: EKRecurrenceEnd(occurrenceCount: 3)
+        )]
+
+        for (month, day, expected) in [(1, 31, true), (2, 28, true), (3, 31, true), (4, 30, false)] {
+            let date = makeDate(2027, month, day, calendar: calendar)
+            XCTAssertEqual(
+                EventService.reminder(reminder, isDueOn: date, calendar: calendar),
+                expected,
+                "\(month)-\(day)"
+            )
+        }
+    }
+
+    func testMonthlyReminderCountCountsDistinctSelectedDays() {
+        let calendar = makeCalendar("UTC")
+        let reminder = EKReminder(eventStore: EKEventStore())
+        reminder.dueDateComponents = DateComponents(
+            calendar: calendar, timeZone: calendar.timeZone, year: 2027, month: 1, day: 31, hour: 9, minute: 0
+        )
+        reminder.recurrenceRules = [EKRecurrenceRule(
+            recurrenceWith: .monthly,
+            interval: 2,
+            daysOfTheWeek: nil, daysOfTheMonth: [1, 15, 31, -1].map { NSNumber(value: $0) },
+            monthsOfTheYear: nil, weeksOfTheYear: nil, daysOfTheYear: nil, setPositions: nil,
+            end: EKRecurrenceEnd(occurrenceCount: 3)
+        )]
+
+        for (month, day, expected) in [(1, 15, false), (1, 31, true), (2, 1, false),
+                                       (3, 1, true), (3, 15, true), (3, 31, false)] {
+            let date = makeDate(2027, month, day, calendar: calendar)
+            XCTAssertEqual(EventService.reminder(reminder, isDueOn: date, calendar: calendar), expected)
+        }
+    }
+
     func testRecurringReminderWithEndDateBoundary() {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(secondsFromGMT: 0)!
