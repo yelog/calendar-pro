@@ -7,6 +7,15 @@
         <language>zh-CN</language>
 
         <item>
+            <title>Version 0.3.6</title>
+            <pubDate>Mon, 21 Dec 2026 08:55:53 +0000</pubDate>
+            <sparkle:version>03699</sparkle:version>
+            <sparkle:shortVersionString>0.3.6</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <description>&lt;h2&gt;CalendarPro 0.3.6&lt;/h2&gt;&lt;h4&gt;Added&lt;/h4&gt;&lt;ul&gt;&lt;li&gt;See the current time in today's agenda, with highlights for ongoing events, due reminders, and the next item.&lt;/li&gt;&lt;li&gt;Turn pasted text or a screenshot into event and reminder drafts with Smart Entry. Review and edit each draft before saving.&lt;/li&gt;&lt;li&gt;Choose local recognition or configure an OpenAI-compatible or Anthropic service for Smart Entry.&lt;/li&gt;&lt;li&gt;Connect an AI agent through the bundled MCP Bridge to search schedules, read details, and manage events and reminders. MCP is off by default. You choose which calendars and lists to share, whether to allow writes, and whether to allow two-step deletion.&lt;/li&gt;&lt;/ul&gt;&lt;h4&gt;Changed&lt;/h4&gt;&lt;ul&gt;&lt;li&gt;Keep overnight events in chronological order and use the same end times in the agenda and timeline.&lt;/li&gt;&lt;/ul&gt;&lt;h4&gt;Fixed&lt;/h4&gt;&lt;ul&gt;&lt;li&gt;Count weekly and monthly reminder occurrences correctly when a rule selects multiple weekdays, uses the last day of a month, or skips a month without the selected date.&lt;/li&gt;&lt;/ul&gt;</description>
+            <enclosure url="https://github.com/yelog/calendar-pro/releases/download/v0.3.6/CalendarPro-0.3.6-universal.dmg" length="12528169" type="application/octet-stream" sparkle:edSignature="DY0g+m1lcyC0KhfQ+jAjKA1urw8Z6VR7fh4txB6ZIk+VBRqSzAI2et0nHX3lupcAwM/n9VLVpnjuXxOibMgBBA==" />
+        </item>
+        <item>
             <title>Version 0.3.5</title>
             <pubDate>Mon, 14 Dec 2026 09:14:53 +0000</pubDate>
             <sparkle:version>03599</sparkle:version>
