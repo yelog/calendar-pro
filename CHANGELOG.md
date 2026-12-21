@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.6] - 2026-12-21
+
+### Added
+- See the current time in today's agenda, with highlights for ongoing events, due reminders, and the next item.
+- Turn pasted text or a screenshot into event and reminder drafts with Smart Entry. Review and edit each draft before saving.
+- Choose local recognition or configure an OpenAI-compatible or Anthropic service for Smart Entry.
+- Connect an AI agent through the bundled MCP Bridge to search schedules, read details, and manage events and reminders. MCP is off by default. You choose which calendars and lists to share, whether to allow writes, and whether to allow two-step deletion.
+
+### Changed
+- Keep overnight events in chronological order and use the same end times in the agenda and timeline.
+
+### Fixed
+- Count weekly and monthly reminder occurrences correctly when a rule selects multiple weekdays, uses the last day of a month, or skips a month without the selected date.
+
 ## [0.3.5] - 2026-12-14
 
 ### Added
