@@ -9,6 +9,7 @@ final class SettingsStore: ObservableObject {
     @Published private(set) var timeZoneIdentifier: String?
     @Published private(set) var showDayTimeline: Bool
     @Published private(set) var dayMarkerFilter: CalendarDayMarkerVisibility
+    @Published var mcpPreferences: MCPPreferences
     @Published private(set) var holidayDataRevision: Int = 0
     @Published private(set) var launchAtLoginStatus: LaunchAtLoginStatus = .disabled
     @Published private(set) var launchAtLoginEnabled: Bool = false
@@ -25,6 +26,7 @@ final class SettingsStore: ObservableObject {
     private let timeZoneIdentifierKey = "appTimeZoneIdentifier"
     private let showDayTimelineKey = "showDayTimeline"
     private let dayMarkerFilterKey = "dayMarkerFilter"
+    private let mcpPreferencesKey = "mcpPreferences"
 
     init(
         userDefaults: UserDefaults = .standard,
@@ -41,6 +43,13 @@ final class SettingsStore: ObservableObject {
         showDayTimeline = userDefaults.bool(forKey: showDayTimelineKey)
         dayMarkerFilter = userDefaults.string(forKey: dayMarkerFilterKey)
             .flatMap(CalendarDayMarkerVisibility.init(rawValue:)) ?? .all
+
+        if let data = userDefaults.data(forKey: mcpPreferencesKey),
+           let decoded = try? decoder.decode(MCPPreferences.self, from: data) {
+            mcpPreferences = decoded
+        } else {
+            mcpPreferences = .default
+        }
 
         if let rawValue = userDefaults.string(forKey: appLanguageKey),
            let appLanguage = AppLanguage(rawValue: rawValue) {
@@ -401,6 +410,48 @@ final class SettingsStore: ObservableObject {
         userDefaults.set(filter.rawValue, forKey: dayMarkerFilterKey)
     }
 
+    func setMCPEnabled(_ enabled: Bool) {
+        var preferences = mcpPreferences
+        preferences.isEnabled = enabled
+        mcpPreferences = preferences
+        persistMCPPreferences()
+    }
+
+    func setMCPWriteMode(_ mode: MCPWriteMode) {
+        var preferences = mcpPreferences
+        preferences.writeMode = mode
+        mcpPreferences = preferences
+        persistMCPPreferences()
+    }
+
+    func setMCPAllowsDelete(_ enabled: Bool) {
+        var preferences = mcpPreferences
+        preferences.allowsDelete = enabled
+        mcpPreferences = preferences
+        persistMCPPreferences()
+    }
+
+    func setMCPAuditLoggingEnabled(_ enabled: Bool) {
+        var preferences = mcpPreferences
+        preferences.auditLoggingEnabled = enabled
+        mcpPreferences = preferences
+        persistMCPPreferences()
+    }
+
+    func setMCPAllowedEventCalendarIDs(_ ids: [String]) {
+        var preferences = mcpPreferences
+        preferences.allowedEventCalendarIDs = ids
+        mcpPreferences = preferences
+        persistMCPPreferences()
+    }
+
+    func setMCPAllowedReminderCalendarIDs(_ ids: [String]) {
+        var preferences = mcpPreferences
+        preferences.allowedReminderCalendarIDs = ids
+        mcpPreferences = preferences
+        persistMCPPreferences()
+    }
+
     func setShowGridLunar(_ enabled: Bool) {
         menuBarPreferences.showGridLunar = enabled
         persistMenuBarPreferences()
@@ -744,6 +795,11 @@ final class SettingsStore: ObservableObject {
     private func persistPomodoroPreferences() {
         guard let data = try? encoder.encode(pomodoroPreferences) else { return }
         userDefaults.set(data, forKey: pomodoroPreferencesKey)
+    }
+
+    private func persistMCPPreferences() {
+        guard let data = try? encoder.encode(mcpPreferences) else { return }
+        userDefaults.set(data, forKey: mcpPreferencesKey)
     }
 
     func syncLaunchAtLoginState() {

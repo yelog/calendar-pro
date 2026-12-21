@@ -2,6 +2,7 @@ import SwiftUI
 
 enum SettingsSidebarItem: String, CaseIterable, Identifiable {
     case general
+    case mcp
     case calendar
     case menuBar
     case pomodoro
@@ -16,6 +17,7 @@ enum SettingsSidebarItem: String, CaseIterable, Identifiable {
     var icon: String {
         switch self {
         case .general: return "gearshape"
+        case .mcp: return "cpu"
         case .calendar: return "calendar"
         case .menuBar: return "menubar.rectangle"
         case .pomodoro: return "timer"
@@ -30,6 +32,7 @@ enum SettingsSidebarItem: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .general: return L("General")
+        case .mcp: return "AI Agent / MCP"
         case .calendar: return L("Calendar Display")
         case .menuBar: return L("Menu Bar")
         case .pomodoro: return L("Pomodoro")
@@ -45,6 +48,8 @@ enum SettingsSidebarItem: String, CaseIterable, Identifiable {
         switch self {
         case .general:
             return L("Set your language, time zone, privacy, panel layout, and shortcuts.")
+        case .mcp:
+            return "连接本机 AI Agent，读取 Calendar Pro 的日历和提醒事项。"
         case .calendar:
             return L("Events appear on the left and incomplete reminders on the right. Longer bars mean more items. Click each count in the calendar panel to toggle its markers. Preview uses sample data.")
         case .menuBar:
@@ -70,6 +75,7 @@ struct SettingsRootView: View {
     @ObservedObject var eventService: EventService
     @ObservedObject var pomodoroStatsStore: PomodoroStatsStore
     let shortcutController: GlobalShortcutController
+    @ObservedObject var mcpController: MCPController
     @StateObject private var regionViewModel: RegionSettingsViewModel
     @State private var selectedItem: SettingsSidebarItem = .general
 
@@ -78,12 +84,14 @@ struct SettingsRootView: View {
         eventService: EventService,
         pomodoroStatsStore: PomodoroStatsStore,
         shortcutController: GlobalShortcutController,
+        mcpController: MCPController,
         holidayRefreshScheduler: HolidayFeedRefreshScheduler? = nil
     ) {
         self.store = store
         self.eventService = eventService
         self.pomodoroStatsStore = pomodoroStatsStore
         self.shortcutController = shortcutController
+        self.mcpController = mcpController
         _regionViewModel = StateObject(
             wrappedValue: RegionSettingsViewModel(
                 store: store,
@@ -133,7 +141,7 @@ struct SettingsRootView: View {
                 get: { selectedItem },
                 set: { if let item = $0 { selectedItem = item } }
             )) {
-                sidebarRows([.general])
+                sidebarRows([.general, .mcp])
                 Section(L("Appearance")) {
                     sidebarRows([.calendar, .menuBar, .region])
                 }
@@ -190,6 +198,8 @@ struct SettingsRootView: View {
         switch selectedItem {
         case .general:
             GeneralSettingsView(store: store, shortcutController: shortcutController)
+        case .mcp:
+            MCPSettingsView(store: store, eventService: eventService, controller: mcpController)
         case .calendar:
             CalendarDisplaySettingsView(store: store)
         case .menuBar:

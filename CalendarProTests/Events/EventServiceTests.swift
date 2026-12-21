@@ -260,6 +260,8 @@ final class EventServiceTests: XCTestCase {
         event.timeZone = calendar.timeZone
         event.isAllDay = false
         event.notes = "Room 1"
+        event.location = "Conference Room"
+        event.url = URL(string: "https://example.com/meeting")
 
         let request = CalendarEventCreationRequest.makeEditing(event, calendar: calendar)
 
@@ -269,6 +271,8 @@ final class EventServiceTests: XCTestCase {
         XCTAssertEqual(request.endDate, endDate)
         XCTAssertFalse(request.isAllDay)
         XCTAssertEqual(request.notes, "Room 1")
+        XCTAssertEqual(request.location, "Conference Room")
+        XCTAssertEqual(request.url, URL(string: "https://example.com/meeting"))
     }
 
     func testEventScheduleValidationRejectsEndBeforeOrEqualToStart() throws {

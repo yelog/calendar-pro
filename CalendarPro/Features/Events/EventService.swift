@@ -22,6 +22,8 @@ struct CalendarEventCreationRequest: Equatable {
     var notes: String?
     var calendar: Calendar = .autoupdatingCurrent
     var datesChanged: Bool = true
+    var location: String? = nil
+    var url: URL? = nil
 
     static func make(
         title: String,
@@ -29,7 +31,9 @@ struct CalendarEventCreationRequest: Equatable {
         schedule: CalendarEventScheduleDraft,
         notes: String?,
         calendar: Calendar? = nil,
-        datesChanged: Bool = true
+        datesChanged: Bool = true,
+        location: String? = nil,
+        url: URL? = nil
     ) throws -> CalendarEventCreationRequest {
         let request = CalendarEventCreationRequest(
             title: title,
@@ -39,7 +43,9 @@ struct CalendarEventCreationRequest: Equatable {
             isAllDay: schedule.isAllDay,
             notes: notes,
             calendar: CalendarItemDateResolver.snapshot(calendar ?? schedule.calendar),
-            datesChanged: datesChanged
+            datesChanged: datesChanged,
+            location: location,
+            url: url
         )
         try request.validateSchedule()
         return request
@@ -92,7 +98,9 @@ struct CalendarEventCreationRequest: Equatable {
             isAllDay: event.isAllDay,
             notes: event.notes,
             calendar: calendar,
-            datesChanged: false
+            datesChanged: false,
+            location: event.location,
+            url: event.url
         )
     }
 
@@ -129,6 +137,7 @@ struct ReminderCreationRequest: Equatable {
     var notes: String?
     var calendar: Calendar = .autoupdatingCurrent
     var datesChanged: Bool = true
+    var hasDueDate: Bool = true
 
     static func makeDefault(
         selectedDate: Date,
@@ -173,12 +182,18 @@ struct ReminderCreationRequest: Equatable {
             includesTime: includesTime,
             notes: reminder.notes,
             calendar: calendar,
-            datesChanged: false
+            datesChanged: false,
+            hasDueDate: components != nil
         )
     }
 
     func applySchedule(to reminder: EKReminder, isNew: Bool = false) {
         guard isNew || datesChanged else { return }
+
+        guard hasDueDate else {
+            reminder.dueDateComponents = nil
+            return
+        }
 
         let originalComponents = isNew ? nil : reminder.dueDateComponents
         var dueCalendar = calendar
@@ -966,6 +981,8 @@ final class EventService: ObservableObject {
         event.title = request.title.trimmingCharacters(in: .whitespacesAndNewlines)
         request.applySchedule(to: event, isNew: true)
         event.notes = normalizedOptionalText(request.notes)
+        event.location = normalizedOptionalText(request.location)
+        event.url = request.url
 
         try eventStore.save(event, span: .thisEvent, commit: true)
         return event
@@ -1025,7 +1042,8 @@ final class EventService: ObservableObject {
         }
     }
 
-    func updateEvent(_ event: EKEvent, with request: CalendarEventCreationRequest) throws {
+    @discardableResult
+    func updateEvent(_ event: EKEvent, with request: CalendarEventCreationRequest) throws -> EKEvent {
         guard isAuthorized else {
             throw NSError(
                 domain: "CalendarPro.EventUpdate",
@@ -1049,8 +1067,11 @@ final class EventService: ObservableObject {
         event.title = request.title.trimmingCharacters(in: .whitespacesAndNewlines)
         request.applySchedule(to: event)
         event.notes = normalizedOptionalText(request.notes)
+        event.location = normalizedOptionalText(request.location)
+        event.url = request.url
 
         try eventStore.save(event, span: .thisEvent, commit: true)
+        return event
     }
 
     func deleteEvent(_ event: EKEvent) throws {

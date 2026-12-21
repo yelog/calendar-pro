@@ -16,3 +16,15 @@
 - 检查设置页中的地区勾选和节假日集合勾选在重启后仍然生效。
 - 发布后验证 `https://raw.githubusercontent.com/yelog/calendar-pro/main/docs/appcast.xml` 与 `https://raw.githubusercontent.com/yelog/calendar-pro/main/docs/appcast-beta.xml` 可访问，且包含当前版本条目。
 - 如果历史版本使用过其他 Sparkle feed 地址，发布后确认旧地址不会返回 `404`；否则需要明确安排一次手动下载安装迁移。
+
+## MCP Bridge 发布验收
+
+- 以 macOS 14.0 为最低部署目标构建 `CalendarPro` 和 `CalendarProMCPBridge`。
+- 检查 `dist/CalendarPro.app/Contents/Helpers/CalendarProMCPBridge` 存在且可执行。
+- 运行 `CalendarProMCPBridge` 的 MCP `initialize` 和 `tools/list`，确认返回 11 个工具，且不依赖 EventKit 权限才能完成握手。
+- 使用 `codesign --verify --deep --strict --verbose=2 dist/CalendarPro.app` 检查主 App、Sparkle.framework 和 Bridge 的嵌套签名。
+- 使用 `codesign -dv --verbose=4 dist/CalendarPro.app/Contents/Helpers/CalendarProMCPBridge` 确认 Bridge 使用 Developer ID Application 和 hardened runtime。
+- 在系统设置中分别授予日历和提醒事项权限，验证来源白名单、写入模式和“允许删除”开关。
+- 验证删除工具先返回预览与确认令牌，过期令牌、重复令牌和版本冲突均不会执行删除。
+- 检查 `~/Library/Application Support/CalendarPro/mcp/audit.jsonl` 权限为 0600，确认日志不含原始备注、链接或参数。
+- 正式发布前使用 `CODESIGN_ENABLED=1`、`APPLE_TEAM_ID`、`APPLE_ID` 和 `APPLE_APP_PASSWORD` 执行签名、公证和 `stapler validate`。没有这些凭据时只执行本地 ad-hoc 验收，不把未公证构建标记为正式发布。

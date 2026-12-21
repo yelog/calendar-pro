@@ -6,11 +6,31 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 DIST_DIR="$REPO_ROOT/dist"
 APP_NAME="CalendarPro"
 BUNDLE_ID="com.yelog.CalendarPro"
+BRIDGE_NAME="CalendarProMCPBridge"
+BRIDGE_RELATIVE_PATH="Contents/Helpers/$BRIDGE_NAME"
 SCHEME="CalendarPro"
 PROJECT="$REPO_ROOT/CalendarPro.xcodeproj"
 
 # Sparkle EdDSA public key for update verification
 SU_PUBLIC_ED_KEY="JNs4xFnQyC/ctt66ecoECywufBn0Q0/RiBgDFc9qeek="
+
+verify_bridge_bundle() {
+    local APP_BUNDLE="${1:?Usage: verify_bridge_bundle <path-to-app>}"
+    local BRIDGE_PATH="$APP_BUNDLE/$BRIDGE_RELATIVE_PATH"
+
+    if [ ! -f "$BRIDGE_PATH" ]; then
+        echo "ERROR: $BRIDGE_NAME is missing from $APP_BUNDLE"
+        echo "       Expected executable at $BRIDGE_PATH"
+        exit 1
+    fi
+
+    if [ ! -x "$BRIDGE_PATH" ]; then
+        echo "ERROR: $BRIDGE_NAME is not executable: $BRIDGE_PATH"
+        exit 1
+    fi
+
+    echo "==> Embedded MCP Bridge found at $BRIDGE_PATH"
+}
 
 # Determine version from git tag, fallback to "0.0.0-dev"
 VERSION="${VERSION:-$(git -C "$REPO_ROOT" describe --tags --abbrev=0 2>/dev/null || echo "0.0.0-dev")}"
@@ -94,6 +114,8 @@ if [ ! -d "$APP_DIR" ]; then
     exit 1
 fi
 
+verify_bridge_bundle "$APP_DIR"
+
 echo "==> Archive created at $ARCHIVE_PATH"
 
 # Step 4: Inject Sparkle SUPublicEDKey into Info.plist
@@ -114,6 +136,7 @@ fi
 DIST_APP="$DIST_DIR/$APP_NAME.app"
 cp -R "$APP_DIR" "$DIST_APP"
 echo "==> App bundle copied to $DIST_APP"
+verify_bridge_bundle "$DIST_APP"
 
 # Step 6: Ad-hoc sign bundle for local distribution
 echo "==> Ad-hoc signing app bundle"
@@ -122,7 +145,7 @@ codesign --force --deep \
     --timestamp=none \
     --identifier "$BUNDLE_ID" \
     "$DIST_APP"
-codesign --verify --verbose=2 "$DIST_APP"
+codesign --verify --deep --strict --verbose=2 "$DIST_APP"
 echo "==> Ad-hoc signing complete"
 
 # Step 7: Code sign the .app bundle (CI only, must happen BEFORE creating DMG)
@@ -132,6 +155,9 @@ if [ "${CODESIGN_ENABLED:-}" = "1" ]; then
 else
     echo "==> Skipping code signing (set CODESIGN_ENABLED=1 to enable)"
 fi
+
+verify_bridge_bundle "$DIST_APP"
+codesign --verify --deep --strict --verbose=2 "$DIST_APP"
 
 # Step 8: Package as .dmg (from the signed .app)
 DMG_NAME="${APP_NAME}-${VERSION}-universal.dmg"

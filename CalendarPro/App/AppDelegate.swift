@@ -24,6 +24,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     lazy var pomodoroStatsStore = PomodoroStatsStore(calendarProvider: { [weak self] in
         self?.settingsStore.displayCalendar ?? .autoupdatingCurrent
     })
+    lazy var mcpController = MCPController(
+        settingsStore: settingsStore,
+        eventService: eventService,
+        calendarProvider: { [weak self] in
+            self?.settingsStore.displayCalendar ?? .autoupdatingCurrent
+        }
+    )
 
     private var statusBarController: StatusBarController?
     private let shortcutController = GlobalShortcutController()
@@ -58,6 +65,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         eventService.checkAuthorizationStatus()
+        mcpController.refresh()
         if isUITestPopoverMode {
             presentUITestWindow()
             return
@@ -87,10 +95,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     func applicationDidBecomeActive(_ notification: Notification) {
         eventService.checkAuthorizationStatus()
+        mcpController.refresh()
         settingsStore.syncLaunchAtLoginState()
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        mcpController.stop()
         shortcutController.stop()
     }
 
@@ -140,6 +150,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 eventService: eventService,
                 pomodoroStatsStore: pomodoroStatsStore,
                 shortcutController: shortcutController,
+                mcpController: mcpController,
                 holidayRefreshScheduler: holidayFeedRefreshScheduler
             )
         )

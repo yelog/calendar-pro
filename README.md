@@ -92,6 +92,7 @@ Calendar Pro 是 macOS 原生菜单栏日历。点开时钟即可查看今天的
 - **番茄钟**：内置番茄工作法计时器，支持阶段结束提醒，菜单栏显示计时状态，含统计面板。
 - **拼假建议**：自动识别法定假日与周末组合，给出拼假机会提示。
 - **日历与提醒事项集成**：基于 EventKit 读取系统日历和提醒事项，可按日历源/列表精细筛选；支持创建、编辑、删除日程和提醒事项。
+- **MCP Agent 集成**：应用包内置 `CalendarProMCPBridge`，支持其他 AI Agent 通过 MCP 查询当天安排、关键词搜索、读取详情，以及按权限创建、更新、完成和二次确认删除日程或提醒事项。配置和安全边界见 [MCP 使用说明](./docs/mcp.md)。
 - **详情体验完善**：点击日程可打开独立详情窗口，展示参会人、备注、日历颜色和会议链接（支持 Zoom、Google Meet、Microsoft Teams、腾讯会议、飞书、Webex、钉钉等平台识别与一键加入）；提醒事项支持完成状态切换和打开系统提醒事项应用。
 - **菜单栏友好**：支持中文日期样式、按分钟或按秒动态刷新、样式变更即时生效、即将开始的事件红点提示。
 - **桌面应用能力**：支持开机启动、Sparkle 自动更新（稳定版与预发布版双通道）、签名打包与 DMG 分发。
@@ -235,8 +236,10 @@ bash scripts/build/package-app.sh
 
 - 解析 Swift Package 依赖
 - 归档通用二进制应用
+- 将 `CalendarProMCPBridge` 嵌入 `CalendarPro.app/Contents/Helpers`
 - 注入 Sparkle 公钥
-- 进行本地 ad-hoc 签名
+- 对 App、Sparkle 和 MCP Bridge 进行本地 ad-hoc 签名
+- 在正式签名模式下使用 Developer ID 对嵌套组件按顺序签名，并执行 hardened runtime 和嵌套签名校验
 - 产出 `dist/CalendarPro-<version>-universal.dmg`
 
 如需正式签名与公证，可结合以下环境变量启用：
@@ -291,6 +294,7 @@ CalendarProUITests/            # UI 测试
 feed/holidays/                 # 远程节假日数据源
 tools/                         # 节假日同步与工程生成工具
 scripts/build/                 # 打包、签名、公证脚本
+CalendarProMCPBridge/          # MCP STDIO Bridge 可执行目标
 docs/                          # appcast 与发布清单
 ```
 

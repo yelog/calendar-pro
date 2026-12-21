@@ -4,6 +4,24 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 ENTITLEMENTS="$REPO_ROOT/CalendarPro/CalendarPro.entitlements"
+BRIDGE_NAME="CalendarProMCPBridge"
+BRIDGE_RELATIVE_PATH="Contents/Helpers/$BRIDGE_NAME"
+
+verify_bridge_bundle() {
+    local APP_DIR="${1:?Usage: verify_bridge_bundle <path-to-app>}"
+    local BRIDGE_PATH="$APP_DIR/$BRIDGE_RELATIVE_PATH"
+
+    if [ ! -f "$BRIDGE_PATH" ]; then
+        echo "ERROR: $BRIDGE_NAME is missing from $APP_DIR"
+        echo "       Expected executable at $BRIDGE_PATH"
+        exit 1
+    fi
+
+    if [ ! -x "$BRIDGE_PATH" ]; then
+        echo "ERROR: $BRIDGE_NAME is not executable: $BRIDGE_PATH"
+        exit 1
+    fi
+}
 
 # ─── Resolve signing identity ───
 resolve_identity() {
@@ -60,6 +78,7 @@ stapler_with_retry() {
 # Signs the .app bundle (must run BEFORE creating DMG)
 cmd_sign() {
     local APP_DIR="${1:?Usage: $0 sign <path-to-app>}"
+    verify_bridge_bundle "$APP_DIR"
     resolve_identity
 
     # Sign embedded frameworks first (inside-out order)
@@ -71,6 +90,14 @@ cmd_sign() {
             "$APP_DIR/Contents/Frameworks/Sparkle.framework"
     fi
 
+    # Sign the embedded MCP Bridge before the app bundle. It has no app
+    # entitlements, but it must use the hardened runtime for notarization.
+    echo "==> Signing embedded MCP Bridge"
+    codesign --force --options runtime \
+        --sign "$SIGNING_IDENTITY" \
+        --timestamp \
+        "$APP_DIR/$BRIDGE_RELATIVE_PATH"
+
     # Sign the main app bundle
     echo "==> Signing main app bundle"
     codesign --force --options runtime \
@@ -81,7 +108,8 @@ cmd_sign() {
 
     # Verify
     echo "==> Verifying signature..."
-    codesign --verify --verbose=2 "$APP_DIR"
+    codesign --verify --verbose=2 "$APP_DIR/$BRIDGE_RELATIVE_PATH"
+    codesign --verify --deep --strict --verbose=2 "$APP_DIR"
     echo "==> App bundle signed successfully"
 }
 
