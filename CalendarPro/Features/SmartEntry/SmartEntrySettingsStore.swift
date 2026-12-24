@@ -307,6 +307,7 @@ final class SmartEntrySettingsStore: ObservableObject {
 
     private let userDefaults: UserDefaults
     private let keychain: any SmartEntryKeychainStoring
+    private var keyPresenceByScope: [String: Bool] = [:]
     private let providerKey = "smartEntryProvider"
     private let endpointKey = "smartEntryCustomEndpoint"
     private let modelKey = "smartEntryCustomModel"
@@ -377,7 +378,15 @@ final class SmartEntrySettingsStore: ObservableObject {
     }
 
     func hasAPIKey(for endpoint: SmartEntryCustomEndpoint) -> Bool {
-        (try? keychain.load(account: endpoint.credentialScope))?.isEmpty == false
+        let scope = endpoint.credentialScope
+        if let cached = keyPresenceByScope[scope] { return cached }
+        let exists = try? keychain.contains(account: scope)
+        keyPresenceByScope[scope] = exists
+        return exists ?? false
+    }
+
+    func clearAPIKeyPresenceCache() {
+        keyPresenceByScope.removeAll()
     }
 
     func apiKey(for endpointRawValue: String, style: SmartEntryAPIStyle = .openAICompatible) throws -> String? {
@@ -424,6 +433,7 @@ final class SmartEntrySettingsStore: ObservableObject {
                 throw SmartEntryAIError.apiKeyForDifferentService
             }
             try keychain.save(configuration.apiKey, account: endpoint.credentialScope)
+            keyPresenceByScope[endpoint.credentialScope] = true
             keyRevision += 1
         }
 
@@ -439,6 +449,7 @@ final class SmartEntrySettingsStore: ObservableObject {
 
     func removeAPIKey(for endpoint: SmartEntryCustomEndpoint) throws {
         try keychain.delete(account: endpoint.credentialScope)
+        keyPresenceByScope[endpoint.credentialScope] = false
         keyRevision += 1
     }
 
@@ -454,6 +465,7 @@ final class SmartEntrySettingsStore: ObservableObject {
             throw SmartEntryAIError.missingAPIKey
         }
         try keychain.save(key, account: destination.credentialScope)
+        keyPresenceByScope[destination.credentialScope] = true
         keyRevision += 1
     }
 
@@ -618,6 +630,7 @@ final class SmartEntryCustomAISettingsModel: ObservableObject {
 
     func reloadFromStore() {
         cancelPendingRequests()
+        store.clearAPIKeyPresenceCache()
         draft = SmartEntryCustomAIDraft(store: store)
         clearModelResults()
         result = nil

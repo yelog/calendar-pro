@@ -1,7 +1,9 @@
 import Foundation
+import LocalAuthentication
 import Security
 
 protocol SmartEntryKeychainStoring {
+    func contains(account: String) throws -> Bool
     func load(account: String) throws -> String?
     func save(_ value: String, account: String) throws
     func delete(account: String) throws
@@ -19,6 +21,24 @@ enum SmartEntryKeychainError: LocalizedError {
 
 struct SystemSmartEntryKeychain: SmartEntryKeychainStoring {
     private let service = "com.yelog.CalendarPro.smartEntry"
+
+    func contains(account: String) throws -> Bool {
+        let context = LAContext()
+        context.interactionNotAllowed = true
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: account,
+            kSecReturnAttributes as String: true,
+            kSecMatchLimit as String: kSecMatchLimitOne,
+            kSecUseAuthenticationContext as String: context
+        ]
+        var attributes: CFTypeRef?
+        let status = SecItemCopyMatching(query as CFDictionary, &attributes)
+        if status == errSecItemNotFound { return false }
+        guard status == errSecSuccess else { throw SmartEntryKeychainError.unexpectedStatus(status) }
+        return true
+    }
 
     func load(account: String) throws -> String? {
         let query: [String: Any] = [

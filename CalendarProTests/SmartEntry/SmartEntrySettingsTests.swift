@@ -245,6 +245,55 @@ final class SmartEntrySettingsTests: XCTestCase {
         XCTAssertEqual(try restored.apiKey(for: localPrefix, style: .openAICompatible), "draft-secret")
     }
 
+    func testSettingsChecksSavedKeyWithoutReadingItsContents() throws {
+        let suite = "SmartEntryKeyPresence-\(UUID())"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let endpoint = try SmartEntryCustomEndpoint(rawValue: "https://example.com/v1")
+        defaults.set(SmartEntryProvider.customAI.rawValue, forKey: "smartEntryProvider")
+        defaults.set(endpoint.style.rawValue, forKey: "smartEntryCustomAPIStyle")
+        defaults.set(endpoint.prefix, forKey: "smartEntryCustomEndpoint")
+        defaults.set("test-model", forKey: "smartEntryCustomModel")
+
+        let keychain = InMemorySmartEntryKeychain()
+        try keychain.save("saved-key", account: endpoint.credentialScope)
+        keychain.loadError = SampleKeychainError()
+        let store = SmartEntrySettingsStore(userDefaults: defaults, keychain: keychain)
+        let model = SmartEntryCustomAISettingsModel(store: store)
+
+        model.reloadFromStore()
+        XCTAssertTrue(model.hasStoredKey)
+        XCTAssertTrue(model.canContactService)
+        XCTAssertTrue(model.canTestConnection)
+        model.setModel("different-model")
+        XCTAssertTrue(model.canSaveConfiguration)
+        XCTAssertTrue(store.isCustomServiceConfigured)
+        XCTAssertEqual(keychain.presenceChecks, [endpoint.credentialScope])
+        XCTAssertTrue(keychain.loadRequests.isEmpty)
+
+        XCTAssertThrowsError(try store.serviceCredentials(for: model.draft)) { error in
+            XCTAssertTrue(error is SampleKeychainError)
+        }
+        XCTAssertTrue(model.hasStoredKey)
+        XCTAssertTrue(model.canContactService)
+        XCTAssertEqual(keychain.loadRequests, [endpoint.credentialScope])
+
+        try store.removeAPIKey(for: endpoint)
+        XCTAssertFalse(model.hasStoredKey)
+        XCTAssertEqual(keychain.presenceChecks, [endpoint.credentialScope])
+        model.setAPIKey("replacement-key")
+        model.saveConfiguration()
+        XCTAssertTrue(model.hasStoredKey)
+        XCTAssertEqual(keychain.presenceChecks, [endpoint.credentialScope])
+        XCTAssertEqual(keychain.loadRequests, [endpoint.credentialScope])
+
+        try keychain.delete(account: endpoint.credentialScope)
+        model.reloadFromStore()
+        XCTAssertFalse(model.hasStoredKey)
+        XCTAssertFalse(model.canContactService)
+        XCTAssertEqual(keychain.presenceChecks, [endpoint.credentialScope, endpoint.credentialScope])
+    }
+
     func testLoopbackAllowsNoKeyWhileRemoteSaveRequiresOne() throws {
         let suite = "SmartEntrySettingsTests-\(UUID())"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))

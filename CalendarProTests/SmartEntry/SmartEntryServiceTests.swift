@@ -4,11 +4,19 @@ import XCTest
 
 final class InMemorySmartEntryKeychain: SmartEntryKeychainStoring {
     private var storage: [String: String] = [:]
+    private(set) var presenceChecks: [String] = []
+    private(set) var loadRequests: [String] = []
     var loadError: Error?
     var saveError: Error?
     var deleteError: Error?
 
+    func contains(account: String) throws -> Bool {
+        presenceChecks.append(account)
+        return storage[account] != nil
+    }
+
     func load(account: String) throws -> String? {
+        loadRequests.append(account)
         if let loadError { throw loadError }
         return storage[account]
     }
