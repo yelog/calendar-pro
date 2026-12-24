@@ -7,6 +7,15 @@
         <language>zh-CN</language>
 
         <item>
+            <title>Version 0.3.7</title>
+            <pubDate>Thu, 24 Dec 2026 13:36:23 +0000</pubDate>
+            <sparkle:version>03799</sparkle:version>
+            <sparkle:shortVersionString>0.3.7</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <description>&lt;h2&gt;CalendarPro 0.3.7&lt;/h2&gt;&lt;h4&gt;Added&lt;/h4&gt;&lt;ul&gt;&lt;li&gt;Show 11 more Gregorian festivals in the Mainland China calendar, including Christmas Eve and Christmas Day, even when annual holiday data is unavailable.&lt;/li&gt;&lt;/ul&gt;&lt;h4&gt;Fixed&lt;/h4&gt;&lt;ul&gt;&lt;li&gt;Keep festival names visible alongside days off and make-up workdays, and show additional same-day festivals in the selected date summary.&lt;/li&gt;&lt;li&gt;Keep Commemorative Festivals disabled after relaunch, including when all holiday sets are turned off.&lt;/li&gt;&lt;/ul&gt;</description>
+            <enclosure url="https://github.com/yelog/calendar-pro/releases/download/v0.3.7/CalendarPro-0.3.7-universal.dmg" length="12542373" type="application/octet-stream" sparkle:edSignature="5HfYs7cJufIMeGu5qW4uxUjVuUyz8kgPlGnA1KtHT3NiUaen+c26FpHzHakICd4Jmh1LS29fZ6JAA7xmiHT5CQ==" />
+        </item>
+        <item>
             <title>Version 0.3.6</title>
             <pubDate>Mon, 21 Dec 2026 08:55:53 +0000</pubDate>
             <sparkle:version>03699</sparkle:version>
