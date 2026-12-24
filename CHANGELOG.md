@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.7] - 2026-12-24
+
+### Added
+- Show 11 more Gregorian festivals in the Mainland China calendar, including Christmas Eve and Christmas Day, even when annual holiday data is unavailable.
+
+### Fixed
+- Keep festival names visible alongside days off and make-up workdays, and show additional same-day festivals in the selected date summary.
+- Keep Commemorative Festivals disabled after relaunch, including when all holiday sets are turned off.
+
 ## [0.3.6] - 2026-12-21
 
 ### Added
