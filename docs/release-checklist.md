@@ -14,6 +14,8 @@
 - 在设置页检查后台刷新成功、使用缓存和失败三种状态都有准确文案，不会把未联网说成“远程数据未更新”。
 - 检查缺失年份会显示“尚未同步”提示，而不是“尚未发布”，且农历与周末仍正常显示。
 - 检查设置页中的地区勾选和节假日集合勾选在重启后仍然生效。
+- 推送标签后，如果 GitHub 报告未分配托管构建机且 `build` 没有执行任何步骤，`retry-release-runner` 最多自动重试两次。
+- 如果重试后仍未分配构建机，确认该版本尚未发布且没有正在运行的发布任务，再从 `main` 手动运行 `release-app`，在 `tag` 中填写原标签。
 - 发布后验证 `https://raw.githubusercontent.com/yelog/calendar-pro/main/docs/appcast.xml` 与 `https://raw.githubusercontent.com/yelog/calendar-pro/main/docs/appcast-beta.xml` 可访问，且包含当前版本条目。
 - 如果历史版本使用过其他 Sparkle feed 地址，发布后确认旧地址不会返回 `404`；否则需要明确安排一次手动下载安装迁移。
 

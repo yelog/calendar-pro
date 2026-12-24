@@ -1,0 +1,38 @@
+name: retry-release-runner
+
+on:
+  workflow_run:
+    workflows: [release-app]
+    types: [completed]
+
+jobs:
+  retry:
+    if: >-
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.path == '.github/workflows/release-app.yml' &&
+      github.event.workflow_run.conclusion == 'failure' &&
+      github.event.workflow_run.run_attempt < 3
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      checks: read
+    steps:
+      - name: Retry only when GitHub could not assign a hosted runner
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+        run: |
+          RUN="repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID"
+          CHECK_URL=$(gh api "$RUN/jobs" | jq -r --argjson attempt "$ATTEMPT" '
+            .jobs[] | select(.name == "build" and .run_attempt == $attempt and
+              .conclusion == "cancelled" and .runner_id == 0 and (.steps | length) == 0)
+            | .check_run_url')
+          if [[ -z "$CHECK_URL" ]]; then
+            exit 0
+          fi
+          MESSAGES=$(gh api "$CHECK_URL/annotations" --jq '.[].message')
+          if [[ "$MESSAGES" == *"The job was not acquired by Runner of type hosted"* ]]; then
+            gh api --method POST "$RUN/rerun-failed-jobs"
+          fi
