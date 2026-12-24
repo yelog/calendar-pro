@@ -93,6 +93,21 @@ final class SelectedDateSummaryTests: XCTestCase {
         XCTAssertEqual(summary.chips.map(\.style), [.primary, .supplemental, .dayOff])
     }
 
+    func testSummaryShowsChristmasFestivalsOnlyWhenTheirSetIsEnabled() {
+        var preferences = makePreferences()
+        for (day, festival) in [(24, "平安夜"), (25, "圣诞节")] {
+            let date = Self.makeDate(year: 2026, month: 12, day: day)
+            preferences.enabledHolidayIDs = [MainlandCNProvider.commemorativeFestivalSetID]
+            let enabled = makeSummary(on: date, preferences: preferences, showsLunarDate: false)
+            XCTAssertEqual(enabled.chips.map(\.text), [festival])
+            XCTAssertEqual(enabled.chips.map(\.style), [.primary])
+
+            preferences.enabledHolidayIDs = [MainlandCNProvider.statutoryHolidaySetID]
+            let disabled = makeSummary(on: date, preferences: preferences)
+            XCTAssertTrue(disabled.chips.isEmpty)
+        }
+    }
+
     func testSummaryUsesCalendarTimeZoneForSolarAndLunarDate() {
         let date = ISO8601DateFormatter().date(from: "2026-02-16T16:30:00Z")!
         var shanghaiCalendar = Calendar(identifier: .gregorian)

@@ -426,6 +426,29 @@ final class CalendarPopoverUITests: XCTestCase {
     }
 
     @MainActor
+    func testMainlandChristmasFestivalsAppearInGridAndSelectedDateSummary() throws {
+        let suiteName = "CalendarPopoverChristmasUITests-\(UUID().uuidString)"
+        let app = XCUIApplication(url: try applicationURL())
+        defer { UserDefaults(suiteName: suiteName)?.removePersistentDomain(forName: suiteName) }
+        try launchApplication(app, environment: [
+            "CALENDAR_PRO_UI_TEST_DEFAULTS_SUITE": suiteName,
+            "CALENDAR_PRO_UI_TEST_NOW": "2026-12-24T04:00:00Z"
+        ], initialZone: "Asia/Shanghai", preferences: holidayPreferences(activeRegionIDs: ["mainland-cn"]))
+        defer { app.terminate() }
+
+        for (date, festival) in [("2026-12-24", "平安夜"), ("2026-12-25", "圣诞节")] {
+            let text = try dayText(date, in: app)
+            XCTAssertTrue(text.contains(festival), text)
+            XCTAssertFalse(text.contains("休"), text)
+            app.descendants(matching: .any)["calendar-day-\(date)"].click()
+            let summary = app.descendants(matching: .any)["calendar-popover-selected-date-summary"]
+            XCTAssertTrue(summary.waitForExistence(timeout: 5))
+            XCTAssertTrue(summary.label.contains(festival), summary.label)
+        }
+        attachScreenshot(app, name: "mainland-christmas-festivals")
+    }
+
+    @MainActor
     func testUnitedKingdom2027ObservedHolidaysAppearInCalendar() throws {
         let app = try launchHolidayCalendar(regions: ["uk"], on: "2027-12-01")
         defer { app.terminate() }

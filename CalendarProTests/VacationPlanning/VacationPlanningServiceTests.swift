@@ -246,6 +246,17 @@ final class VacationPlanningServiceTests: XCTestCase {
         }
     }
 
+    func testWorkdaySummaryDoesNotCountMainlandChristmasFestivalsAsDaysOff() throws {
+        let service = VacationPlanningService(registry: .default, calendar: .gregorianMondayFirst)
+        let summary = try service.workdaySummary(
+            from: makeDate(year: 2026, month: 12, day: 24),
+            through: makeDate(year: 2026, month: 12, day: 25),
+            regionID: "mainland-cn"
+        )
+
+        XCTAssertEqual(summary, WorkdaySummary(totalDays: 2, workdays: 2))
+    }
+
     func testWorkdaySummaryRefusesToGuessMissingYear() {
         let service = VacationPlanningService(registry: .default, calendar: .gregorianMondayFirst)
         XCTAssertThrowsError(try service.workdaySummary(

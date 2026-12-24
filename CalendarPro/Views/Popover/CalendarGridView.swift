@@ -451,10 +451,7 @@ private struct CalendarDayCellView: View {
     }
 
     private var subtitle: String? {
-        if !showLunar, day.subtitleText == day.lunarText {
-            return day.badges.first { $0.text == day.subtitleText }?.text
-        }
-        return day.subtitleText
+        CalendarDayDisplayMetadata.gridSubtitle(for: day, showsLunar: showLunar)
     }
 
     private var visibleSubtitle: String {
@@ -480,7 +477,7 @@ private struct CalendarDayCellView: View {
         for badge in day.badges where badge.kind != .festival && badge.text != subtitle {
             parts.append(badge.text)
         }
-        parts.append(contentsOf: day.supplementalBadges.map(\.text))
+        parts.append(contentsOf: day.supplementalBadges.map(\.text).filter { $0 != subtitle })
         if day.isToday { parts.append(L("Today Nav")) }
         if let badge { parts.append(badge) }
         if !activity.isEmpty {

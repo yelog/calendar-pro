@@ -66,6 +66,55 @@ final class MainlandCNProviderTests: XCTestCase {
         )
     }
 
+    func testMainlandProviderGeneratesCommonGregorianFestivalsWithoutAnAnnualDataset() throws {
+        let provider = MainlandCNProvider()
+        let expected: [(month: Int, day: Int, name: String)] = [
+            (2, 14, "情人节"), (3, 8, "妇女节"), (3, 12, "植树节"), (4, 1, "愚人节"),
+            (5, 4, "青年节"), (5, 12, "母亲节"), (6, 1, "儿童节"), (6, 16, "父亲节"),
+            (9, 10, "教师节"), (10, 31, "万圣夜"), (11, 28, "感恩节"), (12, 24, "平安夜"), (12, 25, "圣诞节")
+        ]
+        let holidays = try provider.holidays(forYear: 2030)
+
+        XCTAssertEqual(provider.datasetAvailability(forYear: 2030), .missing)
+        XCTAssertEqual(holidays.count, expected.count)
+        XCTAssertEqual(Set(holidays.map(\.id)).count, expected.count)
+        for festival in expected {
+            let date = makeDate(year: 2030, month: festival.month, day: festival.day)
+            let occurrence = try XCTUnwrap(holidays.first { $0.name == festival.name }, festival.name)
+            XCTAssertEqual(occurrence.date, date, festival.name)
+            XCTAssertEqual(occurrence.kind, .festival)
+            XCTAssertEqual(occurrence.holidaySetID, MainlandCNProvider.commemorativeFestivalSetID)
+            XCTAssertEqual(occurrence.source, .calculatedGregorian)
+            XCTAssertFalse(occurrence.isObserved)
+            XCTAssertFalse(occurrence.isAdjustmentWorkday)
+        }
+    }
+
+    func testMainlandProviderMergesDistinctFestivalsOnTheSameAdjustmentWorkday() throws {
+        let cacheStore = makeCacheStore(name: #function)
+        defer { try? FileManager.default.removeItem(at: cacheStore.baseURL) }
+        let records = """
+        [
+          {"date":"2026-02-14","name":"情人节","kind":"festival","holidaySetID":"commemorative-festivals"},
+          {"date":"2026-02-14","name":"示例纪念日","kind":"festival","holidaySetID":"commemorative-festivals"},
+          {"date":"2026-02-14","name":"春节调休上班","kind":"workingAdjustmentDay","holidaySetID":"adjustment-workdays","isAdjustmentWorkday":true},
+          {"date":"2026-12-24","name":"示例纪念日","kind":"festival","holidaySetID":"commemorative-festivals"}
+        ]
+        """
+        try cacheStore.saveHolidayData(Data(records.utf8), regionID: "mainland-cn", year: 2026)
+        let provider = MainlandCNProvider(cacheStore: cacheStore)
+        let holidays = try provider.holidays(forYear: 2026)
+        let february = holidays.filter { $0.date == makeDate(year: 2026, month: 2, day: 14) }
+        let december = holidays.filter { $0.date == makeDate(year: 2026, month: 12, day: 24) }
+
+        XCTAssertEqual(provider.datasetAvailability(forYear: 2026), .cache)
+        XCTAssertEqual(february.map(\.name), ["情人节", "示例纪念日", "春节调休上班"])
+        XCTAssertEqual(february.first?.source, .remoteFeed)
+        XCTAssertEqual(Set(february.map(\.id)).count, 3)
+        XCTAssertEqual(december.map(\.name), ["示例纪念日", "平安夜"])
+        XCTAssertEqual(Set(december.map(\.id)).count, 2)
+    }
+
     func testMainlandProviderIncludesPublished2027Schedule() throws {
         let provider = MainlandCNProvider()
         let holidays = try provider.holidays(forYear: 2027)

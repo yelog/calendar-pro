@@ -174,18 +174,18 @@ struct BundledHolidayDataLoader {
                 )
             }
 
-            if
-                let existingWorkStatus = workStatusByDate[record.date],
-                existingWorkStatus != (record.kind == .workingAdjustmentDay)
-            {
-                throw HolidayProviderError.invalidRecord(
-                    "\(regionID)-\(record.date): conflicting holiday and workday records"
-                )
+            let occurrenceID = "\(regionID)-\(record.date)-\(record.holidaySetID)-\(record.kind.rawValue)"
+            if record.kind != .festival {
+                if let existingWorkStatus = workStatusByDate[record.date], existingWorkStatus != isAdjustmentWorkday {
+                    throw HolidayProviderError.invalidRecord(
+                        "\(regionID)-\(record.date): conflicting holiday and workday records"
+                    )
+                }
+                workStatusByDate[record.date] = isAdjustmentWorkday
             }
-            workStatusByDate[record.date] = record.kind == .workingAdjustmentDay
 
             let occurrence = HolidayOccurrence(
-                id: "\(regionID)-\(record.date)-\(record.holidaySetID)-\(record.kind.rawValue)",
+                id: record.kind == .festival ? "\(occurrenceID)-\(trimmedName)" : occurrenceID,
                 regionID: regionID,
                 date: date,
                 scheduleYear: record.sourceScheduleYear ?? calendar.component(.year, from: date),

@@ -45,7 +45,7 @@ struct CalendarDayFactory {
         )
         let badges = holidays.filter { $0.regionID == preferences.workRegionID }.map(\.dayBadge)
         let lunarText = lunarDescriptor.displayText(style: lunarDisplayStyle(from: preferences))
-        let subtitle = subtitleText(for: date, lunarText: lunarText, badges: badges)
+        let subtitle = subtitleText(for: date, lunarText: lunarText, lunarSemantic: lunarDescriptor.displaySemantic, badges: badges)
 
         return CalendarDay(
             date: date,
@@ -109,7 +109,9 @@ struct CalendarDayFactory {
             let holidays = holidayMap[calendar.startOfDay(for: day.date)] ?? []
             let resolvedBadges = holidays.filter { $0.regionID == preferences.workRegionID }.map(\.dayBadge)
             let lunarText = lunarDescriptor.displayText(style: lunarDisplayStyle(from: preferences))
-            let subtitle = subtitleText(for: day.date, lunarText: lunarText, badges: resolvedBadges)
+            let subtitle = subtitleText(
+                for: day.date, lunarText: lunarText, lunarSemantic: lunarDescriptor.displaySemantic, badges: resolvedBadges
+            )
 
             return CalendarDay(
                 date: day.date,
@@ -191,21 +193,18 @@ struct CalendarDayFactory {
         }
     }
 
-    private func subtitleText(for date: Date, lunarText: String?, badges: [DayBadge]) -> String? {
-        guard let badge = badges.first else {
-            return lunarText
+    private func subtitleText(
+        for date: Date, lunarText: String, lunarSemantic: LunarTextSemantic, badges: [DayBadge]
+    ) -> String {
+        for badge in badges {
+            if badge.kind == .publicHoliday
+                || (badge.kind == .statutoryHoliday && shouldShowStatutoryHolidayName(badge.text, on: date, lunarText: lunarText)) {
+                return badge.text
+            }
         }
 
-        switch badge.kind {
-        case .festival, .publicHoliday:
-            return badge.text
-        case .workingAdjustmentDay:
-            return lunarText
-        case .statutoryHoliday:
-            return shouldShowStatutoryHolidayName(badge.text, on: date, lunarText: lunarText)
-                ? badge.text
-                : lunarText ?? badge.text
-        }
+        guard lunarSemantic == .regular else { return lunarText }
+        return badges.first { $0.kind == .festival }?.text ?? lunarText
     }
 
     private func supplementalBadges(primarySubtitleText: String?, badges: [DayBadge]) -> [DayBadge] {
@@ -215,8 +214,8 @@ struct CalendarDayFactory {
         }
     }
 
-    private func shouldShowStatutoryHolidayName(_ holidayName: String, on date: Date, lunarText: String?) -> Bool {
-        if let lunarText, holidayName == lunarText || holidayName == "\(lunarText)节" {
+    private func shouldShowStatutoryHolidayName(_ holidayName: String, on date: Date, lunarText: String) -> Bool {
+        if holidayName == lunarText || holidayName == "\(lunarText)节" {
             return true
         }
 

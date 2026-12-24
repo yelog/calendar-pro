@@ -21,6 +21,8 @@ final class SettingsStore: ObservableObject {
     private let encoder = JSONEncoder()
     private let decoder = JSONDecoder()
     private let menuBarPreferencesKey = "menuBarPreferences"
+    private let commemorativeFestivalMigrationVersionKey = "commemorativeFestivalMigrationVersion"
+    private static let noHolidaySetSelection = ["no-holiday-sets"]
     private let pomodoroPreferencesKey = "pomodoroPreferences"
     private let appLanguageKey = "appLanguage"
     private let timeZoneIdentifierKey = "appTimeZoneIdentifier"
@@ -58,8 +60,9 @@ final class SettingsStore: ObservableObject {
             self.appLanguage = .simplifiedChinese
         }
 
+        let savedMenuBarPreferences = userDefaults.data(forKey: menuBarPreferencesKey)
         if
-            let data = userDefaults.data(forKey: menuBarPreferencesKey),
+            let data = savedMenuBarPreferences,
             let decoded = try? decoder.decode(MenuBarPreferences.self, from: data)
         {
             menuBarPreferences = decoded
@@ -76,7 +79,7 @@ final class SettingsStore: ObservableObject {
             pomodoroPreferences = .default
         }
 
-        migrateMenuBarPreferencesIfNeeded()
+        migrateCommemorativeFestivalSelection(from: savedMenuBarPreferences)
         syncLaunchAtLoginState()
     }
 
@@ -224,7 +227,10 @@ final class SettingsStore: ObservableObject {
         persistPomodoroPreferences()
     }
 
-    private func migrateMenuBarPreferencesIfNeeded() {
+    private func migrateCommemorativeFestivalSelection(from data: Data?) {
+        guard userDefaults.integer(forKey: commemorativeFestivalMigrationVersionKey) < 1 else { return }
+        defer { userDefaults.set(1, forKey: commemorativeFestivalMigrationVersionKey) }
+
         guard !menuBarPreferences.enabledHolidayIDs.isEmpty else { return }
         guard !menuBarPreferences.enabledHolidayIDs.contains(MainlandCNProvider.commemorativeFestivalSetID) else { return }
 
@@ -233,6 +239,8 @@ final class SettingsStore: ObservableObject {
             MainlandCNProvider.adjustmentWorkdaySetID
         ]
         guard menuBarPreferences.enabledHolidayIDs.contains(where: mainlandSetIDs.contains) else { return }
+        guard let data, let savedPreferences = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+              savedPreferences["weatherProvider"] == nil else { return }
 
         var prefs = menuBarPreferences
         prefs.enabledHolidayIDs.append(MainlandCNProvider.commemorativeFestivalSetID)
@@ -300,11 +308,10 @@ final class SettingsStore: ObservableObject {
     }
 
     func setHolidaySetEnabled(_ isEnabled: Bool, holidaySetID: String, allKnownSetIDs: [String]) {
-        var enabledSetIDs = Set(menuBarPreferences.enabledHolidayIDs)
-
-        if enabledSetIDs.isEmpty {
-            enabledSetIDs = Set(allKnownSetIDs)
-        }
+        let knownSetIDs = Set(allKnownSetIDs)
+        guard knownSetIDs.contains(holidaySetID) else { return }
+        let currentSelection = menuBarPreferences.enabledHolidayIDs
+        var enabledSetIDs = currentSelection.isEmpty ? knownSetIDs : knownSetIDs.intersection(currentSelection)
 
         if isEnabled {
             enabledSetIDs.insert(holidaySetID)
@@ -313,8 +320,10 @@ final class SettingsStore: ObservableObject {
         }
 
         var prefs = menuBarPreferences
-        if enabledSetIDs.count == allKnownSetIDs.count {
+        if enabledSetIDs == knownSetIDs {
             prefs.enabledHolidayIDs = []
+        } else if enabledSetIDs.isEmpty {
+            prefs.enabledHolidayIDs = Self.noHolidaySetSelection
         } else {
             prefs.enabledHolidayIDs = allKnownSetIDs.filter { enabledSetIDs.contains($0) }
         }

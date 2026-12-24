@@ -248,7 +248,7 @@ final class SettingsStoreTests: XCTestCase {
             "statutory-holidays",
             "adjustment-workdays"
         ]
-        try userDefaults.setEncodedMenuBarPreferences(preferences)
+        try userDefaults.setLegacyHolidayPreferences(preferences)
 
         let store = makeStore(userDefaults: userDefaults)
 
@@ -261,8 +261,8 @@ final class SettingsStoreTests: XCTestCase {
             ]
         )
 
-        let reloaded = makeStore(userDefaults: userDefaults)
-        XCTAssertEqual(reloaded.menuBarPreferences.enabledHolidayIDs, store.menuBarPreferences.enabledHolidayIDs)
+        try userDefaults.setLegacyHolidayPreferences(preferences)
+        XCTAssertEqual(makeStore(userDefaults: userDefaults).menuBarPreferences.enabledHolidayIDs, preferences.enabledHolidayIDs)
     }
 
     func testMainlandHolidayMigrationPreservesExplicitOptOutWhenAllMainlandSetsWereDisabled() throws {
@@ -271,11 +271,61 @@ final class SettingsStoreTests: XCTestCase {
         var preferences = MenuBarPreferences.default
         preferences.activeRegionIDs = ["mainland-cn"]
         preferences.enabledHolidayIDs = ["public-holidays"]
-        try userDefaults.setEncodedMenuBarPreferences(preferences)
+        try userDefaults.setLegacyHolidayPreferences(preferences)
 
         let store = makeStore(userDefaults: userDefaults)
 
         XCTAssertFalse(store.menuBarPreferences.enabledHolidayIDs.contains(MainlandCNProvider.commemorativeFestivalSetID))
+    }
+
+    func testUpgradePreservesSavedCommemorativeFestivalOptOut() throws {
+        let userDefaults = makeIsolatedUserDefaults()
+        var preferences = MenuBarPreferences.previewShort
+        preferences.enabledHolidayIDs = [
+            MainlandCNProvider.statutoryHolidaySetID,
+            MainlandCNProvider.adjustmentWorkdaySetID
+        ]
+        try userDefaults.setEncodedMenuBarPreferences(preferences)
+
+        let store = makeStore(userDefaults: userDefaults)
+        XCTAssertEqual(store.menuBarPreferences.enabledHolidayIDs, preferences.enabledHolidayIDs)
+    }
+
+    func testCommemorativeFestivalTogglePersistsWhenTurnedOffAndBackOn() {
+        let userDefaults = makeIsolatedUserDefaults()
+        let store = makeStore(userDefaults: userDefaults)
+        let knownSets = MainlandCNProvider().descriptor.availableHolidaySets.map(\.id)
+        let commemorative = MainlandCNProvider.commemorativeFestivalSetID
+        store.setHolidaySetEnabled(false, holidaySetID: commemorative, allKnownSetIDs: knownSets)
+
+        let reloaded = makeStore(userDefaults: userDefaults)
+        XCTAssertEqual(reloaded.menuBarPreferences.enabledHolidayIDs, knownSets.filter { $0 != commemorative })
+
+        reloaded.setHolidaySetEnabled(true, holidaySetID: commemorative, allKnownSetIDs: knownSets)
+        XCTAssertTrue(makeStore(userDefaults: userDefaults).menuBarPreferences.enabledHolidayIDs.isEmpty)
+    }
+
+    func testDisablingTheLastHolidaySetKeepsAllSetsOffAfterReload() throws {
+        let userDefaults = makeIsolatedUserDefaults()
+        let knownSets = HolidayProviderRegistry.default.providers.flatMap { $0.descriptor.availableHolidaySets.map(\.id) }
+        let commemorative = MainlandCNProvider.commemorativeFestivalSetID
+        var preferences = MenuBarPreferences.previewShort
+        preferences.enabledHolidayIDs = [commemorative]
+        try userDefaults.setEncodedMenuBarPreferences(preferences)
+        let store = makeStore(userDefaults: userDefaults)
+        store.setHolidaySetEnabled(false, holidaySetID: commemorative, allKnownSetIDs: knownSets)
+
+        let reloaded = makeStore(userDefaults: userDefaults)
+        let viewModel = RegionSettingsViewModel(store: reloaded)
+        XCTAssertTrue(viewModel.availableRegions.flatMap(\.holidaySets).allSatisfy { !$0.isEnabled })
+        let factory = CalendarDayFactory.makePreview()
+        let date = try XCTUnwrap(Calendar.gregorianMondayFirst.date(from: DateComponents(year: 2026, month: 12, day: 25)))
+        XCTAssertTrue(try factory.makeDay(for: date, preferences: reloaded.menuBarPreferences).badges.isEmpty)
+
+        viewModel.setHolidaySetEnabled(true, holidaySetID: commemorative)
+        let enabled = makeStore(userDefaults: userDefaults).menuBarPreferences
+        XCTAssertEqual(enabled.enabledHolidayIDs, [commemorative])
+        XCTAssertEqual(try factory.makeDay(for: date, preferences: enabled).subtitleText, "圣诞节")
     }
 
     func testSetShowEvents() {
@@ -1074,6 +1124,13 @@ private enum StubError: LocalizedError {
 }
 
 private extension UserDefaults {
+    func setLegacyHolidayPreferences(_ preferences: MenuBarPreferences) throws {
+        let data = try JSONEncoder().encode(preferences)
+        var snapshot = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        snapshot.removeValue(forKey: "weatherProvider")
+        set(try JSONSerialization.data(withJSONObject: snapshot), forKey: "menuBarPreferences")
+    }
+
     func setEncodedMenuBarPreferences(_ preferences: MenuBarPreferences) throws {
         let data = try JSONEncoder().encode(preferences)
         set(data, forKey: "menuBarPreferences")

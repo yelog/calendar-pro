@@ -47,7 +47,10 @@ struct MainlandCNProvider: HolidayProvider {
             $0.makeOccurrence(year: year, regionID: descriptor.id)
         }
 
-        return Self.deduplicated(loaded + generated)
+        let loadedFestivals = Dictionary(grouping: loaded.filter { $0.kind == .festival }, by: \.date)
+        return loaded + generated.filter { festival in
+            loadedFestivals[festival.date]?.contains { $0.name == festival.name } != true
+        }
     }
 
     func datasetAvailability(forYear year: Int) -> HolidayDatasetAvailability {
@@ -72,48 +75,56 @@ struct MainlandCNProvider: HolidayProvider {
     }
 
     private static let gregorianFestivalRules: [GregorianFestivalRule] = [
-        GregorianFestivalRule(name: "母亲节", month: 5, weekday: 1, weekdayOrdinal: 2),
-        GregorianFestivalRule(name: "父亲节", month: 6, weekday: 1, weekdayOrdinal: 3)
+        .init(id: "valentines-day", name: "情人节", dateRule: .fixed(month: 2, day: 14)),
+        .init(id: "womens-day", name: "妇女节", dateRule: .fixed(month: 3, day: 8)),
+        .init(id: "arbor-day", name: "植树节", dateRule: .fixed(month: 3, day: 12)),
+        .init(id: "april-fools-day", name: "愚人节", dateRule: .fixed(month: 4, day: 1)),
+        .init(id: "youth-day", name: "青年节", dateRule: .fixed(month: 5, day: 4)),
+        .init(id: "mothers-day", name: "母亲节", dateRule: .nthWeekday(month: 5, weekday: 1, ordinal: 2)),
+        .init(id: "childrens-day", name: "儿童节", dateRule: .fixed(month: 6, day: 1)),
+        .init(id: "fathers-day", name: "父亲节", dateRule: .nthWeekday(month: 6, weekday: 1, ordinal: 3)),
+        .init(id: "teachers-day", name: "教师节", dateRule: .fixed(month: 9, day: 10)),
+        .init(id: "halloween", name: "万圣夜", dateRule: .fixed(month: 10, day: 31)),
+        .init(id: "thanksgiving-us", name: "感恩节", dateRule: .nthWeekday(month: 11, weekday: 5, ordinal: 4)),
+        .init(id: "christmas-eve", name: "平安夜", dateRule: .fixed(month: 12, day: 24)),
+        .init(id: "christmas-day", name: "圣诞节", dateRule: .fixed(month: 12, day: 25))
     ]
-
-    private static func deduplicated(_ holidays: [HolidayOccurrence]) -> [HolidayOccurrence] {
-        var seenIDs: Set<String> = []
-        return holidays.filter { holiday in
-            seenIDs.insert(holiday.id).inserted
-        }
-    }
 }
 
 private struct GregorianFestivalRule {
+    enum DateRule {
+        case fixed(month: Int, day: Int)
+        case nthWeekday(month: Int, weekday: Int, ordinal: Int)
+    }
+
+    let id: String
     let name: String
-    let month: Int
-    let weekday: Int
-    let weekdayOrdinal: Int
+    let dateRule: DateRule
 
     func makeOccurrence(year: Int, regionID: String) -> HolidayOccurrence? {
         let calendar = Self.calendar
-        let components = DateComponents(
-            calendar: calendar,
-            timeZone: calendar.timeZone,
-            year: year,
-            month: month,
-            weekday: weekday,
-            weekdayOrdinal: weekdayOrdinal
-        )
+        let components: DateComponents
+        switch dateRule {
+        case let .fixed(month, day):
+            components = DateComponents(year: year, month: month, day: day)
+        case let .nthWeekday(month, weekday, ordinal):
+            components = DateComponents(year: year, month: month, weekday: weekday, weekdayOrdinal: ordinal)
+        }
 
-        guard let date = components.date else { return nil }
+        guard let date = calendar.date(from: components) else { return nil }
         let dayComponents = calendar.dateComponents([.year, .month, .day], from: date)
         guard
             dayComponents.year == year,
-            dayComponents.month == month,
-            let day = dayComponents.day
+            let month = dayComponents.month, month == components.month,
+            let day = dayComponents.day,
+            components.day.map({ $0 == day }) ?? true
         else {
             return nil
         }
 
         let dateID = String(format: "%04d-%02d-%02d", year, month, day)
         return HolidayOccurrence(
-            id: "\(regionID)-\(dateID)-\(MainlandCNProvider.commemorativeFestivalSetID)-\(HolidayKind.festival.rawValue)",
+            id: "\(regionID)-\(dateID)-\(MainlandCNProvider.commemorativeFestivalSetID)-\(id)",
             regionID: regionID,
             date: date,
             scheduleYear: year,

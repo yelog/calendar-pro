@@ -136,6 +136,11 @@ enum CalendarDayDisplayMetadata {
         return "+\(day.supplementalBadges.count)"
     }
 
+    static func gridSubtitle(for day: CalendarDay, showsLunar: Bool) -> String? {
+        guard !showsLunar, day.subtitleText == day.lunarText else { return day.subtitleText }
+        return day.badges.first { $0.text == day.subtitleText || $0.kind == .festival }?.text
+    }
+
     static func selectedDaySummaryTitle(
         for date: Date,
         calendar: Calendar = .autoupdatingCurrent,

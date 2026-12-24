@@ -62,3 +62,13 @@
 - `xcodebuild test -project CalendarPro.xcodeproj -scheme CalendarPro -destination 'platform=macOS' -only-testing:CalendarProTests/CalendarDayFactoryTests`
 - `xcodebuild test -project CalendarPro.xcodeproj -scheme CalendarPro -destination 'platform=macOS' -only-testing:CalendarProTests/SettingsStoreTests`
 - `xcodebuild build -project CalendarPro.xcodeproj -scheme CalendarPro -destination 'platform=macOS'`
+
+## 2026-12-24 扩充公历纪念日
+
+中国大陆的「纪念节日」增加固定月日规则，保留按月内第几个星期几计算的规则。节日按公历日期逐年在本地生成。法定假期和补班继续用年度数据，纪念节日只提供名称。美国感恩节按 11 月第四个星期四生成。
+
+月历副标题依次选取工作地区的法定节日正日或公众假期、传统农历节日、节气、公历纪念日和普通农历。调休与放假标记由工作地区的班休数据决定。同日其余公历纪念日保留在选中日摘要与悬停提示中。关闭农历时，可显示同日的公历纪念日。
+
+旧设置首次加载时记录纪念节日迁移版本。`weatherProvider` 字段在纪念节日开关上线后加入，包含该字段的设置保留原有选择。更早的格式缺少该字段，且无法区分开关上线前的设置和早期版本中手动关闭的设置，沿用原有迁移规则。用户关闭最后一个节日集合时，保存全关状态以区分默认全开。
+
+手动验收可将工作地区设为中国大陆，打开 2026 年 12 月并依次选择 24、25 日，核对月历与选中日摘要中的节日名称。关闭「纪念节日」并重启，核对名称隐藏且 2027 年元旦的班休标记仍正常。

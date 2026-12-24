@@ -233,6 +233,86 @@ final class CalendarDayFactoryTests: XCTestCase {
         XCTAssertTrue(mothersDay.badges.contains { $0.kind == .festival && $0.text == "母亲节" })
     }
 
+    func testGregorianFestivalsKeepTheirNamesAlongsideDaysOffAndAdjustmentWorkdays() throws {
+        let factory = CalendarDayFactory.makePreview()
+        let preferences = MenuBarPreferences.previewShort
+        for (month, day, festival, status, statusLabel) in [
+            (2, 14, "情人节", CalendarDay.WorkStatus.adjustedWorkday, "班"),
+            (5, 4, "青年节", .dayOff, "休")
+        ] {
+            let date = makeDate(year: 2026, month: month, day: day)
+            let days = try factory.makeMonthGrid(for: date, preferences: preferences)
+            let cell = try XCTUnwrap(days.first { $0.date == date })
+            let single = try factory.makeDay(for: date, preferences: preferences)
+
+            XCTAssertEqual(single, cell)
+            XCTAssertEqual(cell.subtitleText, festival)
+            XCTAssertEqual(cell.workStatus, status)
+            XCTAssertEqual(
+                CalendarDayDisplayMetadata.selectedDayMetadataTexts(for: cell, offText: "休", workText: "班"),
+                [festival, statusLabel]
+            )
+        }
+    }
+
+    func testMainlandChristmasFallsOnTheSameCivilDatesAcrossTimeZones() throws {
+        for zone in ["Asia/Shanghai", "America/Los_Angeles"] {
+            var calendar = Calendar.gregorianMondayFirst
+            calendar.timeZone = try XCTUnwrap(TimeZone(identifier: zone))
+            let factory = CalendarDayFactory(calendar: calendar)
+            let month = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 12, day: 1)))
+            let days = try factory.makeMonthGrid(for: month, preferences: .previewShort)
+
+            for (day, festival) in [(24, "平安夜"), (25, "圣诞节")] {
+                let cell = try XCTUnwrap(days.first { $0.isInDisplayedMonth && $0.solarText == String(day) })
+                XCTAssertEqual(cell.subtitleText, festival, zone)
+                XCTAssertEqual(CalendarDayDisplayMetadata.gridSubtitle(for: cell, showsLunar: false), festival)
+                XCTAssertNil(cell.workStatus)
+            }
+        }
+    }
+
+    func testSameDayCommemorativeFestivalsRemainInTheSelectedDateSummary() throws {
+        let cache = HolidayCacheStore(baseURL: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString))
+        defer { try? FileManager.default.removeItem(at: cache.baseURL) }
+        let records = """
+        [
+          {"date":"2026-12-24","name":"示例纪念日","kind":"festival","holidaySetID":"commemorative-festivals"}
+        ]
+        """
+        try cache.saveHolidayData(Data(records.utf8), regionID: "mainland-cn", year: 2026)
+        let registry = HolidayProviderRegistry(providers: [MainlandCNProvider(cacheStore: cache)])
+        let factory = CalendarDayFactory(calendar: .gregorianMondayFirst, registry: registry)
+        let date = makeDate(year: 2026, month: 12, day: 24)
+        let cell = try factory.makeDay(for: date, preferences: .previewShort)
+
+        XCTAssertEqual(cell.subtitleText, "平安夜")
+        XCTAssertEqual(cell.supplementalBadges.map(\.text), ["示例纪念日"])
+        XCTAssertNil(cell.workStatus)
+        XCTAssertEqual(
+            CalendarDayDisplayMetadata.selectedDayMetadataTexts(for: cell, offText: "休", workText: "班"),
+            ["平安夜", "示例纪念日"]
+        )
+    }
+
+    func testPublicHolidayRemainsPrimaryWhenGregorianFestivalFallsOnTheSameDay() throws {
+        var preferences = MenuBarPreferences.previewShort
+        preferences.activeRegionIDs = ["hong-kong", "mainland-cn"]
+        let factory = CalendarDayFactory.makePreview()
+        let date = makeDate(year: 2026, month: 12, day: 25)
+        let christmas = try factory.makeDay(for: date, preferences: preferences)
+
+        XCTAssertEqual(christmas.subtitleText, "Christmas Day")
+        XCTAssertEqual(christmas.workStatus, .dayOff)
+        XCTAssertTrue(christmas.supplementalBadges.contains { $0.kind == .festival && $0.text.hasSuffix(" · 圣诞节") })
+
+        preferences.activeRegionIDs.reverse()
+        let mainland = try factory.makeDay(for: date, preferences: preferences)
+        XCTAssertEqual(mainland.subtitleText, "圣诞节")
+        XCTAssertNil(mainland.workStatus)
+        XCTAssertTrue(mainland.supplementalBadges.contains { $0.kind == .publicHoliday })
+    }
+
     func testMonthGridKeepsSupplementalFestivalWhenSolarTermIsPrimarySubtitle() throws {
         var preferences = MenuBarPreferences.default
         preferences.activeRegionIDs = ["mainland-cn"]
@@ -244,6 +324,7 @@ final class CalendarDayFactoryTests: XCTestCase {
         XCTAssertEqual(fathersDay.subtitleText, "夏至")
         XCTAssertTrue(fathersDay.badges.contains { $0.kind == .festival && $0.text == "父亲节" })
         XCTAssertEqual(fathersDay.supplementalBadges.map(\.text), ["父亲节"])
+        XCTAssertEqual(CalendarDayDisplayMetadata.gridSubtitle(for: fathersDay, showsLunar: false), "父亲节")
         XCTAssertEqual(CalendarDayDisplayMetadata.supplementalIndicatorText(for: fathersDay), "+1")
         XCTAssertEqual(
             CalendarDayDisplayMetadata.selectedDayMetadataTexts(for: fathersDay, offText: "休", workText: "班"),
