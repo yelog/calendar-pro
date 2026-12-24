@@ -189,6 +189,7 @@ final class CalendarDayFactoryTests: XCTestCase {
         let nationalDay = try XCTUnwrap(days.first { $0.solarText == "1" && $0.isInDisplayedMonth })
         XCTAssertTrue(nationalDay.badges.contains { $0.kind == .publicHoliday })
         XCTAssertEqual(nationalDay.subtitleText, "National Day")
+        XCTAssertEqual(CalendarGridSubtitleStyle(day: nationalDay, subtitle: nationalDay.subtitleText), .festival)
     }
 
     func testMonthGridShowsTraditionalFestivalNameOnlyOnActualFestivalDateAcrossHolidayBreak() throws {
@@ -220,6 +221,8 @@ final class CalendarDayFactoryTests: XCTestCase {
         XCTAssertEqual(newYearsDay.subtitleText, "元旦")
         XCTAssertEqual(holidayBridgeDay.subtitleText, holidayBridgeDay.lunarText)
         XCTAssertTrue(holidayBridgeDay.badges.contains { $0.kind == .statutoryHoliday && $0.text == "元旦" })
+        XCTAssertEqual(CalendarGridSubtitleStyle(day: newYearsDay, subtitle: newYearsDay.subtitleText), .festival)
+        XCTAssertEqual(CalendarGridSubtitleStyle(day: holidayBridgeDay, subtitle: holidayBridgeDay.subtitleText), .regular)
     }
 
     func testMonthGridDecoratesMainlandGregorianObservanceFestival() throws {
@@ -231,6 +234,30 @@ final class CalendarDayFactoryTests: XCTestCase {
         let mothersDay = try XCTUnwrap(days.first { $0.solarText == "10" && $0.isInDisplayedMonth })
 
         XCTAssertTrue(mothersDay.badges.contains { $0.kind == .festival && $0.text == "母亲节" })
+    }
+
+    func testNovemberGridStylesFestivalsAndSolarTermsSeparatelyFromLunarDates() throws {
+        let factory = CalendarDayFactory.makePreview()
+        let month = factory.makeVisibleMonth(
+            for: makeDate(year: 2026, month: 11, day: 1), preferences: .previewShort
+        )
+
+        for (monthNumber, dayNumber, expectedText, expectedStyle, isInMonth) in [
+            (10, 31, "万圣夜", CalendarGridSubtitleStyle.festival, false),
+            (11, 7, "立冬", .solarTerm, true),
+            (11, 21, "十三", .regular, true),
+            (11, 22, "小雪", .solarTerm, true),
+            (11, 26, "感恩节", .festival, true)
+        ] {
+            let date = makeDate(year: 2026, month: monthNumber, day: dayNumber)
+            let day = try XCTUnwrap(month.days.first { $0.date == date })
+            let subtitle = CalendarDayDisplayMetadata.gridSubtitle(for: day, showsLunar: true)
+
+            XCTAssertEqual(day.isInDisplayedMonth, isInMonth, expectedText)
+            XCTAssertEqual(subtitle, expectedText)
+            XCTAssertEqual(CalendarGridSubtitleStyle(day: day, subtitle: subtitle), expectedStyle, expectedText)
+            XCTAssertNil(day.workStatus, expectedText)
+        }
     }
 
     func testGregorianFestivalsKeepTheirNamesAlongsideDaysOffAndAdjustmentWorkdays() throws {
@@ -248,6 +275,7 @@ final class CalendarDayFactoryTests: XCTestCase {
             XCTAssertEqual(single, cell)
             XCTAssertEqual(cell.subtitleText, festival)
             XCTAssertEqual(cell.workStatus, status)
+            XCTAssertEqual(CalendarGridSubtitleStyle(day: cell, subtitle: cell.subtitleText), .festival)
             XCTAssertEqual(
                 CalendarDayDisplayMetadata.selectedDayMetadataTexts(for: cell, offText: "休", workText: "班"),
                 [festival, statusLabel]
@@ -324,7 +352,10 @@ final class CalendarDayFactoryTests: XCTestCase {
         XCTAssertEqual(fathersDay.subtitleText, "夏至")
         XCTAssertTrue(fathersDay.badges.contains { $0.kind == .festival && $0.text == "父亲节" })
         XCTAssertEqual(fathersDay.supplementalBadges.map(\.text), ["父亲节"])
-        XCTAssertEqual(CalendarDayDisplayMetadata.gridSubtitle(for: fathersDay, showsLunar: false), "父亲节")
+        let subtitleWithoutLunar = CalendarDayDisplayMetadata.gridSubtitle(for: fathersDay, showsLunar: false)
+        XCTAssertEqual(subtitleWithoutLunar, "父亲节")
+        XCTAssertEqual(CalendarGridSubtitleStyle(day: fathersDay, subtitle: fathersDay.subtitleText), .solarTerm)
+        XCTAssertEqual(CalendarGridSubtitleStyle(day: fathersDay, subtitle: subtitleWithoutLunar), .festival)
         XCTAssertEqual(CalendarDayDisplayMetadata.supplementalIndicatorText(for: fathersDay), "+1")
         XCTAssertEqual(
             CalendarDayDisplayMetadata.selectedDayMetadataTexts(for: fathersDay, offText: "休", workText: "班"),
@@ -465,6 +496,7 @@ final class CalendarDayFactoryTests: XCTestCase {
         XCTAssertEqual(day.lunarText, "七夕")
         XCTAssertEqual(day.subtitleText, "七夕")
         XCTAssertEqual(day.lunarTextSemantic, .festival)
+        XCTAssertEqual(CalendarGridSubtitleStyle(day: day, subtitle: day.subtitleText), .festival)
     }
 
     func testDayFactoryMarksRegularLunarTextAsNonSolarTerm() throws {

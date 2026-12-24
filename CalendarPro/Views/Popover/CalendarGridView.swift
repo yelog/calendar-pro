@@ -18,6 +18,9 @@ private enum CalendarGridPalette {
     static let reminders = color(light: 0x8751AC, dark: 0xCEABED)
     static let weekend = color(light: 0x9C545D, dark: 0xDB969D)
     static let holiday = color(light: 0xA12136, dark: 0xFFB3B8)
+    static let adjacentFestival = color(light: 0xA04E59, dark: 0xD8969C)
+    static let solarTerm = color(light: 0x0F6B5C, dark: 0x6FD3BA)
+    static let adjacentSolarTerm = color(light: 0x326F66, dark: 0x77B0A0)
     static let workday = color(light: 0x874605, dark: 0xFFC47A)
     static let holidayFill = color(light: 0xFFF0F2, dark: 0x39282C)
     static let workdayFill = color(light: 0xFFF1DF, dark: 0x392F23)
@@ -37,6 +40,46 @@ private enum CalendarGridPalette {
                 alpha: 1
             )
         })
+    }
+}
+
+enum CalendarGridSubtitleStyle {
+    case regular
+    case festival
+    case solarTerm
+
+    init(day: CalendarDay, subtitle: String?) {
+        guard let subtitle else {
+            self = .regular
+            return
+        }
+        if day.badges.contains(where: { $0.text == subtitle && $0.kind != .workingAdjustmentDay }) {
+            self = .festival
+        } else if subtitle == day.lunarText {
+            switch day.lunarTextSemantic {
+            case .regular: self = .regular
+            case .festival: self = .festival
+            case .solarTerm: self = .solarTerm
+            }
+        } else {
+            self = .regular
+        }
+    }
+
+    fileprivate var fontWeight: Font.Weight {
+        switch self {
+        case .regular: .regular
+        case .festival: .semibold
+        case .solarTerm: .medium
+        }
+    }
+
+    fileprivate func color(isDimmed: Bool) -> Color {
+        switch self {
+        case .regular: .secondary
+        case .festival: isDimmed ? CalendarGridPalette.adjacentFestival : CalendarGridPalette.holiday
+        case .solarTerm: isDimmed ? CalendarGridPalette.adjacentSolarTerm : CalendarGridPalette.solarTerm
+        }
     }
 }
 
@@ -338,19 +381,23 @@ private struct CalendarDayCellView: View {
     var body: some View {
         let selection = CalendarDayHighlight.selectionStyle(isSelected: day.isSelected, hasWorkStatus: highlight != nil)
         let cell = RoundedRectangle(cornerRadius: CalendarDayHighlight.cornerRadius)
+        let subtitleStyle = CalendarGridSubtitleStyle(day: day, subtitle: subtitle)
         VStack(spacing: 0) {
             dateNumber
+                .opacity(ordinaryContentOpacity)
             if !showLunar && !showsActivityCounts { marker.frame(height: 5) }
             Group {
                 if showsActivityCounts {
                     DayActivityMarkerView(activity: activity, visibility: visibleMarkers, showsCounts: true)
+                        .opacity(ordinaryContentOpacity)
                 } else {
                     // A long regional holiday name is still available in the tooltip and date detail.
                     ViewThatFits(in: .horizontal) {
-                        Text(visibleSubtitle)
-                            .font(.system(size: 11))
+                        Text(visibleSubtitle(style: subtitleStyle))
+                            .font(.system(size: 11, weight: subtitleStyle.fontWeight))
                             .fixedSize()
-                            .foregroundStyle(subtitleColor)
+                            .foregroundStyle(subtitleStyle.color(isDimmed: dimsOrdinaryContent))
+                            .opacity(subtitleStyle == .regular ? ordinaryContentOpacity : 1)
                         Color.clear
                     }
                 }
@@ -362,7 +409,6 @@ private struct CalendarDayCellView: View {
         }
         // Reserve the same space for the border on every day so selection never moves the content.
         .frame(height: 44, alignment: .top)
-        .opacity(isAdjacentMonth && highlight == nil ? 0.55 : 1)
         .background {
             if let highlight {
                 highlight.shape.fill(
@@ -396,9 +442,17 @@ private struct CalendarDayCellView: View {
         !day.isInDisplayedMonth && !day.isSelected && !day.isToday
     }
 
+    private var dimsOrdinaryContent: Bool {
+        isAdjacentMonth && highlight == nil
+    }
+
+    private var ordinaryContentOpacity: Double {
+        dimsOrdinaryContent ? 0.55 : 1
+    }
+
     private var marker: some View {
         DayActivityMarkerView(activity: activity, visibility: visibleMarkers, showsCounts: false)
-            .opacity(0.78)
+            .opacity(0.78 * ordinaryContentOpacity)
     }
 
     private var badge: String? {
@@ -454,21 +508,12 @@ private struct CalendarDayCellView: View {
         CalendarDayDisplayMetadata.gridSubtitle(for: day, showsLunar: showLunar)
     }
 
-    private var visibleSubtitle: String {
+    private func visibleSubtitle(style: CalendarGridSubtitleStyle) -> String {
         guard let subtitle else { return "" }
-        if day.lunarTextSemantic == .regular, subtitle == day.lunarText, subtitle.count > 3 {
+        if style == .regular, subtitle == day.lunarText, subtitle.count > 3 {
             return String(subtitle.suffix(2))
         }
         return subtitle
-    }
-
-    private var subtitleColor: Color {
-        if highlight?.status == .dayOff, day.badges.contains(where: {
-            ($0.kind == .publicHoliday || $0.kind == .statutoryHoliday) && $0.text == subtitle
-        }) {
-            return CalendarGridPalette.holiday
-        }
-        return .secondary
     }
 
     private var accessibilityText: String {
