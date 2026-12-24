@@ -44,6 +44,12 @@ jobs:
           sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app/Contents/Developer"
           xcodebuild -version
 
+      - name: Avoid stalled whole-module compilation on Xcode 26.6
+        if: inputs.use_macos_26
+        run: |
+          echo "SWIFT_COMPILATION_MODE = singlefile" > "$RUNNER_TEMP/release.xcconfig"
+          echo "XCODE_XCCONFIG_FILE=$RUNNER_TEMP/release.xcconfig" >> "$GITHUB_ENV"
+
       - name: Import signing certificate
         env:
           CERTIFICATE_P12_BASE64: ${{ secrets.CERTIFICATE_P12_BASE64 }}
@@ -75,6 +81,7 @@ jobs:
           rm -f /tmp/certificate.p12
 
       - name: Build, sign, and package
+        timeout-minutes: 50
         env:
           VERSION: ${{ steps.version.outputs.tag }}
           CODESIGN_ENABLED: "1"
