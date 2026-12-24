@@ -31,11 +31,39 @@ final class MCPSettingsUITests: XCTestCase {
         XCTAssertTrue(mcpRow.waitForExistence(timeout: 5))
         mcpRow.click()
 
-        let toggle = settings.checkBoxes["settings-mcp-enabled"]
+        let toggle = settings.descendants(matching: .any)["settings-mcp-enabled"]
         XCTAssertTrue(toggle.waitForExistence(timeout: 5))
-        XCTAssertFalse(toggle.isSelected)
-        XCTAssertTrue(settings.staticTexts["Beta 版本支持受控写入。其他 AI Agent 只能通过本机 Bridge 访问已授权且列入白名单的来源。"].exists)
+        let attachment = XCTAttachment(screenshot: settings.screenshot())
+        attachment.name = "mcp-setup"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        XCTAssertEqual(toggle.value as? Int, 0, toggle.debugDescription)
         XCTAssertTrue(settings.descendants(matching: .any)["settings-mcp-status"].exists)
+        XCTAssertTrue(settings.descendants(matching: .any)["settings-mcp-header-guide"].exists)
+        XCTAssertTrue(settings.staticTexts["选择访问范围"].exists)
+        let mode = settings.staticTexts["settings-mcp-current-mode"]
+        XCTAssertEqual(mode.value as? String, "只读")
+        let writeMode = settings.descendants(matching: .any)["settings-mcp-write-mode"]
+        XCTAssertTrue(writeMode.exists)
+        XCTAssertFalse(settings.checkBoxes["settings-mcp-allows-delete"].exists)
+        let copy = settings.buttons["settings-mcp-copy"]
+        XCTAssertTrue(copy.isHittable)
+        let config = settings.descendants(matching: .any)["settings-mcp-config"]
+        XCTAssertTrue(config.exists)
+        XCTAssertTrue(settings.descendants(matching: .any)["settings-mcp-verify"].exists)
+
+        let formats = settings.descendants(matching: .any)["settings-mcp-format"]
+        formats.radioButtons["Claude Desktop"].click()
+        XCTAssertTrue(settings.staticTexts.matching(NSPredicate(format: "value CONTAINS 'mcpServers'")).firstMatch.waitForExistence(timeout: 3))
+        formats.radioButtons.element(boundBy: 3).click()
+        XCTAssertTrue(settings.buttons["复制路径"].waitForExistence(timeout: 3))
+        if !writeMode.isHittable {
+            settings.scrollViews["settings-mcp-scroll"].scroll(byDeltaX: 0, deltaY: -360)
+        }
+        writeMode.radioButtons.element(boundBy: 1).click()
+        XCTAssertTrue(settings.checkBoxes["settings-mcp-allows-delete"].waitForExistence(timeout: 3))
+        XCTAssertEqual(mode.value as? String, "允许受控写入")
+        XCTAssertEqual(toggle.value as? Int, 0)
     }
 }
 

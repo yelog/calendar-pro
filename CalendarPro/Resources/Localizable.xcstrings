@@ -815,6 +815,12 @@
         }
       }
     },
+    "Agent 写入模式" : {
+
+    },
+    "AI Agent / MCP" : {
+
+    },
     "Alert" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -845,6 +851,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "全部"
+          }
+        }
+      }
+    },
+    "Agent Write Mode" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agent write mode"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agent 写入模式"
           }
         }
       }
@@ -1202,6 +1225,57 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "选择跟随系统语言，或为 Calendar Pro 单独指定语言。"
+          }
+        }
+      }
+    },
+    "Allow All Calendars" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow all calendars"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允许访问所有日历"
+          }
+        }
+      }
+    },
+    "Allow All Reminder Lists" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow all reminder lists"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允许访问所有提醒事项列表"
+          }
+        }
+      }
+    },
+    "Allow Deleting Events and Reminders" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow deleting events and reminders"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允许删除事件和提醒事项"
           }
         }
       }
@@ -1664,6 +1738,9 @@
           }
         }
       }
+    },
+    "Beta 版本支持受控写入。其他 AI Agent 只能通过本机 Bridge 访问已授权且列入白名单的来源。" : {
+
     },
     "Bold" : {
       "extractionState" : "manual",
@@ -2857,6 +2934,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已复制"
+          }
+        }
+      }
+    },
+    "Controlled Writes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controlled writes"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允许受控写入"
+          }
+        }
+      }
+    },
+    "Copy Configuration" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy Config"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "复制配置"
           }
         }
       }
@@ -4387,6 +4498,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "总览"
+          }
+        }
+      }
+    },
+    "Enable MCP Service" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enable local MCP"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "启用本机 MCP"
           }
         }
       }
@@ -6790,6 +6918,448 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "待定"
+          }
+        }
+      }
+    },
+    "Keep MCP Audit Log" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep a local MCP audit log"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保留 MCP 审计日志"
+          }
+        }
+      }
+    },
+    "MCP Access Description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect Calendars, Reminders, or both. All authorized sources are included by default."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "日历和提醒事项可分别授权。默认允许访问已授权的全部来源。"
+          }
+        }
+      }
+    },
+    "MCP Audit Log Privacy Note" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The log stores only the operation, item ID, source ID, result and time. It excludes notes, full links and raw arguments."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "日志仅保存操作类型、对象 ID、来源 ID、结果和时间，不保存备注、完整链接或原始参数。"
+          }
+        }
+      }
+    },
+    "MCP Bridge Missing" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The bundled MCP bridge is unavailable. Reinstall Calendar Pro in Applications and try again."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "内置 MCP 连接程序不可用。请将 Calendar Pro 重新安装到「应用程序」后再试。"
+          }
+        }
+      }
+    },
+    "MCP Claude Instructions" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Claude Desktop, open Settings → Developer → Edit Config. If mcpServers exists, merge only the calendar-pro entry."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Claude Desktop 中打开「设置 → 开发者 → 编辑配置」。已有 mcpServers 时，只添加或更新其中的 calendar-pro。"
+          }
+        }
+      }
+    },
+    "MCP Codex Instructions" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add this block to ~/.codex/config.toml. If calendar-pro already exists, update its command."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将配置添加到 ~/.codex/config.toml。已有 calendar-pro 时，只需更新 command。"
+          }
+        }
+      }
+    },
+    "MCP Copy Failed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not copy. Select the text above and press ⌘C."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "复制失败，请选中上方内容并按 ⌘C。"
+          }
+        }
+      }
+    },
+    "MCP Copy Path" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy Path"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "复制路径"
+          }
+        }
+      }
+    },
+    "MCP Cursor Instructions" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open ~/.cursor/mcp.json. If mcpServers exists, merge only the calendar-pro entry."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开 ~/.cursor/mcp.json。已有 mcpServers 时，只添加或更新其中的 calendar-pro。"
+          }
+        }
+      }
+    },
+    "MCP Delete Warning" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agents can create and edit items in allowed sources. Updates require a version check. Every deletion requires a preview and confirmation."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI 可在允许的来源中创建和修改日程。更新时会校验版本，每次删除都需要先预览再确认。"
+          }
+        }
+      }
+    },
+    "MCP Detail Description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Let an AI client on this Mac access your calendars and reminders. Keep Calendar Pro running while you use it."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "让本机 AI 客户端访问日历和提醒事项。使用时请保持 Calendar Pro 运行。"
+          }
+        }
+      }
+    },
+    "MCP No Sources" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No sources found. Check your accounts in System Settings."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未找到来源，请检查系统设置中的互联网账户。"
+          }
+        }
+      }
+    },
+    "MCP Other Clients" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Other (STDIO)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其他 (STDIO)"
+          }
+        }
+      }
+    },
+    "MCP Port Unavailable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Local port unavailable"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本机端口不可用"
+          }
+        }
+      }
+    },
+    "MCP Service Failed %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not start the service (%@). Turn MCP off and back on."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "启动失败（%@）。请关闭 MCP 后重新开启。"
+          }
+        }
+      }
+    },
+    "MCP Service Off" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Local service off"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本机服务已关闭"
+          }
+        }
+      }
+    },
+    "MCP Service Running" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Local service running"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本机服务已启动"
+          }
+        }
+      }
+    },
+    "MCP Service Starting" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starting local service…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本机服务正在启动…"
+          }
+        }
+      }
+    },
+    "MCP Setup Guide" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Setup Guide"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "配置教程"
+          }
+        }
+      }
+    },
+    "MCP STDIO Instructions" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add a local STDIO server named calendar-pro. Paste this path into Command and leave Arguments empty."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加名为 calendar-pro 的本地 STDIO 服务。将路径填入命令（Command），参数留空。"
+          }
+        }
+      }
+    },
+    "MCP Source Selection Hint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep at least one source selected. To switch, select another source first."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "至少保留一项。如需更换，请先勾选其他来源。"
+          }
+        }
+      }
+    },
+    "MCP Step Access Title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose what to share"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择访问范围"
+          }
+        }
+      }
+    },
+    "MCP Step Agent Title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configure your AI client"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "配置 AI 客户端"
+          }
+        }
+      }
+    },
+    "MCP Verify Connection" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save and restart the client, then ask “Use calendar-pro to list my calendars and reminder lists.”"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存并重启客户端后，试着问「请用 calendar-pro 列出我的日历和提醒事项列表」。"
+          }
+        }
+      }
+    },
+    "MCP Write and Audit" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Write access and logging"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "写入与审计"
+          }
+        }
+      }
+    },
+    "MCP Writes and Deletion" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Writes and deletion allowed"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允许写入和删除"
           }
         }
       }
@@ -9340,6 +9910,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "和风天气需要先创建开发者账号，并在项目中获取 API Host 和 API Key，天气才能更新。"
+          }
+        }
+      }
+    },
+    "Read Only" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Read only"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只读"
           }
         }
       }
@@ -14270,6 +14857,15 @@
         }
       }
     },
+    "保留 MCP 审计日志" : {
+
+    },
+    "允许删除事件和提醒事项" : {
+
+    },
+    "允许受控写入" : {
+
+    },
     "共 %lld 天 · 休息 %lld 天" : {
       "localizations" : {
         "zh-Hans" : {
@@ -14311,6 +14907,12 @@
     "取消" : {
 
     },
+    "受控写入要求 Agent 提供来源 ID 和版本号。删除操作需要单独开启，并且每次都要二次确认。" : {
+
+    },
+    "只读" : {
+
+    },
     "合计 %lld 周零 %lld 天" : {
       "localizations" : {
         "zh-Hans" : {
@@ -14322,6 +14924,9 @@
       }
     },
     "含起止两天。补班计入工作日，节假日与周末重合时只计算一次。" : {
+
+    },
+    "启用本机 MCP" : {
 
     },
     "复制方案图" : {
@@ -14358,6 +14963,9 @@
         }
       }
     },
+    "已连接" : {
+
+    },
     "开始日期" : {
 
     },
@@ -14388,6 +14996,9 @@
           }
         }
       }
+    },
+    "提醒事项权限" : {
+
     },
     "提醒事项看板" : {
       "extractionState" : "manual",
@@ -14455,6 +15066,12 @@
         }
       }
     },
+    "日历权限" : {
+
+    },
+    "日志仅保存操作类型、对象 ID、来源 ID、结果和时间，不保存备注、完整链接或原始参数。" : {
+
+    },
     "时间分段着色" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -14521,6 +15138,9 @@
         }
       }
     },
+    "服务状态" : {
+
+    },
     "未接入日历，暂不检查冲突或写入占位。" : {
 
     },
@@ -14534,6 +15154,9 @@
           }
         }
       }
+    },
+    "未连接" : {
+
     },
     "未逾期" : {
       "extractionState" : "manual",
@@ -14642,6 +15265,15 @@
           }
         }
       }
+    },
+    "连接提醒事项" : {
+
+    },
+    "连接日历" : {
+
+    },
+    "连接权限后可选择具体来源" : {
+
     },
     "逾期" : {
       "extractionState" : "manual",

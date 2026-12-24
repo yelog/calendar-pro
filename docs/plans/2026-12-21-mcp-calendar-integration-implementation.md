@@ -64,6 +64,13 @@
 - 本地 `VERSION=0.0.0-m3-test bash scripts/build/package-app.sh` 通过，生成通用 DMG。归档中的 Bridge 和 `dist/CalendarPro.app` 中的 Bridge 均通过可执行检查，App 通过 ad-hoc `codesign --verify --deep --strict`。
 - 挂载生成的 DMG 后再次确认其中的 App 包含 Bridge，并通过嵌套签名校验。
 - 从 `dist/CalendarPro.app/Contents/Helpers/CalendarProMCPBridge` 运行 MCP smoke test，`initialize` 成功，`tools/list` 返回 11 个工具，包含删除工具。
+
+## 设置页配置引导补充
+
+- 设置页依次呈现启用本机 MCP、选择访问范围、配置 AI 客户端。标题旁的「配置教程」打开 `docs/mcp.md`。服务状态只表示本机服务是否已启动，内部 IPC 端口不参与客户端配置。
+- 复用 `CalendarAccessRow` 处理授权与系统设置跳转。授权后就地选择来源。空数组代表允许全部，因此自定义范围时禁用最后一个已选来源的取消操作。写入、删除和审计选项保留在独立区域。
+- 根据当前应用包生成 Codex TOML、Claude Desktop 和 Cursor JSON 或 STDIO 命令路径。只有内置 Bridge 可执行时才提供复制。复制成功仅短暂提示，用户在客户端通过 `list_schedule_sources` 验证连接。
+- 手动回归时检查中英文、最小窗口尺寸、已拒绝权限后从系统设置返回、单独授权一种来源、自定义范围和受控写入下的删除开关。客户端验证按[配置教程](../mcp.md)操作，检查移动应用后的新路径。
 - 真实 Developer ID 签名、公证和 Apple 票据 stapling 需要发布机上的证书与凭据，本地验收不代替这些步骤。
 
 ## 已知边界

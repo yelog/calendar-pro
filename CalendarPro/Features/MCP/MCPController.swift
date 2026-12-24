@@ -12,13 +12,13 @@ final class MCPController: ObservableObject {
         var displayText: String {
             switch self {
             case .disabled:
-                return "MCP 已关闭"
+                return L("MCP Service Off")
             case .starting:
-                return "MCP 正在启动"
-            case let .listening(port):
-                return "MCP 已启动，端口 \(port)"
+                return L("MCP Service Starting")
+            case .listening:
+                return L("MCP Service Running")
             case let .failed(message):
-                return "MCP 启动失败：\(message)"
+                return LF("MCP Service Failed %@", message)
             }
         }
     }
@@ -92,7 +92,7 @@ final class MCPController: ObservableObject {
                 if let port = server.descriptor?.port {
                     self.status = .listening(port: port)
                 } else if case .starting = self.status {
-                    self.status = .failed("无法绑定本机端口")
+                    self.status = .failed(L("MCP Port Unavailable"))
                 }
             }
         } catch {

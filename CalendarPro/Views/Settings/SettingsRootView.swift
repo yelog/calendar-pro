@@ -49,7 +49,7 @@ enum SettingsSidebarItem: String, CaseIterable, Identifiable {
         case .general:
             return L("Set your language, time zone, privacy, panel layout, and shortcuts.")
         case .mcp:
-            return "连接本机 AI Agent，读取 Calendar Pro 的日历和提醒事项。"
+            return L("MCP Detail Description")
         case .calendar:
             return L("Events appear on the left and incomplete reminders on the right. Longer bars mean more items. Click each count in the calendar panel to toggle its markers. Preview uses sample data.")
         case .menuBar:
@@ -174,9 +174,18 @@ struct SettingsRootView: View {
     private var detailPanel: some View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 5) {
-                Text(selectedItem.title)
-                    .font(.title2.weight(.semibold))
-                    .accessibilityAddTraits(.isHeader)
+                HStack(alignment: .firstTextBaseline) {
+                    Text(selectedItem.title)
+                        .font(.title2.weight(.semibold))
+                        .accessibilityAddTraits(.isHeader)
+                    if selectedItem == .mcp, let guide = MCPSettingsView.guideURL {
+                        Spacer()
+                        Link(destination: guide) {
+                            Label(L("MCP Setup Guide"), systemImage: "book")
+                        }
+                        .accessibilityIdentifier("settings-mcp-header-guide")
+                    }
+                }
                 Text(selectedItem.detailDescription)
                     .font(.callout)
                     .foregroundStyle(.secondary)
