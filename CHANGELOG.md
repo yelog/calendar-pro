@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.8] - 2026-12-25
+
+### Added
+- Set up MCP in three steps, choose which calendars and reminder lists to share, and copy the configuration for Codex, Claude Desktop, or Cursor. For other clients, copy the path to the bundled bridge.
+
+### Changed
+- The month grid now shows festivals in red and solar terms in teal so they stand out from lunar dates, even on days in adjacent months.
+
+### Fixed
+- Prevent unnecessary Keychain prompts when opening Smart Entry settings to check whether an API key is saved.
+
 ## [0.3.7] - 2026-12-24
 
 ### Added
