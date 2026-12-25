@@ -7,6 +7,15 @@
         <language>zh-CN</language>
 
         <item>
+            <title>Version 0.3.8</title>
+            <pubDate>Fri, 25 Dec 2026 02:15:38 +0000</pubDate>
+            <sparkle:version>03899</sparkle:version>
+            <sparkle:shortVersionString>0.3.8</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <description>&lt;h2&gt;CalendarPro 0.3.8&lt;/h2&gt;&lt;h4&gt;Added&lt;/h4&gt;&lt;ul&gt;&lt;li&gt;Set up MCP in three steps, choose which calendars and reminder lists to share, and copy the configuration for Codex, Claude Desktop, or Cursor. For other clients, copy the path to the bundled bridge.&lt;/li&gt;&lt;/ul&gt;&lt;h4&gt;Changed&lt;/h4&gt;&lt;ul&gt;&lt;li&gt;The month grid now shows festivals in red and solar terms in teal so they stand out from lunar dates, even on days in adjacent months.&lt;/li&gt;&lt;/ul&gt;&lt;h4&gt;Fixed&lt;/h4&gt;&lt;ul&gt;&lt;li&gt;Prevent unnecessary Keychain prompts when opening Smart Entry settings to check whether an API key is saved.&lt;/li&gt;&lt;/ul&gt;</description>
+            <enclosure url="https://github.com/yelog/calendar-pro/releases/download/v0.3.8/CalendarPro-0.3.8-universal.dmg" length="12605802" type="application/octet-stream" sparkle:edSignature="MHTSG4kbm6+rQ0/DDKU2BIrtaLia/K1VJhIU36o4Y5kW/qIettP54uXtguH62mVBYMLLjBlAaj9JuW9aH7obCQ==" />
+        </item>
+        <item>
             <title>Version 0.3.7</title>
             <pubDate>Thu, 24 Dec 2026 13:36:23 +0000</pubDate>
             <sparkle:version>03799</sparkle:version>
