@@ -10,6 +10,7 @@ struct WeatherStripView: View {
     let onOpenDetails: (() -> Void)?
 
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.usesLiquidGlass) private var usesLiquidGlass
 
     init(
         weather: WeatherDescriptor?,
@@ -53,13 +54,13 @@ struct WeatherStripView: View {
         .padding(.vertical, 8)
         .frame(maxWidth: .infinity, minHeight: 58, alignment: .leading)
         .background {
-            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                .fill(visualStyle.backgroundGradient(for: colorScheme))
+            if !usesLiquidGlass {
+                let shape = RoundedRectangle(cornerRadius: 8, style: .continuous)
+                shape.fill(visualStyle.backgroundGradient(for: colorScheme))
+                shape.strokeBorder(visualStyle.border(for: colorScheme), lineWidth: 0.7)
+            }
         }
-        .overlay {
-            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                .strokeBorder(visualStyle.border(for: colorScheme), lineWidth: 0.7)
-        }
+        .themePopoverControl(interactive: canOpenDetails, in: .rect(cornerRadius: PopoverSurfaceMetrics.cornerRadius))
         .help(stripHelpText)
         .contentShape(Rectangle())
         .onTapGesture {
@@ -185,7 +186,8 @@ struct WeatherStripView: View {
     }
 
     private var bodySecondaryColor: Color {
-        colorScheme == .dark
+        if usesLiquidGlass { return .primary.opacity(0.72) }
+        return colorScheme == .dark
             ? Color.white.opacity(0.62)
             : Color.primary.opacity(0.52)
     }

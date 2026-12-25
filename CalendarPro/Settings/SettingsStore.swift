@@ -1,11 +1,28 @@
 import Combine
 import Foundation
 
+enum ThemeStyle: String {
+    case classic
+    case liquidGlass
+
+    static var supportsLiquidGlass: Bool {
+        #if compiler(>=6.2)
+        if #available(macOS 26, *) { return true }
+        #endif
+        return false
+    }
+
+    var effectiveStyle: ThemeStyle {
+        Self.supportsLiquidGlass ? self : .classic
+    }
+}
+
 @MainActor
 final class SettingsStore: ObservableObject {
     @Published var menuBarPreferences: MenuBarPreferences
     @Published var pomodoroPreferences: PomodoroPreferences
     @Published var appLanguage: AppLanguage
+    @Published private(set) var themeStyle: ThemeStyle
     @Published private(set) var timeZoneIdentifier: String?
     @Published private(set) var showDayTimeline: Bool
     @Published private(set) var dayMarkerFilter: CalendarDayMarkerVisibility
@@ -25,6 +42,7 @@ final class SettingsStore: ObservableObject {
     private static let noHolidaySetSelection = ["no-holiday-sets"]
     private let pomodoroPreferencesKey = "pomodoroPreferences"
     private let appLanguageKey = "appLanguage"
+    private let themeStyleKey = "themeStyle"
     private let timeZoneIdentifierKey = "appTimeZoneIdentifier"
     private let showDayTimelineKey = "showDayTimeline"
     private let dayMarkerFilterKey = "dayMarkerFilter"
@@ -41,6 +59,7 @@ final class SettingsStore: ObservableObject {
             userDefaults: userDefaults,
             keychain: smartEntryKeychain
         )
+        themeStyle = userDefaults.string(forKey: themeStyleKey).flatMap(ThemeStyle.init(rawValue:)) ?? .classic
         timeZoneIdentifier = Self.validatedTimeZoneIdentifier(userDefaults.string(forKey: timeZoneIdentifierKey))
         showDayTimeline = userDefaults.bool(forKey: showDayTimelineKey)
         dayMarkerFilter = userDefaults.string(forKey: dayMarkerFilterKey)
@@ -87,6 +106,12 @@ final class SettingsStore: ObservableObject {
         self.appLanguage = appLanguage
         userDefaults.set(appLanguage.rawValue, forKey: appLanguageKey)
         objectWillChange.send()
+    }
+
+    func setThemeStyle(_ style: ThemeStyle) {
+        guard style != themeStyle else { return }
+        themeStyle = style
+        userDefaults.set(style.rawValue, forKey: themeStyleKey)
     }
 
     var effectiveTimeZone: TimeZone {

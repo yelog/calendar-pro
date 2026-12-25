@@ -3,6 +3,7 @@ import SwiftUI
 enum SettingsSidebarItem: String, CaseIterable, Identifiable {
     case general
     case mcp
+    case theme
     case calendar
     case menuBar
     case pomodoro
@@ -18,6 +19,7 @@ enum SettingsSidebarItem: String, CaseIterable, Identifiable {
         switch self {
         case .general: return "gearshape"
         case .mcp: return "cpu"
+        case .theme: return "paintpalette"
         case .calendar: return "calendar"
         case .menuBar: return "menubar.rectangle"
         case .pomodoro: return "timer"
@@ -33,6 +35,7 @@ enum SettingsSidebarItem: String, CaseIterable, Identifiable {
         switch self {
         case .general: return L("General")
         case .mcp: return "AI Agent / MCP"
+        case .theme: return L("Theme Style")
         case .calendar: return L("Calendar Display")
         case .menuBar: return L("Menu Bar")
         case .pomodoro: return L("Pomodoro")
@@ -50,6 +53,8 @@ enum SettingsSidebarItem: String, CaseIterable, Identifiable {
             return L("Set your language, time zone, privacy, panel layout, and shortcuts.")
         case .mcp:
             return L("MCP Detail Description")
+        case .theme:
+            return L("Theme Style Description")
         case .calendar:
             return L("Events appear on the left and incomplete reminders on the right. Longer bars mean more items. Click each count in the calendar panel to toggle its markers. Preview uses sample data.")
         case .menuBar:
@@ -105,7 +110,7 @@ struct SettingsRootView: View {
     var body: some View {
         HStack(spacing: 0) {
             sidebar
-            Divider()
+            Divider().opacity(usesLiquidGlass ? 0 : 1)
 
             ScrollViewReader { proxy in
                 detailPanel
@@ -126,6 +131,7 @@ struct SettingsRootView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color(nsColor: .windowBackgroundColor))
         .appTimeContext(store)
+        .calendarTheme(store)
         .onAppear {
             eventService.checkAuthorizationStatus()
             eventService.fetchCalendars()
@@ -133,6 +139,10 @@ struct SettingsRootView: View {
                 eventService.fetchReminderCalendars()
             }
         }
+    }
+
+    private var usesLiquidGlass: Bool {
+        store.themeStyle.effectiveStyle == .liquidGlass
     }
 
     private var sidebar: some View {
@@ -143,7 +153,7 @@ struct SettingsRootView: View {
             )) {
                 sidebarRows([.general, .mcp])
                 Section(L("Appearance")) {
-                    sidebarRows([.calendar, .menuBar, .region])
+                    sidebarRows([.theme, .calendar, .menuBar, .region])
                 }
                 Section(L("Schedule")) {
                     sidebarRows([.events, .upcoming, .reminders, .pomodoro])
@@ -151,6 +161,7 @@ struct SettingsRootView: View {
                 sidebarRows([.about])
             }
             .listStyle(.sidebar)
+            .scrollContentBackground(usesLiquidGlass ? .hidden : .automatic)
             .environment(\.defaultMinListRowHeight, 30)
 
             Text(L("Most settings autosave. Custom AI configuration is saved with Save Configuration."))
@@ -159,6 +170,8 @@ struct SettingsRootView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(14)
         }
+        .themeControlGlass(in: .rect(cornerRadius: 18))
+        .padding([.leading, .vertical], usesLiquidGlass ? 8 : 0)
         .frame(width: 190)
     }
 
@@ -166,6 +179,8 @@ struct SettingsRootView: View {
         ForEach(items) { item in
             Label(item.title, systemImage: item.icon)
                 .lineLimit(1)
+                .minimumScaleFactor(0.85)
+                .help(item.title)
                 .tag(item)
                 .accessibilityIdentifier("settings-\(item.rawValue)")
         }
@@ -209,6 +224,8 @@ struct SettingsRootView: View {
             GeneralSettingsView(store: store, shortcutController: shortcutController)
         case .mcp:
             MCPSettingsView(store: store, eventService: eventService, controller: mcpController)
+        case .theme:
+            ThemeSettingsView(store: store)
         case .calendar:
             CalendarDisplaySettingsView(store: store)
         case .menuBar:

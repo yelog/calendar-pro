@@ -204,7 +204,7 @@ final class EventDetailWindowController: NSObject, EventDetailWindowPresenting, 
                 onSaveReminder: onSaveReminder
             ) { [weak self] in
                 self?.close()
-            })
+            }.calendarTheme(settingsStore))
         )
 
         presentPanel(panel, hosting: hostingController, anchoredTo: anchorWindow, activatesForTextInput: true, managesPreferredHeight: true)
@@ -244,7 +244,7 @@ final class EventDetailWindowController: NSObject, EventDetailWindowPresenting, 
                 onSaveReminder: onSaveReminder
             ) { [weak self] in
                 self?.close()
-            })
+            }.calendarTheme(settingsStore))
         )
 
         presentPanel(panel, hosting: hostingController, anchoredTo: anchorWindow, activatesForTextInput: true, managesPreferredHeight: true)
@@ -269,7 +269,7 @@ final class EventDetailWindowController: NSObject, EventDetailWindowPresenting, 
 
     private func detailRootView<Content: View>(_ view: Content) -> AnyView {
         if let settingsStore {
-            return AnyView(view.appTimeContext(settingsStore))
+            return AnyView(view.appTimeContext(settingsStore).calendarTheme(settingsStore))
         }
         return AnyView(view)
     }

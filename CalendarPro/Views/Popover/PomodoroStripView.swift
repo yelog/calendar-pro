@@ -257,7 +257,7 @@ struct PomodoroStatisticsPanelView: View {
         .padding(.horizontal, 16)
         .padding(.top, 24)
         .padding(.bottom, 16)
-        .background(panelBackground)
+        .themePanelBackground { panelBackground }
         .accessibilityIdentifier("pomodoro-statistics-panel")
     }
 
@@ -284,11 +284,12 @@ struct PomodoroStatisticsPanelView: View {
                     .font(.system(size: 10, weight: .semibold))
                     .frame(width: 24, height: 24)
                     .contentShape(Rectangle())
+                    .themeControlGlass(interactive: true, in: Circle())
             }
             .buttonStyle(.plain)
             .foregroundStyle(.secondary)
-            .help(L("Statistics"))
-            .accessibilityLabel(L("Statistics"))
+            .help(L("Close"))
+            .accessibilityLabel(L("Close"))
         }
     }
 

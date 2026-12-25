@@ -140,10 +140,11 @@ struct VacationGuideWindowView: View {
         .padding(PopoverSurfaceMetrics.outerPadding)
         .frame(width: 460, alignment: .topLeading)
         .frame(maxHeight: .infinity, alignment: .topLeading)
-        .background(surfaceBackground)
+        .themePanelBackground { surfaceBackground }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("vacation-guide-content")
         .appTimeContext(settingsStore)
+        .calendarTheme(settingsStore)
         .onChange(of: input, initial: true) { _, request in
             contentState = loadContent(for: request)
         }
@@ -169,29 +170,12 @@ struct VacationGuideWindowView: View {
             Spacer(minLength: 0)
 
             if !showCalculator {
-                HStack(spacing: 6) {
-                    yearButton(systemImage: "chevron.left", action: { displayedYear -= 1 })
-
-                    Text(verbatim: "\(displayedYear)年")
-                        .font(.system(size: 15, weight: .semibold, design: .rounded))
-                        .frame(minWidth: 56)
-
-                    yearButton(systemImage: "chevron.right", action: { displayedYear += 1 })
-                }
+                YearNavigation(displayedYear: $displayedYear)
             }
 
-            Button(action: onClose) {
-                Image(systemName: "xmark")
-                    .font(.system(size: 11, weight: .bold))
-                    .foregroundStyle(.secondary)
-                    .frame(width: 28, height: 28)
-                    .background(
-                        Circle()
-                            .fill(Color(nsColor: .controlBackgroundColor).opacity(0.92))
-                    )
-            }
-            .buttonStyle(.plain)
+            PanelCloseButton(action: onClose)
         }
+        .themeGlassGroup()
     }
 
     @ViewBuilder
@@ -282,17 +266,39 @@ struct VacationGuideWindowView: View {
         .foregroundStyle(.secondary)
     }
 
-    private func yearButton(systemImage: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: systemImage)
-                .font(.system(size: 11, weight: .semibold))
-                .frame(width: 24, height: 24)
-                .background(
-                    RoundedRectangle(cornerRadius: 7, style: .continuous)
-                        .fill(Color.primary.opacity(0.07))
-                )
+    private struct YearNavigation: View {
+        @Environment(\.usesLiquidGlass) private var usesLiquidGlass
+        @Binding var displayedYear: Int
+
+        var body: some View {
+            HStack(spacing: 6) {
+                yearButton(systemImage: "chevron.left", label: L("Previous Year")) { displayedYear -= 1 }
+
+                Text(verbatim: "\(displayedYear)年")
+                    .font(.system(size: 15, weight: .semibold, design: .rounded))
+                    .frame(minWidth: 56)
+
+                yearButton(systemImage: "chevron.right", label: L("Next Year")) { displayedYear += 1 }
+            }
+            .themeControlGlass()
         }
-        .buttonStyle(.plain)
+
+        private func yearButton(systemImage: String, label: String, action: @escaping () -> Void) -> some View {
+            Button(action: action) {
+                Image(systemName: systemImage)
+                    .font(.system(size: 11, weight: .semibold))
+                    .frame(width: 24, height: 24)
+                    .contentShape(Rectangle())
+                    .background {
+                        if !usesLiquidGlass {
+                            RoundedRectangle(cornerRadius: 7, style: .continuous)
+                                .fill(Color.primary.opacity(0.07))
+                        }
+                    }
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(label)
+        }
     }
 
     private func warningBanner(_ text: String) -> some View {

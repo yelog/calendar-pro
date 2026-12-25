@@ -13,7 +13,7 @@ enum CalendarDayMarkerScale {
     }
 }
 
-private enum CalendarGridPalette {
+enum CalendarGridPalette {
     static let events = color(light: 0x3374A8, dark: 0x80B4E4)
     static let reminders = color(light: 0x8751AC, dark: 0xCEABED)
     static let weekend = color(light: 0x9C545D, dark: 0xDB969D)
@@ -74,9 +74,9 @@ enum CalendarGridSubtitleStyle {
         }
     }
 
-    fileprivate func color(isDimmed: Bool) -> Color {
+    fileprivate func color(isDimmed: Bool, usesLiquidGlass: Bool) -> Color {
         switch self {
-        case .regular: .secondary
+        case .regular: usesLiquidGlass ? .primary.opacity(0.76) : .secondary
         case .festival: isDimmed ? CalendarGridPalette.adjacentFestival : CalendarGridPalette.holiday
         case .solarTerm: isDimmed ? CalendarGridPalette.adjacentSolarTerm : CalendarGridPalette.solarTerm
         }
@@ -367,6 +367,7 @@ struct CalendarDayMarkerSummaryView: View {
 
 private struct CalendarDayCellView: View {
     @Environment(\.calendar) private var calendar
+    @Environment(\.usesLiquidGlass) private var usesLiquidGlass
     @State private var isHovered = false
 
     let day: CalendarDay
@@ -396,7 +397,9 @@ private struct CalendarDayCellView: View {
                         Text(visibleSubtitle(style: subtitleStyle))
                             .font(.system(size: 11, weight: subtitleStyle.fontWeight))
                             .fixedSize()
-                            .foregroundStyle(subtitleStyle.color(isDimmed: dimsOrdinaryContent))
+                            .foregroundStyle(subtitleStyle.color(
+                                isDimmed: dimsOrdinaryContent, usesLiquidGlass: usesLiquidGlass
+                            ))
                             .opacity(subtitleStyle == .regular ? ordinaryContentOpacity : 1)
                         Color.clear
                     }

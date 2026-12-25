@@ -18,6 +18,12 @@ final class PomodoroStatisticsWindowController: NSObject, NSWindowDelegate, Pomo
 
     private var panel: NSPanel?
     private var onClose: (() -> Void)?
+    private let settingsStore: SettingsStore
+
+    init(settingsStore: SettingsStore) {
+        self.settingsStore = settingsStore
+        super.init()
+    }
 
     func show(
         statsStore: PomodoroStatsStore,
@@ -31,6 +37,7 @@ final class PomodoroStatisticsWindowController: NSObject, NSWindowDelegate, Pomo
                 statsStore: statsStore,
                 onClose: { [weak self] in self?.close() }
             )
+            .calendarTheme(settingsStore)
         )
 
         let frame = EventDetailWindowLayout.defaultFrame(

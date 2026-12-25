@@ -105,14 +105,13 @@ struct GeneralSettingsView: View {
 
 struct CalendarDisplaySettingsView: View {
     @ObservedObject var store: SettingsStore
-    @StateObject private var preview = CalendarPopoverViewModel()
 
     var body: some View {
         ScrollView {
             HStack(alignment: .top, spacing: 16) {
                 displayControls
                     .frame(maxWidth: 240, alignment: .leading)
-                calendarPreview
+                SettingsCalendarPreview(store: store)
                     .frame(width: PopoverSurfaceMetrics.calendarWidth(compact: false))
             }
             .padding(20)
@@ -176,8 +175,15 @@ struct CalendarDisplaySettingsView: View {
         }
         .toggleStyle(.checkbox)
     }
+}
 
-    private var calendarPreview: some View {
+struct SettingsCalendarPreview: View {
+    @ObservedObject var store: SettingsStore
+    var previewsTheme = false
+    @StateObject private var preview = CalendarPopoverViewModel()
+    @Environment(\.usesLiquidGlass) private var usesLiquidGlass
+
+    var body: some View {
         let calendar = store.displayCalendar
         let preferences = store.menuBarPreferences
         let factory = CalendarDayFactory(calendar: calendar, registry: .live)
@@ -198,26 +204,42 @@ struct CalendarDisplaySettingsView: View {
             sampleActivities[calendar.startOfDay(for: day.date)] = samples[calendar.component(.day, from: day.date)]
         }
 
+        let monthTitle = preview.displayedMonth.formatted(Date.FormatStyle(
+            locale: AppLocalization.locale, calendar: calendar, timeZone: calendar.timeZone
+        ).year().month(.wide))
         return VStack(spacing: PopoverSurfaceMetrics.sectionSpacing) {
             HStack {
-                Button {
-                    preview.showPreviousMonth(using: calendar)
-                } label: {
-                    Image(systemName: "chevron.left")
+                if previewsTheme {
+                    Text(verbatim: monthTitle).font(.system(size: 17, weight: .semibold))
+                    Spacer()
+                    MonthNavigationButtons(
+                        onPreviousMonth: { preview.showPreviousMonth(using: calendar) },
+                        onNextMonth: { preview.showNextMonth(using: calendar) },
+                        onResetToToday: {
+                            preview.resetToToday()
+                            preview.selectCurrentDate()
+                        },
+                        isPreview: true
+                    )
+                } else {
+                    Button {
+                        preview.showPreviousMonth(using: calendar)
+                    } label: {
+                        Image(systemName: "chevron.left")
+                    }
+                    .themeActionButton()
+                    .accessibilityLabel(L("Previous Month"))
+                    Spacer()
+                    Text(verbatim: monthTitle).font(.headline)
+                    Spacer()
+                    Button {
+                        preview.showNextMonth(using: calendar)
+                    } label: {
+                        Image(systemName: "chevron.right")
+                    }
+                    .themeActionButton()
+                    .accessibilityLabel(L("Next Month"))
                 }
-                .accessibilityLabel(L("Previous Month"))
-                Spacer()
-                Text(verbatim: preview.displayedMonth.formatted(Date.FormatStyle(
-                    locale: AppLocalization.locale, calendar: calendar, timeZone: calendar.timeZone
-                ).year().month(.wide)))
-                    .font(.headline)
-                Spacer()
-                Button {
-                    preview.showNextMonth(using: calendar)
-                } label: {
-                    Image(systemName: "chevron.right")
-                }
-                .accessibilityLabel(L("Next Month"))
             }
             CalendarGridView(
                 weekdaySymbols: preview.weekdaySymbols(using: calendar),
@@ -237,7 +259,28 @@ struct CalendarDisplaySettingsView: View {
         }
         .padding(PopoverSurfaceMetrics.outerPadding)
         .frame(width: PopoverSurfaceMetrics.calendarWidth(compact: preferences.compactPopover))
-        .background(Color(nsColor: .controlBackgroundColor), in: .rect(cornerRadius: PopoverSurfaceMetrics.cornerRadius))
+        .themePanelBackground(material: previewsTheme ? .thinMaterial : .thickMaterial) {
+            RoundedRectangle(cornerRadius: PopoverSurfaceMetrics.cornerRadius, style: .continuous)
+                .fill(Color(nsColor: .controlBackgroundColor))
+        }
+        .background {
+            // This preview sits in an opaque settings window, not a translucent NSPopover.
+            if previewsTheme && usesLiquidGlass {
+                RoundedRectangle(cornerRadius: PopoverSurfaceMetrics.cornerRadius + 8, style: .continuous)
+                    .fill(LinearGradient(
+                        colors: [.cyan, .blue, .indigo, .orange],
+                        startPoint: .topLeading, endPoint: .bottomTrailing
+                    ))
+                    .opacity(0.52)
+                    .padding(-8)
+            }
+        }
+        .overlay {
+            if usesLiquidGlass {
+                RoundedRectangle(cornerRadius: PopoverSurfaceMetrics.cornerRadius, style: .continuous)
+                    .strokeBorder(.separator, lineWidth: 0.5)
+            }
+        }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(L("Calendar Preview"))
         .accessibilityIdentifier("settings-calendarPreview")

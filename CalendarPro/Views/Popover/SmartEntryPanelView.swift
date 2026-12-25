@@ -109,7 +109,10 @@ struct SmartEntryPanelView: View {
         HStack(spacing: 8) {
             if model.canGoBack && (model.stage == .review || returnsToComposer) {
                 Button(action: escape) {
-                    Image(systemName: "chevron.left").frame(width: 20, height: 28)
+                    Image(systemName: "chevron.left")
+                        .frame(width: 20, height: 28)
+                        .contentShape(Rectangle())
+                        .themeControlGlass(interactive: true, in: Circle())
                 }
                 .buttonStyle(.plain).accessibilityLabel(L("Back"))
             }
@@ -126,11 +129,15 @@ struct SmartEntryPanelView: View {
             .help(model.analysisDestinationHost ?? L("Smart Entry Settings"))
             .accessibilityIdentifier("smart-entry-settings-button")
             Button(action: model.requestClose) {
-                Image(systemName: "xmark").frame(width: 24, height: 28)
+                Image(systemName: "xmark")
+                    .frame(width: 24, height: 28)
+                    .contentShape(Rectangle())
+                    .themeControlGlass(interactive: true, in: Circle())
             }
             .buttonStyle(.plain).accessibilityLabel(L("Close"))
             .accessibilityIdentifier("smart-entry-close")
         }
+        .themeGlassGroup()
     }
 
     private var content: some View {

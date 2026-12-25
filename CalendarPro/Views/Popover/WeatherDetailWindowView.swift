@@ -23,7 +23,7 @@ struct WeatherDetailWindowView: View {
         .padding(PopoverSurfaceMetrics.outerPadding)
         .frame(width: WeatherDetailWindowSizing.width, alignment: .topLeading)
         .frame(maxHeight: .infinity, alignment: .topLeading)
-        .background(surfaceBackground)
+        .themePanelBackground { surfaceBackground }
         .background(
             WeatherDetailHeightReporter { height in
                 reportPreferredHeightIfNeeded(height)
@@ -45,18 +45,8 @@ struct WeatherDetailWindowView: View {
 
             Spacer(minLength: 0)
 
-            Button(action: onClose) {
-                Image(systemName: "xmark")
-                    .font(.system(size: 11, weight: .bold))
-                    .foregroundStyle(.secondary)
-                    .frame(width: 28, height: 28)
-                    .background(
-                        Circle()
-                            .fill(Color(nsColor: .controlBackgroundColor).opacity(0.92))
-                    )
-            }
-            .buttonStyle(.plain)
-            .help(L("Close Weather Details"))
+            PanelCloseButton(action: onClose)
+                .help(L("Close Weather Details"))
         }
     }
 

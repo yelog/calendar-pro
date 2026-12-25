@@ -229,6 +229,7 @@ struct CalendarItemComposerView: View {
                         .font(.system(size: 12, weight: .medium))
                         .frame(width: 26, height: 28)
                         .contentShape(Rectangle())
+                        .themeControlGlass(interactive: true, in: Circle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(L("Close"))
@@ -995,7 +996,7 @@ struct ComposerSurface<Header: View, Content: View, Footer: View>: View {
         .padding(.horizontal, PopoverSurfaceMetrics.outerPadding)
         .padding(.vertical, Self.verticalPadding)
         .frame(width: PopoverSurfaceMetrics.width, alignment: .topLeading)
-        .background(surfaceBackground)
+        .themePanelBackground { surfaceBackground }
         .onPreferenceChange(ComposerRegionHeightsPreferenceKey.self, perform: updateMeasuredRegions)
     }
 

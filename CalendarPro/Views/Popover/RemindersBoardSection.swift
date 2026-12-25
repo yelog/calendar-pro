@@ -16,6 +16,7 @@ struct RemindersBoardSection: View {
     let accessService: EventService?
     let onBack: () -> Void
 
+    @Environment(\.usesLiquidGlass) private var usesLiquidGlass
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @FocusState private var backFocused: Bool
     @State private var filter: RemindersBoardFilter = .all
@@ -61,11 +62,13 @@ struct RemindersBoardSection: View {
                     Text(L("日历"))
                 }
                 .font(.system(size: 13, weight: .medium))
-                .foregroundStyle(Color.accentColor)
+                .foregroundStyle(usesLiquidGlass ? Color.primary : Color.accentColor)
+                .padding(.horizontal, usesLiquidGlass ? 9 : 0)
                 .frame(minHeight: 28)
                 .contentShape(Rectangle())
             }
             .buttonStyle(BoardButtonStyle())
+            .themePopoverControl()
             .keyboardShortcut(.cancelAction)
             .focused($backFocused)
             .accessibilityLabel(L("返回日历"))
@@ -87,13 +90,21 @@ struct RemindersBoardSection: View {
             .accessibilityAddTraits(.isHeader)
             .accessibilityIdentifier("calendar-popover-reminders-board-header")
 
-            actions.frame(maxWidth: .infinity, alignment: .trailing)
+            HStack(spacing: 0) {
+                if accessService == nil {
+                    actions
+                        .padding(.horizontal, usesLiquidGlass ? 3 : 0)
+                        .themePopoverControl()
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .trailing)
         }
+        .themeGlassGroup()
     }
 
     private var actions: some View {
         HStack(spacing: 4) {
-            if accessService == nil, let onCreateReminder {
+            if let onCreateReminder {
                 Button(action: onCreateReminder) {
                     Image(systemName: "plus")
                         .font(.system(size: 13, weight: .medium))
@@ -106,9 +117,7 @@ struct RemindersBoardSection: View {
                 .accessibilityLabel(L("New Reminder"))
                 .accessibilityIdentifier("reminders-board-add")
             }
-            if accessService == nil {
-                options
-            }
+            options
         }
     }
 

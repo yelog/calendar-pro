@@ -117,7 +117,7 @@ final class PopoverController: NSObject, NSPopoverDelegate {
         eventDetailPresenter: EventDetailWindowPresenting? = nil,
         vacationGuidePresenter: VacationGuideWindowPresenting = VacationGuideWindowController(),
         weatherDetailPresenter: WeatherDetailWindowPresenting? = nil,
-        pomodoroStatisticsPresenter: PomodoroStatisticsWindowPresenting = PomodoroStatisticsWindowController(),
+        pomodoroStatisticsPresenter: PomodoroStatisticsWindowPresenting? = nil,
         timeRefreshCoordinator: TimeRefreshCoordinator = TimeRefreshCoordinator(),
         pomodoroTimer: PomodoroTimerController = PomodoroTimerController(),
         pomodoroStatsStore: PomodoroStatsStore = PomodoroStatsStore(),
@@ -131,7 +131,7 @@ final class PopoverController: NSObject, NSPopoverDelegate {
         self.eventDetailPresenter = eventDetailPresenter ?? EventDetailWindowController(settingsStore: settingsStore)
         self.vacationGuidePresenter = vacationGuidePresenter
         self.weatherDetailPresenter = weatherDetailPresenter ?? WeatherDetailWindowController(settingsStore: settingsStore)
-        self.pomodoroStatisticsPresenter = pomodoroStatisticsPresenter
+        self.pomodoroStatisticsPresenter = pomodoroStatisticsPresenter ?? PomodoroStatisticsWindowController(settingsStore: settingsStore)
         self.timeRefreshCoordinator = timeRefreshCoordinator
         self.pomodoroTimer = pomodoroTimer
         self.pomodoroStatsStore = pomodoroStatsStore

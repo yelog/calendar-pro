@@ -132,6 +132,7 @@ struct CalendarSearchView: View {
                     .accessibilityIdentifier("calendar-search-title")
                 Button(L("Cancel"), action: onClose)
                     .keyboardShortcut(.cancelAction)
+                    .themeActionButton()
             }
             ScrollView {
                 VStack(alignment: .leading, spacing: 10) {

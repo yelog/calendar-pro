@@ -40,6 +40,7 @@ enum CalendarPopoverEventCountFormatter {
 
 struct CalendarPopoverView: View {
     @Environment(\.calendar) private var calendar
+    @Environment(\.usesLiquidGlass) private var usesLiquidGlass
     @Environment(\.smartEntryPasteSource) private var smartEntryPasteSource
     @ObservedObject var eventService: EventService
     @ObservedObject var settingsStore: SettingsStore
@@ -137,7 +138,7 @@ struct CalendarPopoverView: View {
     var body: some View {
         mainPanel
             .frame(width: PopoverSurfaceMetrics.calendarWidth(compact: preferences.compactPopover))
-            .background(Color(nsColor: .windowBackgroundColor))
+            .themePopoverBackground()
             .focusable(!isReminderListPresented)
             .focused($calendarFocused)
             // The selected day shows keyboard navigation. Keep focus rings for individual controls.
@@ -240,7 +241,10 @@ struct CalendarPopoverView: View {
     }
 
     private var calendarView: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        CalendarPopoverScrollView(
+            displayedMonth: displayedMonth,
+            presentationGeneration: presentationGeneration
+        ) {
             MonthHeaderView(
                 displayedMonth: displayedMonth,
                 onPreviousMonth: onPreviousMonth,
@@ -250,29 +254,35 @@ struct CalendarPopoverView: View {
                 onResetToToday: onResetToToday
             ) {
                 if canSearch || canCreateEvent || canCreateReminder {
-                    Divider().frame(height: 16).padding(.horizontal, 3)
-                }
-                if canSearch {
-                    Button(action: onSearch) {
-                        Image(systemName: "magnifyingglass")
-                            .frame(width: 27, height: 28)
-                            .contentShape(Rectangle())
+                    if !usesLiquidGlass {
+                        Divider().frame(height: 16).padding(.horizontal, 3)
                     }
-                    .accessibilityLabel(L("Search"))
-                    .help(L("Search"))
-                    .keyboardShortcut("f", modifiers: .command)
-                    .accessibilityIdentifier("calendar-search")
+                    HStack(spacing: 2) {
+                        if canSearch {
+                            Button(action: onSearch) {
+                                Image(systemName: "magnifyingglass")
+                                    .frame(width: 27, height: 28)
+                                    .contentShape(Rectangle())
+                            }
+                            .accessibilityLabel(L("Search"))
+                            .help(L("Search"))
+                            .keyboardShortcut("f", modifiers: .command)
+                            .accessibilityIdentifier("calendar-search")
+                        }
+                        creationButton
+                    }
+                    .padding(.horizontal, usesLiquidGlass ? 3 : 0)
+                    .padding(.vertical, usesLiquidGlass ? 2 : 0)
+                    .themePopoverControl()
+                    .padding(.leading, usesLiquidGlass ? 6 : 0)
                 }
-                creationButton
             }
-
-            CalendarPopoverScrollView(
-                displayedMonth: displayedMonth,
-                presentationGeneration: presentationGeneration
-            ) {
-                calendarContent
+        } content: {
+            calendarContent
+        } footer: {
+            if !usesLiquidGlass {
+                Divider().padding(.horizontal, -PopoverSurfaceMetrics.outerPadding)
             }
-            Divider().padding(.horizontal, -PopoverSurfaceMetrics.outerPadding)
             footerButtons
         }
     }
@@ -379,11 +389,35 @@ struct CalendarPopoverView: View {
     }
 
     private var footerButtons: some View {
+        HStack(spacing: usesLiquidGlass ? 4 : 12) {
+            if preferences.showRemindersBoard || showVacationGuideButton {
+                footerLinks
+                    .padding(.horizontal, usesLiquidGlass ? 10 : 0)
+                    .padding(.vertical, usesLiquidGlass ? 4 : 0)
+                    .themePopoverControl()
+            }
+            Spacer(minLength: 0)
+            displayControls
+                .padding(.horizontal, usesLiquidGlass ? 6 : 0)
+                .padding(.vertical, usesLiquidGlass ? 4 : 0)
+                .themePopoverControl()
+        }
+        .themeGlassGroup()
+        .buttonStyle(.plain)
+        .font(.system(size: 13))
+        .foregroundStyle(usesLiquidGlass ? .primary : .secondary)
+    }
+
+    private var vacationLinkColor: Color {
+        isVacationGuideEnabled && !preferences.showRemindersBoard ? .accentColor : .secondary
+    }
+
+    private var footerLinks: some View {
         HStack(spacing: 12) {
             if preferences.showRemindersBoard {
                 Button(action: onOpenReminderList) {
                     Label(L("提醒清单"), systemImage: "checklist")
-                        .foregroundStyle(Color.accentColor)
+                        .foregroundStyle(usesLiquidGlass ? Color.primary : Color.accentColor)
                         .frame(minHeight: 24)
                         .contentShape(Rectangle())
                 }
@@ -393,13 +427,17 @@ struct CalendarPopoverView: View {
             if showVacationGuideButton {
                 Button(action: onOpenVacationGuide) {
                     Label(L("Leave planner"), systemImage: "beach.umbrella")
-                        .foregroundStyle(isVacationGuideEnabled && !preferences.showRemindersBoard ? Color.accentColor : .secondary)
+                        .foregroundStyle(usesLiquidGlass ? Color.primary : vacationLinkColor)
                 }
                 .disabled(!isVacationGuideEnabled)
                 .accessibilityIdentifier("vacation-guide-button")
                 .help(vacationGuideDisabledReason ?? L("Leave planner"))
             }
-            Spacer(minLength: 0)
+        }
+    }
+
+    private var displayControls: some View {
+        HStack(spacing: usesLiquidGlass ? 6 : 12) {
             Button {
                 NSApp.sendAction(#selector(AppDelegate.openSettings), to: nil, from: nil)
             } label: {
@@ -438,16 +476,14 @@ struct CalendarPopoverView: View {
             .help(L("Display options"))
             .accessibilityIdentifier("calendar-display-options")
         }
-        .buttonStyle(.plain)
-        .font(.system(size: 13))
-        .foregroundStyle(.secondary)
     }
 
     @ViewBuilder
     private var eventsSection: some View {
         if let eventListMode {
-            Divider()
-                .padding(.horizontal, -PopoverSurfaceMetrics.outerPadding)
+            if !usesLiquidGlass {
+                Divider().padding(.horizontal, -PopoverSurfaceMetrics.outerPadding)
+            }
 
             VStack(alignment: .leading, spacing: 8) {
                 eventsHeader(for: eventListMode)
@@ -626,12 +662,40 @@ struct CalendarPopoverView: View {
 
 /// Let the host cap the entire popover using the space below the menu bar.
 /// Only the middle section scrolls when the content exceeds that space.
-struct CalendarPopoverScrollView<Content: View>: View {
+struct CalendarPopoverScrollView<Header: View, Content: View, Footer: View>: View {
+    @Environment(\.usesLiquidGlass) private var usesLiquidGlass
     let displayedMonth: Date
     let presentationGeneration: Int
+    @ViewBuilder let header: () -> Header
     @ViewBuilder let content: () -> Content
+    @ViewBuilder let footer: () -> Footer
 
     var body: some View {
+        #if compiler(>=6.2)
+        if #available(macOS 26, *), usesLiquidGlass {
+            // The month title has no glass backing; a soft edge lets dates show through its text.
+            scrollView
+                .scrollEdgeEffectStyle(.hard, for: .top)
+                .scrollEdgeEffectStyle(.soft, for: .bottom)
+                .safeAreaBar(edge: .top, spacing: 8) { header() }
+                .safeAreaBar(edge: .bottom, spacing: 8) { footer() }
+        } else {
+            classicLayout
+        }
+        #else
+        classicLayout
+        #endif
+    }
+
+    private var classicLayout: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            header()
+            scrollView
+            footer()
+        }
+    }
+
+    private var scrollView: some View {
         ScrollViewReader { scroll in
             ScrollView(.vertical) {
                 content().id("calendar-top")

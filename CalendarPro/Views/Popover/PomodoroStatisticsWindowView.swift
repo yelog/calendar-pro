@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct PomodoroStatisticsWindowView: View {
+    @Environment(\.usesLiquidGlass) private var usesLiquidGlass
     @ObservedObject var statsStore: PomodoroStatsStore
     let onClose: () -> Void
 
@@ -14,10 +15,12 @@ struct PomodoroStatisticsWindowView: View {
             width: PomodoroStatisticsWindowController.panelSize.width,
             height: PomodoroStatisticsWindowController.panelSize.height
         )
-        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: PopoverSurfaceMetrics.cornerRadius, style: .continuous))
         .overlay {
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .stroke(Color(nsColor: .separatorColor).opacity(0.24), lineWidth: 1)
+            if !usesLiquidGlass {
+                RoundedRectangle(cornerRadius: PopoverSurfaceMetrics.cornerRadius, style: .continuous)
+                    .stroke(Color(nsColor: .separatorColor).opacity(0.24), lineWidth: 1)
+            }
         }
     }
 }

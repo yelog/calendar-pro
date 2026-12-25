@@ -147,7 +147,7 @@ struct EventDetailWindowView: View {
         }
         .padding(PopoverSurfaceMetrics.outerPadding)
         .frame(width: PopoverSurfaceMetrics.width, alignment: .topLeading)
-        .background(surfaceBackground)
+        .themePanelBackground { surfaceBackground }
         .onPreferenceChange(EventDetailRegionHeightsPreferenceKey.self, perform: updateMeasuredRegions)
         .disabled(showsParticipationScopeDialog)
         .onChange(of: event.url) { _, _ in refreshMeetingActionsSnapshot() }
@@ -313,18 +313,8 @@ struct EventDetailWindowView: View {
                     .padding(.top, 1)
             }
 
-            Button(action: onClose) {
-                Image(systemName: "xmark")
-                    .font(.system(size: 11, weight: .bold))
-                    .foregroundStyle(.secondary)
-                    .frame(width: 28, height: 28)
-                    .background(
-                        Circle()
-                            .fill(Color(nsColor: .controlBackgroundColor).opacity(0.92))
-                    )
-            }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("event-detail-close-button")
+            PanelCloseButton(action: onClose)
+                .accessibilityIdentifier("event-detail-close-button")
         }
     }
 
@@ -1241,6 +1231,80 @@ private struct MeetingActionButton: View {
     }
 }
 
+struct PanelCloseButton: View {
+    @Environment(\.usesLiquidGlass) private var usesLiquidGlass
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "xmark")
+                .font(.system(size: 11, weight: .bold))
+                .foregroundStyle(.secondary)
+                .frame(width: 28, height: 28)
+                .contentShape(Circle())
+                .background {
+                    if !usesLiquidGlass {
+                        Circle().fill(Color(nsColor: .controlBackgroundColor).opacity(0.92))
+                    }
+                }
+                .themeControlGlass(interactive: true, in: Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(L("Close"))
+    }
+}
+
+struct DetailFooterActions: View {
+    @Environment(\.usesLiquidGlass) private var usesLiquidGlass
+    let canModify: Bool
+    let openSystemImage: String
+    let onEdit: () -> Void
+    let onDelete: () -> Void
+    let onOpen: () -> Void
+
+    var body: some View {
+        HStack(spacing: 8) {
+            if canModify {
+                footerButton(title: L("Edit"), systemImage: "pencil", action: onEdit)
+                footerButton(title: L("Delete"), systemImage: "trash", isDestructive: true, action: onDelete)
+            }
+            footerButton(title: L("Open"), systemImage: openSystemImage, action: onOpen)
+        }
+        .themeControlGlass(interactive: !canModify)
+    }
+
+    private func footerButton(
+        title: String,
+        systemImage: String,
+        isDestructive: Bool = false,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                Image(systemName: systemImage)
+                    .font(.system(size: 11, weight: .semibold))
+                Text(title)
+                    .font(.system(size: 12, weight: .medium))
+            }
+            .foregroundColor(isDestructive ? .red : (usesLiquidGlass ? .primary : .secondary))
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 8)
+            .contentShape(Rectangle())
+            .background {
+                if !usesLiquidGlass {
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .fill(Color(nsColor: .controlBackgroundColor).opacity(0.6))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                .stroke(Color(nsColor: .separatorColor).opacity(0.12), lineWidth: 1)
+                        )
+                }
+            }
+        }
+        .buttonStyle(.plain)
+    }
+}
+
 private struct FooterActions: View {
     let event: EKEvent
     let canModify: Bool
@@ -1248,16 +1312,13 @@ private struct FooterActions: View {
     let onDelete: () -> Void
 
     var body: some View {
-        HStack(spacing: 8) {
-            if canModify {
-                footerButton(title: L("Edit"), systemImage: "pencil", action: onEdit)
-                footerButton(title: L("Delete"), systemImage: "trash", isDestructive: true) {
-                    confirmDelete()
-                }
-            }
-
-            footerButton(title: L("Open"), systemImage: "calendar", action: openInCalendar)
-        }
+        DetailFooterActions(
+            canModify: canModify,
+            openSystemImage: "calendar",
+            onEdit: onEdit,
+            onDelete: confirmDelete,
+            onOpen: openInCalendar
+        )
     }
 
     private func confirmDelete() {
@@ -1280,35 +1341,6 @@ private struct FooterActions: View {
         ) {
             workspace.openApplication(at: appURL, configuration: .init())
         }
-    }
-
-    private func footerButton(
-        title: String,
-        systemImage: String,
-        isDestructive: Bool = false,
-        action: @escaping () -> Void
-    ) -> some View {
-        Button(action: action) {
-            HStack(spacing: 6) {
-                Image(systemName: systemImage)
-                    .font(.system(size: 11, weight: .semibold))
-                Text(title)
-                    .font(.system(size: 12, weight: .medium))
-            }
-            .foregroundColor(isDestructive ? .red : .secondary)
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 8)
-            .contentShape(Rectangle())
-            .background(
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .fill(Color(nsColor: .controlBackgroundColor).opacity(0.6))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 10, style: .continuous)
-                            .stroke(Color(nsColor: .separatorColor).opacity(0.12), lineWidth: 1)
-                    )
-            )
-        }
-        .buttonStyle(.plain)
     }
 }
 

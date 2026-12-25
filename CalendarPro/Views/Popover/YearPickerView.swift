@@ -18,16 +18,7 @@ struct YearPickerView: View {
 
     private var headerBar: some View {
         HStack {
-            Button(action: onDismiss) {
-                Image(systemName: "chevron.left")
-                    .font(.system(size: 12, weight: .semibold))
-                    .frame(width: 28, height: 28)
-                    .background(
-                        RoundedRectangle(cornerRadius: 8)
-                            .fill(Color.primary.opacity(0.07))
-                    )
-            }
-            .buttonStyle(.plain)
+            PickerNavigationButton(icon: "chevron.left", label: L("Back"), action: onDismiss)
 
             Spacer()
 
@@ -36,17 +27,9 @@ struct YearPickerView: View {
 
             Spacer()
 
-            Button(action: onDismiss) {
-                Image(systemName: "xmark")
-                    .font(.system(size: 12, weight: .semibold))
-                    .frame(width: 28, height: 28)
-                    .background(
-                        RoundedRectangle(cornerRadius: 8)
-                            .fill(Color.primary.opacity(0.07))
-                    )
-            }
-            .buttonStyle(.plain)
+            PickerNavigationButton(icon: "xmark", label: L("Close"), action: onDismiss)
         }
+        .themeGlassGroup()
     }
 
     private var yearGrid: some View {

@@ -41,7 +41,7 @@ final class WeatherDetailWindowController: NSObject, NSWindowDelegate, WeatherDe
         )
         let content: AnyView
         if let settingsStore {
-            content = AnyView(view.appTimeContext(settingsStore))
+            content = AnyView(view.appTimeContext(settingsStore).calendarTheme(settingsStore))
         } else {
             content = AnyView(view)
         }

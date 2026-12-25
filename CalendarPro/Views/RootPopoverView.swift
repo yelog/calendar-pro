@@ -200,6 +200,7 @@ struct RootPopoverView: View {
     var body: some View {
         panel
             .appTimeContext(settingsStore)
+            .calendarTheme(settingsStore)
             .environment(\.hideCalendarTitles, settingsStore.menuBarPreferences.hideMeetingTitles)
             .onChange(of: viewModel.pendingCreation, initial: true) { _, kind in
                 guard let kind else { return }
@@ -344,6 +345,7 @@ struct RootPopoverView: View {
                 )
             }
             .frame(width: PopoverSurfaceMetrics.calendarWidth(compact: settingsStore.menuBarPreferences.compactPopover))
+            .themePopoverBackground(classic: .clear)
         } else {
             let showingList = viewModel.page == .reminders
             // Keep the calendar mounted so its scroll position and day view survive a round trip.
@@ -398,7 +400,7 @@ struct RootPopoverView: View {
         .padding(.horizontal, PopoverSurfaceMetrics.outerPadding)
         .padding(.vertical, 12)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .background(Color(nsColor: .windowBackgroundColor))
+        .themePopoverBackground()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("calendar-popover-reminders-list")
     }

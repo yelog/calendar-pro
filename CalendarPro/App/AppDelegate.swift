@@ -42,7 +42,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private lazy var uiTestEventDetailWindowController = EventDetailWindowController(settingsStore: settingsStore)
     private let uiTestVacationGuideWindowController = VacationGuideWindowController()
     private lazy var uiTestWeatherDetailWindowController = WeatherDetailWindowController(settingsStore: settingsStore)
-    private let uiTestPomodoroStatisticsWindowController = PomodoroStatisticsWindowController()
+    private lazy var uiTestPomodoroStatisticsWindowController = PomodoroStatisticsWindowController(settingsStore: settingsStore)
     private lazy var uiTestPopoverViewModel = CalendarPopoverViewModel(
         now: { [weak self] in self?.uiTestTimeRefreshCoordinator.currentDate ?? Date() },
         calendarProvider: { [weak self] in self?.settingsStore.displayCalendar ?? .autoupdatingCurrent }

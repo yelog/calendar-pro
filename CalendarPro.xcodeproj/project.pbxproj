@@ -125,6 +125,7 @@
 		939DAD1A3465F60F41DD6BB3 /* MenuBarViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F047C78B7B5ADF0EC831EF5E /* MenuBarViewModel.swift */; };
 		94A145F2393B0D37473B9707 /* EventListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C439F3B2FE05E035B4DDAE65 /* EventListView.swift */; };
 		96BA8E83C67F1E3C14224E25 /* CalendarSearchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21B5D923969E8F04D9023BA2 /* CalendarSearchTests.swift */; };
+		97042DF0828708934D8A27AB /* CalendarTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5663B48F868CA60AD5F0CA91 /* CalendarTheme.swift */; };
 		98BD3BF5128985853C22FDCE /* GlobalShortcutControllerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCF9A6B394358603ED2F7D42 /* GlobalShortcutControllerTests.swift */; };
 		99FFC965538990865A275A51 /* Cocoa.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = B73B59AC5512C4F417E9B427 /* Cocoa.framework */; };
 		9A33A77649573F71CC355B5A /* RegionSettingsViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C3A9EFEB64ABBEB669E0FED /* RegionSettingsViewModel.swift */; };
@@ -209,6 +210,7 @@
 		E266A560C60F5E54867EA04A /* SmartEntryServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 633151951DD4103A0ABABBE8 /* SmartEntryServiceTests.swift */; };
 		E36BCF1103B645CBFF947FB8 /* mainland-cn-2025.json in Resources */ = {isa = PBXBuildFile; fileRef = B670A66CA08BE7A417A5D69F /* mainland-cn-2025.json */; };
 		E4488AC6E4D300466566BE79 /* VacationOpportunity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 721189D7C560EA43E30EAE47 /* VacationOpportunity.swift */; };
+		E846D01E4DE9E1321D949CDA /* ThemeSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C2031A2F1ED5A8452AF31F2 /* ThemeSettingsView.swift */; };
 		E9EEC5AFF342C77337331650 /* EventDetailWindowLayoutTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D817098F3342A5127045B087 /* EventDetailWindowLayoutTests.swift */; };
 		EBF1807B2D60BEA487F947CC /* MeetingLinkDetector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 921396DE9E00161F287BCB32 /* MeetingLinkDetector.swift */; };
 		ED3AB22048B98AA9B816448B /* WeatherServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8BE8150056884B3574201060 /* WeatherServiceTests.swift */; };
@@ -315,6 +317,7 @@
 		51DDBB5A8CEC65BD4057D85A /* SmartEntryKeychain.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SmartEntryKeychain.swift; sourceTree = "<group>"; };
 		52060D0DA1339DE9C449D5ED /* WeatherDetailWindowController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WeatherDetailWindowController.swift; sourceTree = "<group>"; };
 		55C083FBBA80979915BB1986 /* MeetingActionResolver.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MeetingActionResolver.swift; sourceTree = "<group>"; };
+		5663B48F868CA60AD5F0CA91 /* CalendarTheme.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CalendarTheme.swift; sourceTree = "<group>"; };
 		5728C1EA5951FBB5F7A35069 /* RegionSettingsViewModelTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RegionSettingsViewModelTests.swift; sourceTree = "<group>"; };
 		57F1E8D1C29EB5CF0B6CCA12 /* TimeRefreshCoordinatorTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TimeRefreshCoordinatorTests.swift; sourceTree = "<group>"; };
 		59787E0410804F445117C39D /* PomodoroReminderService.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PomodoroReminderService.swift; sourceTree = "<group>"; };
@@ -354,6 +357,7 @@
 		7B1D5DC8CB58C8FAB2F66C19 /* us-2026.json */ = {isa = PBXFileReference; includeInIndex = 1; path = "us-2026.json"; sourceTree = "<group>"; };
 		7B1DF2AC61068FEC4834C871 /* SmartEntryBasicExtractor.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SmartEntryBasicExtractor.swift; sourceTree = "<group>"; };
 		7B3B6F27667040E55A8AF11A /* MCPQueryHandlerTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MCPQueryHandlerTests.swift; sourceTree = "<group>"; };
+		9C2031A2F1ED5A8452AF31F2 /* ThemeSettingsView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ThemeSettingsView.swift; sourceTree = "<group>"; };
 		AB5D8F102345C7E9A1B3D5F7 /* MCPWriteHandlerTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MCPWriteHandlerTests.swift; sourceTree = "<group>"; };
 		AB7D102345C7E9A1B3D5F7A9 /* MCPWriteGuardTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MCPWriteGuardTests.swift; sourceTree = "<group>"; };
 		AB9D102345C7E9A1B3D5F7A9C /* MCPIdempotencyTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MCPIdempotencyTests.swift; sourceTree = "<group>"; };
@@ -691,6 +695,7 @@
 				4E34629FF85A2CF8AAC231FC /* RemindersSettingsView.swift */,
 				43CC419EE0E92914FE6126A3 /* SettingsRootView.swift */,
 				B03072BACD118292129D9257 /* SmartEntrySettingsView.swift */,
+				9C2031A2F1ED5A8452AF31F2 /* ThemeSettingsView.swift */,
 				746123BEBDBA9F3B367E1480 /* UpcomingEventsSettingsView.swift */,
 				0851CEA3A62000E66743787B /* MCPSettingsView.swift */,
 			);
@@ -1143,6 +1148,7 @@
 			isa = PBXGroup;
 			children = (
 				1C0C3C85A001D8CC2B703787 /* CalendarAccessRow.swift */,
+				5663B48F868CA60AD5F0CA91 /* CalendarTheme.swift */,
 				EB881F77819F408FE6CC2B23 /* Popover */,
 				2ECD6D5B660E9852A4235120 /* RootPopoverView.swift */,
 				427500C00086993645B12918 /* Settings */,
@@ -1529,6 +1535,7 @@
 				9A33A77649573F71CC355B5A /* RegionSettingsViewModel.swift in Sources */,
 				FC5312B64F83B8B110384410 /* SettingsStore.swift in Sources */,
 				7BF1A75AD4AF6C3C8185B72F /* CalendarAccessRow.swift in Sources */,
+				97042DF0828708934D8A27AB /* CalendarTheme.swift in Sources */,
 				1559349FAB72806871A9FDC7 /* AlmanacStripView.swift in Sources */,
 				50654817045683B778F40217 /* CalendarGridView.swift in Sources */,
 				BFBE78C3A59CC72C9429DD7E /* CalendarItemComposerView.swift in Sources */,
@@ -1568,6 +1575,7 @@
 				41E01FC30C722C53EED10BEC /* RemindersSettingsView.swift in Sources */,
 				359AFAEAE27254CF0578F416 /* SettingsRootView.swift in Sources */,
 				12474D2335BB37A993CF11BA /* SmartEntrySettingsView.swift in Sources */,
+				E846D01E4DE9E1321D949CDA /* ThemeSettingsView.swift in Sources */,
 				F215C4AA418188E1B48D2F3B /* UpcomingEventsSettingsView.swift in Sources */,
 				462DF044703A3DB0F732AA50 /* MCPModels.swift in Sources */,
 				628DBF50B870AAB16230EDE7 /* MCPToolCatalog.swift in Sources */,

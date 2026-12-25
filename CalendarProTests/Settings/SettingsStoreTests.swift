@@ -901,6 +901,35 @@ final class SettingsStoreTests: XCTestCase {
         )
     }
 
+    func testThemeStyleDefaultsToClassicForMissingOrInvalidValues() {
+        let defaults = makeIsolatedUserDefaults()
+        XCTAssertEqual(makeStore(userDefaults: defaults).themeStyle, .classic)
+
+        defaults.set("unknown", forKey: "themeStyle")
+        XCTAssertEqual(makeStore(userDefaults: defaults).themeStyle, .classic)
+    }
+
+    func testThemeStylePersistsIndependentlyOfDisplayPreferences() {
+        let defaults = makeIsolatedUserDefaults()
+        let store = makeStore(userDefaults: defaults)
+        store.setCompactPopover(true)
+        store.setShowDayTimeline(true)
+        let preferences = defaults.data(forKey: "menuBarPreferences")
+
+        store.setThemeStyle(.liquidGlass)
+        XCTAssertEqual(store.themeStyle, .liquidGlass)
+        XCTAssertEqual(defaults.data(forKey: "menuBarPreferences"), preferences)
+        XCTAssertTrue(store.showDayTimeline)
+
+        store.resetCalendarDisplay()
+        let reloaded = makeStore(userDefaults: defaults)
+        XCTAssertEqual(reloaded.themeStyle, .liquidGlass)
+        XCTAssertEqual(reloaded.themeStyle.effectiveStyle, ThemeStyle.supportsLiquidGlass ? .liquidGlass : .classic)
+
+        reloaded.setThemeStyle(.classic)
+        XCTAssertEqual(makeStore(userDefaults: defaults).themeStyle, .classic)
+    }
+
     func testDayMarkerFilterDefaultsToAllForMissingOrInvalidValues() {
         let defaults = makeIsolatedUserDefaults()
         XCTAssertEqual(makeStore(userDefaults: defaults).dayMarkerFilter, .all)

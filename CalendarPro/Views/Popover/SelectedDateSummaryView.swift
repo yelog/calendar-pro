@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct SelectedDateSummaryView: View {
+    @Environment(\.usesLiquidGlass) private var usesLiquidGlass
     let summary: SelectedDateSummary
 
     var body: some View {
@@ -124,9 +125,9 @@ struct SelectedDateSummaryView: View {
 
     private func chipForegroundColor(for style: CalendarDayDisplayMetadata.Chip.Style) -> Color {
         switch style {
-        case .primary, .dayOff: .red
+        case .primary, .dayOff: usesLiquidGlass ? CalendarGridPalette.holiday : .red
         case .supplemental: .secondary
-        case .workday: PopoverSurfaceMetrics.workdayColor
+        case .workday: usesLiquidGlass ? CalendarGridPalette.workday : PopoverSurfaceMetrics.workdayColor
         }
     }
 }

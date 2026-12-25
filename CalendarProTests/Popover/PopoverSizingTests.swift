@@ -52,12 +52,35 @@ final class PopoverSizingTests: XCTestCase {
         XCTAssertEqual(restored.height, 725)
     }
 
-    private func makeCalendarHost(contentHeight: CGFloat, width: CGFloat = 360) -> PopoverSizingHostingController {
-        // A fixed 100 pt around the real scrolling region stands in for the toolbar and footer.
+    func testGlassBarsContributeToNaturalHeightAndRespectScreenLimit() {
+        let controller = makeCalendarHost(
+            contentHeight: 625, width: 340, usesLiquidGlass: ThemeStyle.supportsLiquidGlass
+        )
+        let constrained = controller.sizeForPresentation(
+            anchorButtonFrameInScreen: buttonFrameInScreen,
+            visibleFrame: visibleFrame.offsetBy(dx: 0, dy: 150)
+        )
+        XCTAssertEqual(constrained, NSSize(width: 340, height: 688))
+        controller.view.setFrameSize(constrained)
+        let restored = controller.sizeForPresentation(
+            anchorButtonFrameInScreen: buttonFrameInScreen,
+            visibleFrame: visibleFrame
+        )
+        XCTAssertEqual(restored, NSSize(width: 340, height: 725))
+    }
+
+    private func makeCalendarHost(
+        contentHeight: CGFloat, width: CGFloat = 360, usesLiquidGlass: Bool = false
+    ) -> PopoverSizingHostingController {
+        // Two 42 pt bars plus the two 8 pt gaps use 100 pt outside the content.
         let panel = CalendarPopoverScrollView(displayedMonth: .distantPast, presentationGeneration: 0) {
+            Color.clear.frame(height: 42)
+        } content: {
             Color.clear.frame(height: contentHeight)
+        } footer: {
+            Color.clear.frame(height: 42)
         }
-        .padding(.vertical, 50)
+        .environment(\.usesLiquidGlass, usesLiquidGlass)
         .frame(width: width)
         let controller = PopoverSizingHostingController(rootView: AnyView(panel))
         controller.sizingOptions = .preferredContentSize

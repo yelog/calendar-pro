@@ -815,11 +815,22 @@
         }
       }
     },
-    "Agent 写入模式" : {
-
-    },
-    "AI Agent / MCP" : {
-
+    "Agent Write Mode" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agent write mode"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agent 写入模式"
+          }
+        }
+      }
     },
     "Alert" : {
       "extractionState" : "stale",
@@ -851,23 +862,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "全部"
-          }
-        }
-      }
-    },
-    "Agent Write Mode" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Agent write mode"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Agent 写入模式"
           }
         }
       }
@@ -1021,6 +1015,57 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "结束日期必须晚于开始日期。"
+          }
+        }
+      }
+    },
+    "Allow All Calendars" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow all calendars"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允许访问所有日历"
+          }
+        }
+      }
+    },
+    "Allow All Reminder Lists" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow all reminder lists"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允许访问所有提醒事项列表"
+          }
+        }
+      }
+    },
+    "Allow Deleting Events and Reminders" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow deleting events and reminders"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允许删除事件和提醒事项"
           }
         }
       }
@@ -1225,57 +1270,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "选择跟随系统语言，或为 Calendar Pro 单独指定语言。"
-          }
-        }
-      }
-    },
-    "Allow All Calendars" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Allow all calendars"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "允许访问所有日历"
-          }
-        }
-      }
-    },
-    "Allow All Reminder Lists" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Allow all reminder lists"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "允许访问所有提醒事项列表"
-          }
-        }
-      }
-    },
-    "Allow Deleting Events and Reminders" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Allow deleting events and reminders"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "允许删除事件和提醒事项"
           }
         }
       }
@@ -1738,9 +1732,6 @@
           }
         }
       }
-    },
-    "Beta 版本支持受控写入。其他 AI Agent 只能通过本机 Bridge 访问已授权且列入白名单的来源。" : {
-
     },
     "Bold" : {
       "extractionState" : "manual",
@@ -2360,6 +2351,40 @@
         }
       }
     },
+    "Classic" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Classic"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "经典"
+          }
+        }
+      }
+    },
+    "Classic Theme Description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solid backgrounds with simple, unframed controls."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "纯色背景，操作按钮简洁无边框。"
+          }
+        }
+      }
+    },
     "Clear" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2921,23 +2946,6 @@
         }
       }
     },
-    "Copied" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Copied"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已复制"
-          }
-        }
-      }
-    },
     "Controlled Writes" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2951,6 +2959,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "允许受控写入"
+          }
+        }
+      }
+    },
+    "Copied" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copied"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已复制"
           }
         }
       }
@@ -3958,6 +3983,23 @@
         }
       }
     },
+    "Enable MCP Service" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enable local MCP"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "启用本机 MCP"
+          }
+        }
+      }
+    },
     "Enable Pomodoro Timer" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -4498,23 +4540,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "总览"
-          }
-        }
-      }
-    },
-    "Enable MCP Service" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enable local MCP"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "启用本机 MCP"
           }
         }
       }
@@ -6021,6 +6046,23 @@
         }
       }
     },
+    "Keep MCP Audit Log" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep a local MCP audit log"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保留 MCP 审计日志"
+          }
+        }
+      }
+    },
     "Keep Original" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6391,6 +6433,57 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "链接"
+          }
+        }
+      }
+    },
+    "Liquid Glass" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Liquid Glass"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Liquid Glass"
+          }
+        }
+      }
+    },
+    "Liquid Glass Theme Description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Translucent navigation and controls adapt to the background."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导航和操作按钮采用随背景变化的玻璃材质。"
+          }
+        }
+      }
+    },
+    "Liquid Glass Unavailable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Requires macOS 26 or later and a compatible app build."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "需要 macOS 26 或更高版本，以及支持此功能的应用版本。"
           }
         }
       }
@@ -6888,23 +6981,6 @@
         }
       }
     },
-    "Keep MCP Audit Log" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Keep a local MCP audit log"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "保留 MCP 审计日志"
-          }
-        }
-      }
-    },
     "MCP Access Description" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7211,23 +7287,6 @@
         }
       }
     },
-    "MCP STDIO Instructions" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Add a local STDIO server named calendar-pro. Paste this path into Command and leave Arguments empty."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "添加名为 calendar-pro 的本地 STDIO 服务。将路径填入命令（Command），参数留空。"
-          }
-        }
-      }
-    },
     "MCP Source Selection Hint" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7241,6 +7300,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "至少保留一项。如需更换，请先勾选其他来源。"
+          }
+        }
+      }
+    },
+    "MCP STDIO Instructions" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add a local STDIO server named calendar-pro. Paste this path into Command and leave Arguments empty."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加名为 calendar-pro 的本地 STDIO 服务。将路径填入命令（Command），参数留空。"
           }
         }
       }
@@ -7938,6 +8014,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "下一月"
+          }
+        }
+      }
+    },
+    "Next Year" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next Year"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下一年"
           }
         }
       }
@@ -9706,6 +9799,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "上一月"
+          }
+        }
+      }
+    },
+    "Previous Year" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Previous Year"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上一年"
           }
         }
       }
@@ -12770,6 +12880,40 @@
         }
       }
     },
+    "Theme Style" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Theme Style"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "主题样式"
+          }
+        }
+      }
+    },
+    "Theme Style Description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changes apply immediately and follow your Mac’s light or dark appearance. The preview uses sample data."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "切换后立即生效，明暗跟随系统。预览使用示例数据。"
+          }
+        }
+      }
+    },
     "This action cannot be undone." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -14789,15 +14933,6 @@
         }
       }
     },
-    "保留 MCP 审计日志" : {
-
-    },
-    "允许删除事件和提醒事项" : {
-
-    },
-    "允许受控写入" : {
-
-    },
     "共 %lld 天 · 休息 %lld 天" : {
       "localizations" : {
         "zh-Hans" : {
@@ -14839,12 +14974,6 @@
     "取消" : {
 
     },
-    "受控写入要求 Agent 提供来源 ID 和版本号。删除操作需要单独开启，并且每次都要二次确认。" : {
-
-    },
-    "只读" : {
-
-    },
     "合计 %lld 周零 %lld 天" : {
       "localizations" : {
         "zh-Hans" : {
@@ -14856,9 +14985,6 @@
       }
     },
     "含起止两天。补班计入工作日，节假日与周末重合时只计算一次。" : {
-
-    },
-    "启用本机 MCP" : {
 
     },
     "在底栏显示提醒清单" : {
@@ -14905,9 +15031,6 @@
           }
         }
       }
-    },
-    "已连接" : {
-
     },
     "开始日期" : {
 
@@ -14972,9 +15095,6 @@
           }
         }
       }
-    },
-    "提醒事项权限" : {
-
     },
     "提醒清单" : {
       "extractionState" : "manual",
@@ -15042,12 +15162,6 @@
         }
       }
     },
-    "日历权限" : {
-
-    },
-    "日志仅保存操作类型、对象 ID、来源 ID、结果和时间，不保存备注、完整链接或原始参数。" : {
-
-    },
     "时间分段着色" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -15103,9 +15217,6 @@
         }
       }
     },
-    "服务状态" : {
-
-    },
     "未接入日历，暂不检查冲突或写入占位。" : {
 
     },
@@ -15119,9 +15230,6 @@
           }
         }
       }
-    },
-    "未连接" : {
-
     },
     "未逾期" : {
       "extractionState" : "manual",
@@ -15230,15 +15338,6 @@
           }
         }
       }
-    },
-    "连接提醒事项" : {
-
-    },
-    "连接日历" : {
-
-    },
-    "连接权限后可选择具体来源" : {
-
     },
     "连接系统提醒事项，按日期、列表或优先级管理待办。" : {
       "extractionState" : "manual",

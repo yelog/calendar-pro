@@ -25,16 +25,7 @@ struct MonthPickerView: View {
 
     private var headerBar: some View {
         HStack {
-            Button(action: onDismiss) {
-                Image(systemName: "chevron.left")
-                    .font(.system(size: 12, weight: .semibold))
-                    .frame(width: 28, height: 28)
-                    .background(
-                        RoundedRectangle(cornerRadius: 8)
-                            .fill(Color.primary.opacity(0.07))
-                    )
-            }
-            .buttonStyle(.plain)
+            PickerNavigationButton(icon: "chevron.left", label: L("Back"), action: onDismiss)
 
             Spacer()
 
@@ -46,17 +37,9 @@ struct MonthPickerView: View {
 
             Spacer()
 
-            Button(action: onDismiss) {
-                Image(systemName: "xmark")
-                    .font(.system(size: 12, weight: .semibold))
-                    .frame(width: 28, height: 28)
-                    .background(
-                        RoundedRectangle(cornerRadius: 8)
-                            .fill(Color.primary.opacity(0.07))
-                    )
-            }
-            .buttonStyle(.plain)
+            PickerNavigationButton(icon: "xmark", label: L("Close"), action: onDismiss)
         }
+        .themeGlassGroup()
     }
 
     private var yearDisplayText: String {
@@ -149,5 +132,28 @@ private struct MonthCellView: View {
 
     private var cellBorderWidth: CGFloat {
         isSelected || isCurrent ? 1 : 0
+    }
+}
+
+struct PickerNavigationButton: View {
+    @Environment(\.usesLiquidGlass) private var usesLiquidGlass
+    let icon: String
+    let label: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: icon)
+                .font(.system(size: 12, weight: .semibold))
+                .frame(width: 28, height: 28)
+                .background {
+                    if !usesLiquidGlass {
+                        RoundedRectangle(cornerRadius: 8).fill(Color.primary.opacity(0.07))
+                    }
+                }
+                .themeControlGlass(interactive: true)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
     }
 }

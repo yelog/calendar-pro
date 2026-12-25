@@ -404,6 +404,80 @@ final class CalendarPopoverUITests: XCTestCase {
     }
 
     @MainActor
+    func testThemeStyleUpdatesOpenCalendarAndSurvivesRelaunch() throws {
+        let suite = "ThemeStyleUITests-\(UUID())"
+        let environment = [
+            "CALENDAR_PRO_UI_TEST_DEFAULTS_SUITE": suite,
+            "CALENDAR_PRO_UI_TEST_NOW": "2026-12-25T04:00:00Z"
+        ]
+        var preferences = holidayPreferences(activeRegionIDs: ["mainland-cn"])
+        preferences["compactPopover"] = true
+        preferences["showRemindersBoard"] = true
+        preferences["boardEnabledReminderCalendarIDs"] = ["ui-test-unavailable-list"]
+        let app = XCUIApplication(url: try applicationURL())
+        defer {
+            app.terminate()
+            UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite)
+        }
+        try launchApplication(app, environment: environment, initialZone: "Asia/Shanghai", preferences: preferences)
+
+        let panel = app.windows["Calendar Pro"]
+        let settings = app.windows["设置"]
+        let theme = settings.descendants(matching: .any)["settings-theme"]
+        let classic = settings.buttons["settings-theme-classic"]
+        let glass = settings.buttons["settings-theme-liquidGlass"]
+        let summary = panel.descendants(matching: .any)["calendar-popover-selected-date-summary"]
+        XCTAssertTrue(summary.waitForExistence(timeout: 5))
+        panel.descendants(matching: .any)["calendar-day-2026-12-24"].click()
+        let selection = summary.label
+        panel.buttons["calendar-popover-settings"].click()
+        XCTAssertTrue(theme.waitForExistence(timeout: 5))
+        theme.click()
+        XCTAssertTrue(classic.waitForExistence(timeout: 5))
+        XCTAssertTrue(classic.isSelected)
+        XCTAssertTrue(glass.exists)
+        #if compiler(>=6.2)
+        if #available(macOS 26, *) {
+            XCTAssertTrue(glass.isEnabled)
+            glass.click()
+            XCTAssertTrue(glass.isSelected)
+            XCTAssertFalse(classic.isSelected)
+            XCTAssertTrue(settings.descendants(matching: .any)["settings-calendarPreview"].exists)
+            settings.buttons[XCUIIdentifierCloseWindow].click()
+            XCTAssertEqual(summary.label, selection)
+            XCTAssertEqual(panel.frame.width, 340, accuracy: 1)
+            panel.buttons["calendar-popover-reminders-list-button"].click()
+            let back = panel.buttons["reminders-board-back"]
+            XCTAssertTrue(back.waitForExistence(timeout: 5))
+            back.click()
+            XCTAssertEqual(summary.label, selection)
+
+            app.terminate()
+            try launchApplication(app, environment: environment, initialZone: "Asia/Shanghai", preferences: preferences)
+            XCTAssertTrue(summary.waitForExistence(timeout: 5))
+            panel.buttons["next-month-button"].click()
+            let january = panel.descendants(matching: .any)["calendar-day-2027-01-15"]
+            XCTAssertTrue(january.waitForExistence(timeout: 5))
+            panel.buttons["reset-to-today-button"].click()
+            XCTAssertTrue(panel.descendants(matching: .any)["calendar-day-2026-12-25"].waitForExistence(timeout: 5))
+            panel.buttons["calendar-search"].click()
+            XCTAssertTrue(panel.textFields["calendar-search-title"].waitForExistence(timeout: 5))
+            app.typeKey(.escape, modifierFlags: [])
+            XCTAssertTrue(summary.waitForExistence(timeout: 5))
+            app.typeKey(",", modifierFlags: .command)
+            XCTAssertTrue(theme.waitForExistence(timeout: 5))
+            theme.click()
+            XCTAssertTrue(glass.waitForExistence(timeout: 5))
+            XCTAssertTrue(glass.isSelected)
+            classic.click()
+            XCTAssertTrue(classic.isSelected)
+            return
+        }
+        #endif
+        XCTAssertFalse(glass.isEnabled)
+    }
+
+    @MainActor
     func testCalendarDisplayAndWeekNavigation() throws {
         let suiteName = "CalendarDisplayUITests-\(UUID().uuidString)"
         defer {
