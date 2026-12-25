@@ -4757,23 +4757,6 @@
         }
       }
     },
-    "Expand on open" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Expand on open"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "默认展开"
-          }
-        }
-      }
-    },
     "Expand to 366 days" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5886,18 +5869,18 @@
       }
     },
     "Item %1$d of %2$d" : {
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$d/%2$d"
+            "value" : "Timed item %1$d of %2$d"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$d/%2$d"
+            "value" : "定时安排第 %1$d 项，共 %2$d 项"
           }
         }
       }
@@ -6803,23 +6786,6 @@
         }
       }
     },
-    "Manage Reminders Board" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Manage reminders board"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "管理提醒事项看板"
-          }
-        }
-      }
-    },
     "Manual" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7568,19 +7534,19 @@
         }
       }
     },
-    "Minimal shows dates. Office adds events and tasks. Personal shows weather and almanac. Pomodoro stays independent." : {
+    "Minimal shows dates. Office adds events and the reminder list. Personal shows weather and almanac. Pomodoro stays independent." : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Minimal shows dates. Office adds events and tasks. Personal shows weather and almanac. Pomodoro stays independent."
+            "value" : "Minimal shows dates. Office adds events and the reminder list. Personal shows weather and almanac. Pomodoro stays independent."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "极简只显示月历，办公增加日程和待办，生活显示天气和黄历。番茄钟独立设置。"
+            "value" : "极简只显示月历，办公增加日程和提醒清单，生活显示天气和黄历。番茄钟独立设置。"
           }
         }
       }
@@ -10221,18 +10187,18 @@
       }
     },
     "Reminders Detail Description" : {
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Manage the reminders board toggle, reminder lists, grouping mode and color presets."
+            "value" : "Open the reminder list from the calendar footer to see reminders across dates, including those without a due date. Lists selected here are independent of Single Day and Overview."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "管理提醒事项看板开关、看板提醒列表、分组模式与配色方案。"
+            "value" : "从月历底栏查看跨日期和无日期的提醒。这里选择的列表独立于单日和总览。"
           }
         }
       }
@@ -11291,23 +11257,6 @@
         }
       }
     },
-    "Show %d more" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Show %d more"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "再显示 %d 项"
-          }
-        }
-      }
-    },
     "Show %d more all-day events" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -11508,23 +11457,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "显示整月准确数量"
-          }
-        }
-      }
-    },
-    "Show first %d" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Show first %d"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "只显示前 %d 项"
           }
         }
       }
@@ -14929,6 +14861,17 @@
     "启用本机 MCP" : {
 
     },
+    "在底栏显示提醒清单" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show Reminder List in the calendar footer"
+          }
+        }
+      }
+    },
     "复制方案图" : {
 
     },
@@ -14972,6 +14915,17 @@
     "开始日期之后的第" : {
 
     },
+    "当天安排" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Day Agenda"
+          }
+        }
+      }
+    },
     "拼假建议" : {
 
     },
@@ -14997,27 +14951,38 @@
         }
       }
     },
-    "提醒事项权限" : {
-
-    },
-    "提醒事项看板" : {
+    "按日期" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Reminders Board"
+            "value" : "By Date"
           }
         }
       }
     },
-    "提醒看板" : {
+    "接下来" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Reminders Board"
+            "value" : "Upcoming"
+          }
+        }
+      }
+    },
+    "提醒事项权限" : {
+
+    },
+    "提醒清单" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reminder List"
           }
         }
       }
@@ -15066,6 +15031,17 @@
         }
       }
     },
+    "日历" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calendar"
+          }
+        }
+      }
+    },
     "日历权限" : {
 
     },
@@ -15090,17 +15066,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Show Completed"
-          }
-        }
-      }
-    },
-    "显示提醒事项看板" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Show Reminders Board"
           }
         }
       }
@@ -15189,17 +15154,6 @@
     "没有可写日历" : {
 
     },
-    "看板提醒列表" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Board Reminder Lists"
-          }
-        }
-      }
-    },
     "确认添加" : {
 
     },
@@ -15266,6 +15220,17 @@
         }
       }
     },
+    "近期安排" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Upcoming"
+          }
+        }
+      }
+    },
     "连接提醒事项" : {
 
     },
@@ -15274,6 +15239,28 @@
     },
     "连接权限后可选择具体来源" : {
 
+    },
+    "连接系统提醒事项，按日期、列表或优先级管理待办。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect Reminders to manage tasks by date, list, or priority."
+          }
+        }
+      }
+    },
+    "返回日历" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back to Calendar"
+          }
+        }
+      }
     },
     "逾期" : {
       "extractionState" : "manual",

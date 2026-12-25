@@ -201,7 +201,7 @@ struct WeatherLocation: Codable, Equatable, Sendable {
 }
 
 enum PanelModule: String, Codable, CaseIterable {
-    case weather, almanac, pomodoro, events, reminders
+    case weather, almanac, pomodoro, events
 
     var title: String {
         switch self {
@@ -209,7 +209,6 @@ enum PanelModule: String, Codable, CaseIterable {
         case .almanac: L("Almanac")
         case .pomodoro: L("Pomodoro")
         case .events: L("Events")
-        case .reminders: L("Reminders")
         }
     }
 
@@ -260,7 +259,7 @@ struct MenuBarPreferences: Codable, Equatable {
     var upcomingReminderMinutes: Int
     var showRemindersBoard: Bool = true
     var boardEnabledReminderCalendarIDs: [String] = []
-    var boardGroupingMode: RemindersBoardGroupingMode = .list
+    var boardGroupingMode: RemindersBoardGroupingMode = .date
     var boardShowCompleted: Bool = false
     /// Seconds a completed row stays visible; 0 hides immediately.
     /// Legacy data missing this key decodes to the default of 3.
@@ -278,7 +277,6 @@ struct MenuBarPreferences: Codable, Equatable {
     var showMeetingCountdown = false
     var hideMeetingTitles = false
     var panelOrder = PanelModule.allCases
-    var boardDefaultExpanded = false
     var showHolidayCountdown = false
 
     // The first selected region determines the user's work calendar.
@@ -291,8 +289,7 @@ struct MenuBarPreferences: Codable, Equatable {
         showRemindersBoard = office
         showWeather = preset == .personal
         showAlmanac = preset == .personal
-        boardDefaultExpanded = false
-        panelOrder = office ? [.events, .reminders, .pomodoro, .weather, .almanac] : PanelModule.allCases
+        panelOrder = office ? [.events, .pomodoro, .weather, .almanac] : PanelModule.allCases
         if office {
             showCalendarEvents = true
             showReminders = true
@@ -506,7 +503,6 @@ extension MenuBarPreferences {
         case showMeetingCountdown
         case hideMeetingTitles
         case panelOrder
-        case boardDefaultExpanded
         case showHolidayCountdown
     }
 
@@ -550,7 +546,7 @@ extension MenuBarPreferences {
             boardGroupingMode: try container.decodeIfPresent(
                 RemindersBoardGroupingMode.self,
                 forKey: .boardGroupingMode
-            ) ?? .list,
+            ) ?? .date,
             boardShowCompleted: try container.decodeIfPresent(Bool.self, forKey: .boardShowCompleted) ?? false,
             boardCompletedRetentionSeconds: try container.decodeIfPresent(
                 Int.self,
@@ -582,7 +578,6 @@ extension MenuBarPreferences {
             showMeetingCountdown: try container.decodeIfPresent(Bool.self, forKey: .showMeetingCountdown) ?? false,
             hideMeetingTitles: try container.decodeIfPresent(Bool.self, forKey: .hideMeetingTitles) ?? false,
             panelOrder: PanelModule.normalized(try container.decodeIfPresent([String].self, forKey: .panelOrder) ?? []),
-            boardDefaultExpanded: try container.decodeIfPresent(Bool.self, forKey: .boardDefaultExpanded) ?? false,
             showHolidayCountdown: try container.decodeIfPresent(Bool.self, forKey: .showHolidayCountdown) ?? false
         )
     }
@@ -656,7 +651,6 @@ extension MenuBarPreferences {
         try container.encode(showMeetingCountdown, forKey: .showMeetingCountdown)
         try container.encode(hideMeetingTitles, forKey: .hideMeetingTitles)
         try container.encode(panelOrder, forKey: .panelOrder)
-        try container.encode(boardDefaultExpanded, forKey: .boardDefaultExpanded)
         try container.encode(showHolidayCountdown, forKey: .showHolidayCountdown)
     }
 }

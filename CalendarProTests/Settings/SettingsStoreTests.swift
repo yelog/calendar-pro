@@ -787,11 +787,19 @@ final class SettingsStoreTests: XCTestCase {
 
         XCTAssertTrue(store.menuBarPreferences.showRemindersBoard)
 
+        store.setReminderCalendarEnabled(true, calendarID: "day")
+        store.setUpcomingReminderCalendarEnabled(true, calendarID: "overview")
+        store.setBoardReminderCalendarEnabled(true, calendarID: "all-dates")
         store.setShowRemindersBoard(false)
         XCTAssertFalse(store.menuBarPreferences.showRemindersBoard)
 
         let reloaded = makeStore(userDefaults: userDefaults)
         XCTAssertFalse(reloaded.menuBarPreferences.showRemindersBoard)
+        XCTAssertTrue(reloaded.menuBarPreferences.showReminders)
+        XCTAssertTrue(reloaded.menuBarPreferences.upcomingIncludeReminders)
+        XCTAssertEqual(reloaded.menuBarPreferences.enabledReminderCalendarIDs, ["day"])
+        XCTAssertEqual(reloaded.menuBarPreferences.upcomingEnabledReminderCalendarIDs, ["overview"])
+        XCTAssertEqual(reloaded.menuBarPreferences.boardEnabledReminderCalendarIDs, ["all-dates"])
     }
 
     func testSetBoardReminderCalendarEnabledDisablesSingleListWhenEmptyMeansAllSelected() {
@@ -821,7 +829,7 @@ final class SettingsStoreTests: XCTestCase {
         let userDefaults = makeIsolatedUserDefaults(name: suiteName)
         let store = makeStore(userDefaults: userDefaults)
 
-        XCTAssertEqual(store.menuBarPreferences.boardGroupingMode, .list)
+        XCTAssertEqual(store.menuBarPreferences.boardGroupingMode, .date)
         XCTAssertFalse(store.menuBarPreferences.boardShowCompleted)
         XCTAssertEqual(store.menuBarPreferences.boardColorMode, .overdue)
 
@@ -984,13 +992,13 @@ final class SettingsStoreTests: XCTestCase {
         XCTAssertFalse(store.menuBarPreferences.showRemindersBoard)
         XCTAssertFalse(store.menuBarPreferences.showWeather)
         store.applyPanelPreset(.personal)
+        XCTAssertFalse(store.menuBarPreferences.showRemindersBoard)
         XCTAssertTrue(store.menuBarPreferences.showAlmanac)
         XCTAssertTrue(store.menuBarPreferences.showWeather)
         store.applyPanelPreset(.office)
         store.movePanelModule(.events, by: -1)
         XCTAssertEqual(store.menuBarPreferences.panelOrder.first, .events)
-        store.movePanelModule(.reminders, by: -1)
-        store.setBoardDefaultExpanded(true)
+        store.movePanelModule(.pomodoro, by: -1)
         store.setShowMeetingCountdown(true)
         store.setHideMeetingTitles(true)
         store.setShowHolidayCountdown(true)
@@ -1000,9 +1008,8 @@ final class SettingsStoreTests: XCTestCase {
         XCTAssertTrue(restored.pomodoroPreferences.isEnabled)
         XCTAssertEqual(preferences.enabledCalendarIDs, sources)
         XCTAssertEqual(preferences.effectiveEventListMode, .day)
-        XCTAssertEqual(preferences.panelOrder, [.reminders, .events, .pomodoro, .weather, .almanac])
+        XCTAssertEqual(preferences.panelOrder, [.pomodoro, .events, .weather, .almanac])
         XCTAssertTrue(preferences.showRemindersBoard)
-        XCTAssertTrue(preferences.boardDefaultExpanded)
         XCTAssertTrue(preferences.showMeetingCountdown)
         XCTAssertTrue(preferences.hideMeetingTitles)
         XCTAssertTrue(preferences.showHolidayCountdown)
@@ -1015,7 +1022,29 @@ final class SettingsStoreTests: XCTestCase {
         let preferences = try JSONDecoder().decode(
             MenuBarPreferences.self, from: JSONSerialization.data(withJSONObject: object)
         )
-        XCTAssertEqual(preferences.panelOrder, [.events, .almanac, .weather, .pomodoro, .reminders])
+        XCTAssertEqual(preferences.panelOrder, [.events, .almanac, .weather, .pomodoro])
+    }
+
+    func testLegacyBoardLayoutIsRemovedWithoutResettingReminderPreferences() throws {
+        let data = try JSONEncoder().encode(MenuBarPreferences.default)
+        var object = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        object["panelOrder"] = ["pomodoro", "reminders", "events", "almanac", "weather"]
+        object["boardDefaultExpanded"] = true
+        object["showRemindersBoard"] = false
+        object["boardEnabledReminderCalendarIDs"] = ["work"]
+        for grouping in [RemindersBoardGroupingMode.list, .priority] {
+            object["boardGroupingMode"] = grouping.rawValue
+            let preferences = try JSONDecoder().decode(
+                MenuBarPreferences.self, from: JSONSerialization.data(withJSONObject: object)
+            )
+            XCTAssertEqual(preferences.panelOrder, [.pomodoro, .events, .almanac, .weather])
+            XCTAssertFalse(preferences.showRemindersBoard)
+            XCTAssertEqual(preferences.boardEnabledReminderCalendarIDs, ["work"])
+            XCTAssertEqual(preferences.boardGroupingMode, grouping)
+            let saved = try JSONEncoder().encode(preferences)
+            let encoded = try XCTUnwrap(JSONSerialization.jsonObject(with: saved) as? [String: Any])
+            XCTAssertNil(encoded["boardDefaultExpanded"])
+        }
     }
 
     func testWorkRegionMustBeEnabledAndFallsBackAfterRemoval() {
@@ -1061,11 +1090,10 @@ final class SettingsStoreTests: XCTestCase {
         XCTAssertFalse(store.menuBarPreferences.fixedSixWeeks)
         XCTAssertTrue(store.menuBarPreferences.showDayMarkers)
         XCTAssertTrue(store.menuBarPreferences.showGridLunar)
-        XCTAssertFalse(store.menuBarPreferences.boardDefaultExpanded)
         XCTAssertFalse(store.menuBarPreferences.showMeetingCountdown)
         XCTAssertFalse(store.menuBarPreferences.showHolidayCountdown)
         XCTAssertTrue(store.menuBarPreferences.showRemindersBoard)
-        XCTAssertEqual(store.menuBarPreferences.boardGroupingMode, .list)
+        XCTAssertEqual(store.menuBarPreferences.boardGroupingMode, .date)
         XCTAssertFalse(store.menuBarPreferences.boardShowCompleted)
         XCTAssertEqual(store.menuBarPreferences.boardCompletedRetentionSeconds, 3)
         XCTAssertEqual(store.menuBarPreferences.boardColorMode, .overdue)

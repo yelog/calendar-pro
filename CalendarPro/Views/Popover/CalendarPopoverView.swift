@@ -49,7 +49,6 @@ struct CalendarPopoverView: View {
     let availableMarkers: CalendarDayMarkerVisibility
     let upcomingEventMonitor: UpcomingEventMonitor?
     let panelOrder: [PanelModule]
-    let boardDefaultExpanded: Bool
     let presentationGeneration: Int
     let needsCalendar: Bool
     let needsReminders: Bool
@@ -91,8 +90,7 @@ struct CalendarPopoverView: View {
     let showVacationGuideButton: Bool
     let isVacationGuideEnabled: Bool
     let vacationGuideDisabledReason: String?
-    let showRemindersBoard: Bool
-    let boardData: RemindersBoardData?
+    let isReminderListPresented: Bool
     let canCreateEvent: Bool
     let canCreateReminder: Bool
     let onPreviousMonth: () -> Void
@@ -109,7 +107,7 @@ struct CalendarPopoverView: View {
     let onOpenReminder: (EKReminder) -> Void
     let onCreateItem: (CalendarItemCreationKind?) -> Void
     let onSmartEntry: (SmartEntryInput) -> Void
-    let onCreateBoardReminder: () -> Void
+    let onOpenReminderList: () -> Void
     let onSearch: () -> Void
     let onMoveDay: (Int) -> Void
     let onCreateEventAt: (CalendarItemCreationTimeRange) -> Void
@@ -131,7 +129,7 @@ struct CalendarPopoverView: View {
     @State private var isOptionPressed = false
 
     private var preferences: MenuBarPreferences { settingsStore.menuBarPreferences }
-    private var canSearch: Bool { eventListMode != nil || showRemindersBoard }
+    private var canSearch: Bool { eventListMode != nil || preferences.showRemindersBoard }
     private var visibleMarkers: CalendarDayMarkerVisibility {
         availableMarkers.filtered(by: settingsStore.dayMarkerFilter)
     }
@@ -140,14 +138,18 @@ struct CalendarPopoverView: View {
         mainPanel
             .frame(width: PopoverSurfaceMetrics.calendarWidth(compact: preferences.compactPopover))
             .background(Color(nsColor: .windowBackgroundColor))
-            .focusable()
+            .focusable(!isReminderListPresented)
             .focused($calendarFocused)
             // The selected day shows keyboard navigation. Keep focus rings for individual controls.
             .focusEffectDisabled(calendarFocused)
             .onChange(of: presentationGeneration, initial: true) { _, _ in
-                calendarFocused = true
+                calendarFocused = !isReminderListPresented
                 pinsMonthCounts = false
                 isOptionPressed = visibleMarkers != .none && NSEvent.modifierFlags.contains(.option)
+            }
+            .onChange(of: isReminderListPresented) { _, presented in
+                calendarFocused = !presented
+                isOptionPressed = !presented && visibleMarkers != .none && NSEvent.modifierFlags.contains(.option)
             }
             .onChange(of: selectionMode == .calendar && visibleMarkers == .none) { _, noMarkers in
                 guard noMarkers else { return }
@@ -155,18 +157,18 @@ struct CalendarPopoverView: View {
                 isOptionPressed = false
             }
             .onDrop(of: [.image], isTargeted: nil) { providers in
-                guard selectionMode == .calendar else { return false }
+                guard !isReminderListPresented, selectionMode == .calendar else { return false }
                 onSmartEntry(.drop(providers))
                 return true
             }
             .onKeyPress(keys: [.leftArrow, .rightArrow, .upArrow, .downArrow, .escape, "n", "N"]) { press in
-                guard let action = keyboardAction(for: press) else { return .ignored }
+                guard !isReminderListPresented, let action = keyboardAction(for: press) else { return .ignored }
                 // SwiftUI may dispatch key presses while updating the focus tree.
                 Task { @MainActor in action() }
                 return .handled
             }
             .background {
-                if selectionMode == .calendar && calendarFocused {
+                if !isReminderListPresented && selectionMode == .calendar && calendarFocused {
                     CalendarPasteMonitor {
                         guard let input = smartEntryPasteSource.read() else { return false }
                         Task { @MainActor in onSmartEntry(input) }
@@ -174,7 +176,7 @@ struct CalendarPopoverView: View {
                     }
                     .frame(width: 0, height: 0)
                 }
-                if visibleMarkers != .none {
+                if !isReminderListPresented && visibleMarkers != .none {
                     OptionKeyMonitor(isPressed: $isOptionPressed)
                         .frame(width: 0, height: 0)
                 }
@@ -373,17 +375,25 @@ struct CalendarPopoverView: View {
             }
         case .events:
             eventsSection
-        case .reminders:
-            remindersBoardSection
         }
     }
 
     private var footerButtons: some View {
         HStack(spacing: 12) {
+            if preferences.showRemindersBoard {
+                Button(action: onOpenReminderList) {
+                    Label(L("提醒清单"), systemImage: "checklist")
+                        .foregroundStyle(Color.accentColor)
+                        .frame(minHeight: 24)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityIdentifier("calendar-popover-reminders-list-button")
+                .help(L("提醒清单"))
+            }
             if showVacationGuideButton {
                 Button(action: onOpenVacationGuide) {
                     Label(L("Leave planner"), systemImage: "beach.umbrella")
-                        .foregroundStyle(isVacationGuideEnabled ? Color.accentColor : .secondary)
+                        .foregroundStyle(isVacationGuideEnabled && !preferences.showRemindersBoard ? Color.accentColor : .secondary)
                 }
                 .disabled(!isVacationGuideEnabled)
                 .accessibilityIdentifier("vacation-guide-button")
@@ -504,22 +514,13 @@ struct CalendarPopoverView: View {
 
     private func eventsHeader(for mode: EventListMode) -> some View {
         HStack(spacing: 8) {
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(L("Events"))
-                    .font(.system(size: 13, weight: .semibold, design: .rounded))
-                    .lineLimit(1)
-                    .fixedSize()
-
-                ViewThatFits(in: .horizontal) {
-                    Text(missingAllSources ? "" : eventCountText).fixedSize()
-                    Text(compactEventCountText).fixedSize()
-                }
-                .font(.system(size: 11, weight: .medium, design: .rounded))
-                .foregroundStyle(.secondary)
-                .monospacedDigit()
-                .accessibilityLabel(eventCountText)
-                .help(eventCountText)
-            }
+            let title = mode == .day ? L("当天安排") : L("近期安排")
+            let summary = missingAllSources ? "" : eventCountText
+            Text(title)
+                .font(.system(size: 13, weight: .semibold, design: .rounded))
+                .lineLimit(1)
+                .accessibilityValue(summary)
+                .help(summary.isEmpty ? title : summary)
 
             Spacer(minLength: 4)
 
@@ -561,38 +562,6 @@ struct CalendarPopoverView: View {
             }
         }
         .frame(minHeight: 22)
-    }
-
-    @ViewBuilder
-    private var remindersBoardSection: some View {
-        if showRemindersBoard && !eventService.remindersAuthorized && !needsReminders {
-            CalendarAccessRow(service: eventService, kind: .reminder)
-        } else if showRemindersBoard && eventService.remindersAuthorized {
-            Divider()
-                .padding(.horizontal, -PopoverSurfaceMetrics.outerPadding)
-
-            RemindersBoardSection(
-                defaultExpanded: boardDefaultExpanded,
-                presentationGeneration: presentationGeneration,
-                data: boardData,
-                groupingMode: preferences.boardGroupingMode,
-                colorPreferences: preferences.boardColorPreferences,
-                showCompleted: preferences.boardShowCompleted,
-                selectedEventIdentifier: selectedEventIdentifier,
-                onToggleReminder: onToggleReminder,
-                onOpenReminder: onOpenReminder,
-                onCreateReminder: writableBoardReminderCalendarExists ? onCreateBoardReminder : nil,
-                onChangeGrouping: settingsStore.setBoardGroupingMode,
-                onChangeShowCompleted: settingsStore.setBoardShowCompleted
-            )
-        }
-    }
-
-    private var writableBoardReminderCalendarExists: Bool {
-        let enabledIDs = preferences.boardEnabledReminderCalendarIDs
-        return eventService.writableReminderCalendars.contains {
-            enabledIDs.isEmpty || enabledIDs.contains($0.calendarIdentifier)
-        }
     }
 
     @ViewBuilder
@@ -652,20 +621,6 @@ struct CalendarPopoverView: View {
             activeTimedItemIndex: activeInfo.activeIndex,
             timedItemCount: activeInfo.timedCount
         )
-    }
-
-    private var compactEventCountText: String {
-        guard eventListMode == .day, !isLoadingEvents else { return eventCountText }
-        let activeInfo = EventTimelineSnapshot.activeTimedItemInfo(
-            items: items,
-            selectedDate: selectedDate,
-            now: timeRefreshCoordinator.currentDate,
-            calendar: calendar
-        )
-        guard let activeIndex = activeInfo.activeIndex, activeInfo.timedCount > 0 else {
-            return eventCountText
-        }
-        return "\(activeIndex) / \(activeInfo.timedCount)"
     }
 }
 

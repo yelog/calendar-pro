@@ -2,7 +2,6 @@ import EventKit
 import SwiftUI
 
 struct RemindersBoardSection: View {
-    let defaultExpanded: Bool
     let presentationGeneration: Int
     let data: RemindersBoardData?
     let groupingMode: RemindersBoardGroupingMode
@@ -14,65 +13,87 @@ struct RemindersBoardSection: View {
     let onCreateReminder: (() -> Void)?
     let onChangeGrouping: (RemindersBoardGroupingMode) -> Void
     let onChangeShowCompleted: (Bool) -> Void
+    let accessService: EventService?
+    let onBack: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var expanded: Bool?
+    @FocusState private var backFocused: Bool
     @State private var filter: RemindersBoardFilter = .all
-
-    private var isExpanded: Bool { expanded ?? defaultExpanded }
+    @State private var collapsedGroups: Set<String> = []
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 7) {
+        VStack(alignment: .leading, spacing: 9) {
             header
-            if isExpanded {
+            if let accessService {
+                CalendarAccessRow(
+                    service: accessService, kind: .reminder,
+                    standaloneMessage: L("连接系统提醒事项，按日期、列表或优先级管理待办。")
+                )
+            } else {
+                filters
                 if let data {
                     boardContent(data)
                 } else {
-                    HStack(spacing: 8) {
-                        ProgressView().controlSize(.small)
-                        Text(L("Loading"))
-                    }
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .frame(minHeight: 32)
+                    ProgressView()
+                        .controlSize(.small)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             }
         }
         .onChange(of: presentationGeneration) {
-            expanded = nil
             filter = .all
+            collapsedGroups.removeAll()
         }
-        .onChange(of: defaultExpanded) { expanded = nil }
+        .onChange(of: filter) { collapsedGroups.removeAll() }
+        .onChange(of: groupingMode) { collapsedGroups.removeAll() }
+        .task(id: presentationGeneration) {
+            await Task.yield()
+            guard !Task.isCancelled else { return }
+            backFocused = true
+        }
     }
 
     private var header: some View {
-        HStack(spacing: 4) {
-            Button {
-                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.16)) {
-                    expanded = !isExpanded
+        HStack(spacing: 6) {
+            Button(action: onBack) {
+                HStack(spacing: 3) {
+                    Image(systemName: "chevron.left")
+                    Text(L("日历"))
                 }
-            } label: {
-                HStack(spacing: 6) {
-                    Text(L("Reminders"))
-                        .font(.system(size: 13, weight: .semibold, design: .rounded))
-                    if !isExpanded, let data {
-                        Text("\(data.snapshot.incompleteCount)")
-                            .font(.system(size: 11, weight: .medium, design: .rounded))
-                            .monospacedDigit()
-                            .foregroundStyle(.secondary)
-                    }
-                    BoardChevron(isExpanded: isExpanded)
-                    Spacer(minLength: 0)
-                }
-                .frame(minHeight: 26)
+                .font(.system(size: 13, weight: .medium))
+                .foregroundStyle(Color.accentColor)
+                .frame(minHeight: 28)
                 .contentShape(Rectangle())
             }
             .buttonStyle(BoardButtonStyle())
-            .accessibilityValue(isExpanded ? L("Expanded") : L("Collapsed"))
-            .help(isExpanded ? L("Collapse") : L("Expand"))
+            .keyboardShortcut(.cancelAction)
+            .focused($backFocused)
+            .accessibilityLabel(L("返回日历"))
+            .accessibilityIdentifier("reminders-board-back")
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            VStack(spacing: 2) {
+                Text(L("提醒清单"))
+                    .font(.system(size: 16, weight: .semibold))
+                if accessService == nil {
+                    Text(data.map { LF("%d incomplete", $0.snapshot.incompleteCount(for: filter)) } ?? L("Loading"))
+                        .font(.system(size: 11))
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .fixedSize()
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isHeader)
             .accessibilityIdentifier("calendar-popover-reminders-board-header")
 
-            if let onCreateReminder {
+            actions.frame(maxWidth: .infinity, alignment: .trailing)
+        }
+    }
+
+    private var actions: some View {
+        HStack(spacing: 4) {
+            if accessService == nil, let onCreateReminder {
                 Button(action: onCreateReminder) {
                     Image(systemName: "plus")
                         .font(.system(size: 13, weight: .medium))
@@ -80,129 +101,131 @@ struct RemindersBoardSection: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(BoardButtonStyle())
+                .keyboardShortcut("n", modifiers: [.command, .shift])
                 .help(L("New Reminder"))
                 .accessibilityLabel(L("New Reminder"))
                 .accessibilityIdentifier("reminders-board-add")
             }
-            Menu {
-                Picker(L("分组模式"), selection: Binding(get: { groupingMode }, set: { onChangeGrouping($0) })) {
-                    ForEach(RemindersBoardGroupingMode.allCases) { mode in
-                        Text(mode.displayTitle).tag(mode)
-                    }
-                }
-                .pickerStyle(.inline)
-                Divider()
-                Toggle(L("显示已完成"), isOn: Binding(get: { showCompleted }, set: { enabled in
-                    if enabled { filter = .all }
-                    onChangeShowCompleted(enabled)
-                }))
-            } label: {
-                Image(systemName: "ellipsis.circle")
-                    .font(.system(size: 14))
-                    .frame(width: 26, height: 26)
+            if accessService == nil {
+                options
             }
-            .menuStyle(.borderlessButton)
-            .menuIndicator(.hidden)
-            .fixedSize()
-            .accessibilityLabel(L("Display options"))
-            .help(L("Display options"))
-            .accessibilityIdentifier("reminders-board-options")
         }
     }
 
-    @ViewBuilder
-    private func boardContent(_ data: RemindersBoardData) -> some View {
-        let snapshot = data.snapshot
-        let groups = snapshot.groups(matching: filter)
-        if !snapshot.groups.isEmpty || filter != .all {
-            filters(snapshot)
-        }
-        if groups.isEmpty {
-            Label(filter.emptyText, systemImage: "checkmark.circle")
-                .font(.system(size: 12))
-                .foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity, minHeight: 40)
-                .accessibilityIdentifier("reminders-board-empty")
-        } else {
-            VStack(alignment: .leading, spacing: 10) {
-                ForEach(groups) { group in
-                    BoardGroupView(group: group, groupingMode: groupingMode) { row in
-                        if let reminder = data.remindersByID[row.id] {
-                            BoardRowView(
-                                row: row,
-                                canToggle: reminder.calendar?.allowsContentModifications == true,
-                                isSelected: selectedEventIdentifier == CalendarItem.reminder(reminder).selectionIdentifier,
-                                groupingMode: groupingMode,
-                                colorPreferences: colorPreferences,
-                                onToggle: { onToggleReminder(reminder) },
-                                onOpen: { onOpenReminder(reminder) }
-                            )
-                        }
-                    }
+    private var options: some View {
+        Menu {
+            Picker(L("分组模式"), selection: Binding(get: { groupingMode }, set: { onChangeGrouping($0) })) {
+                ForEach(RemindersBoardGroupingMode.allCases) { mode in
+                    Text(mode.displayTitle).tag(mode)
                 }
             }
-            .id(filter)
-            .id(presentationGeneration)
+            .pickerStyle(.inline)
+            Divider()
+            Toggle(L("显示已完成"), isOn: Binding(get: { showCompleted }, set: { enabled in
+                if enabled { filter = .all }
+                onChangeShowCompleted(enabled)
+            }))
+        } label: {
+            Image(systemName: "ellipsis.circle")
+                .font(.system(size: 14))
+                .frame(width: 26, height: 26)
         }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .accessibilityLabel(L("Display options"))
+        .help(L("Display options"))
+        .accessibilityIdentifier("reminders-board-options")
     }
 
-    private func filters(_ snapshot: BoardSnapshot) -> some View {
+    private var filters: some View {
         HStack(spacing: 2) {
             ForEach(RemindersBoardFilter.allCases, id: \.self) { scope in
-                let count = snapshot.incompleteCount(for: scope)
+                let count = data.map { LF("%d incomplete", $0.snapshot.incompleteCount(for: scope)) } ?? L("Loading")
                 let selected = scope == filter
                 Button {
                     filter = scope
                 } label: {
-                    ViewThatFits(in: .horizontal) {
-                        HStack(spacing: 4) {
-                            Text(scope.title)
-                            Text("\(count)")
-                                .font(.system(size: 10, weight: .medium, design: .rounded))
-                                .monospacedDigit()
-                        }
-                        .fixedSize()
-                        Text(scope.title)
-                    }
-                    .font(.system(size: 11, weight: selected ? .semibold : .medium))
-                    .lineLimit(1)
-                    .frame(maxWidth: .infinity, minHeight: 25)
-                    .foregroundStyle(Color.primary.opacity(selected ? 1 : 0.72))
-                    .background(selected ? Color.accentColor.opacity(0.2) : .clear, in: .rect(cornerRadius: 6))
-                    .contentShape(Rectangle())
+                    Text(scope.title)
+                        .font(.system(size: 12, weight: selected ? .semibold : .medium))
+                        .lineLimit(1)
+                        .frame(maxWidth: .infinity, minHeight: 24)
+                        .foregroundStyle(selected ? Color.primary : Color.secondary)
+                        .background(selected ? Color(nsColor: .controlColor) : .clear, in: .rect(cornerRadius: 5))
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(BoardButtonStyle())
-                .help(LF("%d incomplete", count))
+                .help(count)
                 .accessibilityLabel(scope.title)
-                .accessibilityValue(LF("%d incomplete", count))
+                .accessibilityValue(count)
                 .accessibilityAddTraits(selected ? .isSelected : [])
                 .accessibilityIdentifier("reminders-board-filter-\(scope.rawValue)")
             }
         }
         .padding(2)
-        .background(Color.primary.opacity(0.045), in: .rect(cornerRadius: 8))
+        .background(Color.primary.opacity(0.08), in: .rect(cornerRadius: 7))
         .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: filter)
     }
-}
 
-private struct BoardGroupView<Row: View>: View {
-    let group: BoardSnapshotGroup
-    let groupingMode: RemindersBoardGroupingMode
-    @ViewBuilder let content: (RemindersBoardRow) -> Row
-
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var isCollapsed = false
-    @State private var showAll = false
-
-    var body: some View {
-        LazyVStack(alignment: .leading, spacing: 1) {
-            Button {
-                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.15)) {
-                    isCollapsed.toggle()
+    private func boardContent(_ data: RemindersBoardData) -> some View {
+        let groups = data.snapshot.groups(matching: filter)
+        // A date filter already names its single group.
+        let showsHeaders = groupingMode != .date || filter == .all
+        return ScrollView {
+            LazyVStack(alignment: .leading, spacing: 1) {
+                if groups.isEmpty {
+                    Label(filter.emptyText, systemImage: "checkmark.circle")
+                        .font(.system(size: 12))
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, minHeight: 48)
+                        .accessibilityIdentifier("reminders-board-empty")
                 }
-            } label: {
-                HStack(spacing: 5) {
-                    let color = Color(boardColorHex: group.colorHex)
+                ForEach(groups) { group in
+                    if showsHeaders {
+                        if group.id != groups.first?.id {
+                            Divider().padding(.vertical, 5)
+                        }
+                        groupHeader(group)
+                    }
+                    if !showsHeaders || !collapsedGroups.contains(group.id) {
+                        ForEach(group.rows) { row in
+                            if let reminder = data.remindersByID[row.id] {
+                                BoardRowView(
+                                    row: row,
+                                    canToggle: reminder.calendar?.allowsContentModifications == true,
+                                    isSelected: selectedEventIdentifier == CalendarItem.reminder(reminder).selectionIdentifier,
+                                    groupingMode: groupingMode,
+                                    colorPreferences: colorPreferences,
+                                    onToggle: { onToggleReminder(reminder) },
+                                    onOpen: { onOpenReminder(reminder) }
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .accessibilityIdentifier("reminders-board-scroll")
+        .id(filter)
+        .id(groupingMode)
+        .id(presentationGeneration)
+    }
+
+    private func groupHeader(_ group: BoardSnapshotGroup) -> some View {
+        let isCollapsed = collapsedGroups.contains(group.id)
+        return Button {
+            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.15)) {
+                if isCollapsed {
+                    collapsedGroups.remove(group.id)
+                } else {
+                    collapsedGroups.insert(group.id)
+                }
+            }
+        } label: {
+            HStack(spacing: 5) {
+                if let colorHex = group.colorHex {
+                    let color = Color(boardColorHex: colorHex)
                     Image(systemName: groupingMode == .list ? "list.bullet" : "flag.fill")
                         .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(color)
@@ -210,52 +233,31 @@ private struct BoardGroupView<Row: View>: View {
                         .background(color.opacity(0.13), in: .rect(cornerRadius: 5))
                         .frame(width: 26)
                         .accessibilityHidden(true)
-                    Text(group.title)
-                        .font(.system(size: 12, weight: .semibold))
-                        .lineLimit(1)
-                        .help(group.title)
+                }
+                Text(group.title)
+                    .font(.system(size: 12, weight: .medium))
+                    .lineLimit(1)
+                    .help(group.title)
+                if groupingMode != .date {
                     Text("\(group.incompleteCount)")
                         .font(.system(size: 11, weight: .medium, design: .rounded))
                         .monospacedDigit()
-                        .foregroundStyle(.secondary)
                         .fixedSize()
-                    Spacer(minLength: 4)
-                    BoardChevron(isExpanded: !isCollapsed)
                 }
-                .padding(.trailing, 6)
-                .frame(minHeight: 26)
-                .contentShape(Rectangle())
+                Spacer(minLength: 4)
+                BoardChevron(isExpanded: !isCollapsed)
             }
-            .buttonStyle(BoardButtonStyle())
-            .accessibilityLabel(group.title)
-            .accessibilityValue(LF("%d incomplete", group.incompleteCount))
-            .accessibilityHint(isCollapsed ? L("Expand") : L("Collapse"))
-            .accessibilityIdentifier("reminders-board-group")
-
-            if !isCollapsed {
-                ForEach(group.visibleRows(showAll: showAll), content: content)
-                if group.hiddenCount > 0 {
-                    Button {
-                        showAll.toggle()
-                    } label: {
-                        HStack(spacing: 4) {
-                            Text(showAll
-                                ? LF("Show first %d", BoardSnapshotGroup.previewLimit)
-                                : LF("Show %d more", group.hiddenCount))
-                            Image(systemName: showAll ? "chevron.up" : "chevron.down")
-                                .font(.system(size: 9, weight: .semibold))
-                        }
-                        .font(.system(size: 11, weight: .medium))
-                        .foregroundStyle(Color.accentColor)
-                        .padding(.leading, 31)
-                        .frame(maxWidth: .infinity, minHeight: 24, alignment: .leading)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(BoardButtonStyle())
-                    .accessibilityIdentifier("reminders-board-more")
-                }
-            }
+            .foregroundStyle(.secondary)
+            .padding(.leading, groupingMode == .date ? 4 : 0)
+            .padding(.trailing, 6)
+            .frame(minHeight: 26)
+            .contentShape(Rectangle())
         }
+        .buttonStyle(BoardButtonStyle())
+        .accessibilityLabel(group.title)
+        .accessibilityValue(LF("%d incomplete", group.incompleteCount))
+        .accessibilityHint(isCollapsed ? L("Expand") : L("Collapse"))
+        .accessibilityIdentifier("reminders-board-group")
     }
 }
 
@@ -276,7 +278,7 @@ private struct BoardRowView: View {
 
     private var title: String { hideCalendarTitles ? L("Reminder") : row.title }
     private var showsUndo: Bool { row.isPendingHide && canToggle }
-    private var showsPriority: Bool { groupingMode == .list && row.priority != .none && !row.isCompleted }
+    private var showsPriority: Bool { groupingMode != .priority && row.priority != .none && !row.isCompleted }
     private var toggleLabel: String {
         if !canToggle { return L("Read-only reminder") }
         return row.isCompleted ? L("Mark as incomplete") : L("Mark as complete")
@@ -301,7 +303,7 @@ private struct BoardRowView: View {
                 Image(systemName: row.isCompleted ? "checkmark.circle.fill" : "circle")
                     .font(.system(size: 14))
                     .foregroundStyle(checkboxColor)
-                    .frame(width: 26, height: 28)
+                    .frame(width: 26, height: 34)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -337,7 +339,7 @@ private struct BoardRowView: View {
                                 .font(.system(size: 10))
                         }
                         Text(due)
-                            .font(.system(size: 11, weight: .medium, design: .rounded))
+                            .font(.system(size: 12, weight: .medium, design: .rounded))
                             .monospacedDigit()
                             .foregroundStyle(dateColor)
                             .fixedSize()
@@ -346,7 +348,7 @@ private struct BoardRowView: View {
                 .padding(.leading, 5)
                 .padding(.trailing, 6)
                 .padding(.vertical, 5)
-                .frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)
+                .frame(maxWidth: .infinity, minHeight: 34, alignment: .leading)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -362,7 +364,7 @@ private struct BoardRowView: View {
                         .font(.system(size: 11, weight: .medium))
                         .foregroundStyle(Color.accentColor)
                         .padding(.horizontal, 6)
-                        .frame(minHeight: 28)
+                        .frame(minHeight: 34)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(BoardButtonStyle())

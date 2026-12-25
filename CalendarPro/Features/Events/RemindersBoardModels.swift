@@ -3,8 +3,8 @@ import EventKit
 import Foundation
 import SwiftUI
 
-/// Board grouping mode: by reminder list or by priority tier.
 enum RemindersBoardGroupingMode: String, Codable, CaseIterable, Identifiable {
+    case date
     case list
     case priority
 
@@ -12,6 +12,7 @@ enum RemindersBoardGroupingMode: String, Codable, CaseIterable, Identifiable {
 
     var displayTitle: String {
         switch self {
+        case .date: return L("按日期")
         case .list: return L("按列表")
         case .priority: return L("按优先级")
         }
@@ -128,7 +129,7 @@ enum RemindersBoardFilter: String, CaseIterable {
     }
 
     func includes(_ row: RemindersBoardRow) -> Bool {
-        if row.isCompleted && !row.isPendingHide { return self == .all }
+        if row.isArchived { return self == .all }
         switch self {
         case .all: return true
         case .today: return row.bucket == .today
@@ -155,29 +156,18 @@ struct RemindersBoardRow: Identifiable, Equatable {
     let colorHex: String
     /// A recently completed row stays in place with an undo action.
     let isPendingHide: Bool
+
+    var isArchived: Bool { isCompleted && !isPendingHide }
 }
 
-/// Board group; title and header color follow the grouping mode
-/// (list name with list color, or priority tier with priority color).
 struct BoardSnapshotGroup: Identifiable, Equatable {
-    static let previewLimit = 4
-
     let id: String
     let title: String
-    let colorHex: String
+    /// List and priority groups use a colored icon. Date headers are neutral.
+    let colorHex: String?
     let rows: [RemindersBoardRow]
 
     var incompleteCount: Int { rows.count { !$0.isCompleted } }
-
-    // A disclosure takes as much space as the last reminder of a five-item list.
-    var hiddenCount: Int {
-        let remaining = rows.count - Self.previewLimit
-        return remaining > 1 ? remaining : 0
-    }
-
-    func visibleRows(showAll: Bool) -> ArraySlice<RemindersBoardRow> {
-        rows.dropLast(showAll ? 0 : hiddenCount)
-    }
 }
 
 /// Publish the display snapshot and the EventKit objects for its actions together.
@@ -241,6 +231,7 @@ struct BoardSnapshot: Equatable {
                     for: $0,
                     now: now,
                     calendar: calendar,
+                    groupingMode: groupingMode,
                     colorMode: colorMode,
                     colorPreferences: colorPreferences,
                     showCompleted: showCompleted,
@@ -251,6 +242,12 @@ struct BoardSnapshot: Equatable {
 
         let groups: [BoardSnapshotGroup]
         switch groupingMode {
+        case .date:
+            let dated = Dictionary(grouping: rows, by: DateGroup.init)
+            groups = DateGroup.allCases.compactMap { group in
+                guard let rows = dated[group] else { return nil }
+                return BoardSnapshotGroup(id: "date-\(group.rawValue)", title: group.title, colorHex: nil, rows: rows)
+            }
         case .list:
             groups = listGroups(from: rows)
         case .priority:
@@ -278,6 +275,7 @@ struct BoardSnapshot: Equatable {
         for reminder: EKReminder,
         now: Date,
         calendar: Calendar,
+        groupingMode: RemindersBoardGroupingMode,
         colorMode: RemindersBoardColorMode,
         colorPreferences: BoardColorPreferences,
         showCompleted: Bool,
@@ -290,6 +288,9 @@ struct BoardSnapshot: Equatable {
             components.hour != nil || components.minute != nil || components.second != nil
         } ?? false
         let bucket = ReminderBoardTimeBucket.resolve(dueDate: dueDate, now: now, calendar: calendar)
+        let isPendingHide = !showCompleted
+            && reminder.isCompleted
+            && isWithinRetentionWindow(reminder, now: now, retentionSeconds: retentionSeconds)
         let absoluteDate = dueDate.map { date in
             let dateTemplate = calendar.isDate(date, equalTo: now, toGranularity: .year) ? "Md" : "yMd"
             return dueText(for: date, template: dateTemplate + (hasExplicitTime ? "Hm" : ""), calendar: calendar)
@@ -300,17 +301,17 @@ struct BoardSnapshot: Equatable {
             let dueStart = calendar.startOfDay(for: date)
             switch calendar.dateComponents([.day], from: start, to: dueStart).day {
             case -1: day = L("All Yesterday")
-            case 0: day = L("All Today")
+            case 0:
+                if groupingMode == .date && (!reminder.isCompleted || isPendingHide) {
+                    return hasExplicitTime ? dueText(for: date, template: "Hm", calendar: calendar) : L("All Day")
+                }
+                day = L("All Today")
             case 1: day = L("All Tomorrow")
             default: return nil
             }
             guard hasExplicitTime else { return day }
             return day + " " + dueText(for: date, template: "Hm", calendar: calendar)
         }
-        let isPendingHide = !showCompleted
-            && reminder.isCompleted
-            && isWithinRetentionWindow(reminder, now: now, retentionSeconds: retentionSeconds)
-
         return RemindersBoardRow(
             id: reminder.boardIdentifier,
             title: reminder.title?.isEmpty == false ? reminder.title! : L("无标题"),
@@ -363,10 +364,35 @@ struct BoardSnapshot: Equatable {
 
     // MARK: - Sorting and grouping
 
+    private enum DateGroup: String, CaseIterable {
+        case overdue, today, upcoming, undated, completed
+
+        init(_ row: RemindersBoardRow) {
+            if row.isArchived {
+                self = .completed
+                return
+            }
+            switch row.bucket {
+            case .past: self = .overdue
+            case .today: self = .today
+            case .thisWeek, .later: self = .upcoming
+            case .none: self = .undated
+            }
+        }
+
+        var title: String {
+            switch self {
+            case .overdue: L("逾期")
+            case .today: L("All Today")
+            case .upcoming: L("接下来")
+            case .undated: L("无日期")
+            case .completed: L("已完成")
+            }
+        }
+    }
+
     private static func comesBefore(_ lhs: RemindersBoardRow, _ rhs: RemindersBoardRow) -> Bool {
-        let lhsArchived = lhs.isCompleted && !lhs.isPendingHide
-        let rhsArchived = rhs.isCompleted && !rhs.isPendingHide
-        if lhsArchived != rhsArchived { return !lhsArchived }
+        if lhs.isArchived != rhs.isArchived { return !lhs.isArchived }
         switch (lhs.dueDate, rhs.dueDate) {
         case let (left?, right?) where left != right: return left < right
         case (.some, .none): return true

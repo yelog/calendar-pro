@@ -18,7 +18,7 @@ struct CalendarSearchScope {
             calendars = preferences.upcomingEnabledCalendarIDs
             reminders = preferences.upcomingIncludeReminders ? preferences.upcomingEnabledReminderCalendarIDs : nil
         case nil:
-            sourceTitle = preferences.showRemindersBoard ? L("提醒看板") : nil
+            sourceTitle = preferences.showRemindersBoard ? L("提醒清单") : nil
             calendars = nil
             reminders = preferences.showRemindersBoard ? preferences.boardEnabledReminderCalendarIDs : nil
         }

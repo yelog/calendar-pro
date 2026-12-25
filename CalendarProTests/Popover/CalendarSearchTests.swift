@@ -35,7 +35,7 @@ final class CalendarSearchTests: XCTestCase {
         XCTAssertEqual(CalendarSearchScope(preferences).sourceTitle, EventListMode.day.title)
         XCTAssertEqual(CalendarSearchScope(preferences).calendars, ["personal"])
         preferences.showEvents = false
-        XCTAssertEqual(CalendarSearchScope(preferences).sourceTitle, L("提醒看板"))
+        XCTAssertEqual(CalendarSearchScope(preferences).sourceTitle, L("提醒清单"))
         XCTAssertNil(CalendarSearchScope(preferences).calendars)
         XCTAssertEqual(CalendarSearchScope(preferences).reminders, ["chores"])
         preferences.showRemindersBoard = false

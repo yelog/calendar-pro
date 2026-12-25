@@ -35,8 +35,9 @@ enum AppLocalization {
 
     static func localizedString(_ key: String) -> String {
         let bundle = localizedBundle()
-        let value = bundle.localizedString(forKey: key, value: nil, table: nil)
-        return value == key ? Bundle.main.localizedString(forKey: key, value: nil, table: nil) : value
+        // A valid translation can equal the key, especially for source-language labels.
+        let fallback = bundle == .main ? nil : Bundle.main.localizedString(forKey: key, value: nil, table: nil)
+        return bundle.localizedString(forKey: key, value: fallback, table: nil)
     }
 
     private static func localizedBundle() -> Bundle {

@@ -287,11 +287,6 @@ final class SettingsStore: ObservableObject {
         persistMenuBarPreferences()
     }
 
-    func setBoardDefaultExpanded(_ enabled: Bool) {
-        menuBarPreferences.boardDefaultExpanded = enabled
-        persistMenuBarPreferences()
-    }
-
     func setShowMeetingCountdown(_ enabled: Bool) {
         menuBarPreferences.showMeetingCountdown = enabled
         persistMenuBarPreferences()
@@ -687,7 +682,7 @@ final class SettingsStore: ObservableObject {
         persistMenuBarPreferences()
     }
 
-    /// Toggles the reminders board section in the popover.
+    /// Controls the reminder list entry in the calendar footer.
     func setShowRemindersBoard(_ enabled: Bool) {
         var prefs = menuBarPreferences
         prefs.showRemindersBoard = enabled

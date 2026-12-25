@@ -1,5 +1,6 @@
 import XCTest
 import EventKit
+import SwiftUI
 @testable import CalendarPro
 
 final class BoardSnapshotTests: XCTestCase {
@@ -92,6 +93,63 @@ final class BoardSnapshotTests: XCTestCase {
 
     // MARK: - Grouping
 
+    func testReminderLabelsUseAppLanguageEvenWhenTranslationMatchesKey() {
+        let defaults = UserDefaults.standard
+        let domain = UserDefaults.argumentDomain
+        let original = defaults.volatileDomain(forName: domain)
+        defer { defaults.setVolatileDomain(original, forName: domain) }
+        var arguments = original
+        arguments[AppLocalization.appLanguageDefaultsKey] = AppLanguage.simplifiedChinese.rawValue
+        defaults.setVolatileDomain(arguments, forName: domain)
+        XCTAssertEqual(L("提醒清单"), "提醒清单")
+        XCTAssertEqual(RemindersBoardGroupingMode.date.displayTitle, "按日期")
+        XCTAssertEqual(RemindersBoardFilter.allCases.map(\.title), ["全部", "今天", "逾期", "无日期"])
+        arguments[AppLocalization.appLanguageDefaultsKey] = AppLanguage.english.rawValue
+        defaults.setVolatileDomain(arguments, forName: domain)
+        XCTAssertEqual(L("提醒清单"), "Reminder List")
+        XCTAssertEqual(RemindersBoardFilter.allCases.map(\.title), ["All", "Today", "Overdue", "No Date"])
+    }
+
+    func testGroupingByDateCombinesFutureBucketsAndKeepsHistoryLast() {
+        let snapshot = makeSnapshot(
+            [
+                makeReminder(title: "someday"),
+                makeReminder(title: "later", due: makeDate(12, 1)),
+                makeReminder(title: "yesterday", due: makeDate(10, 15)),
+                makeReminder(title: "today", due: now, includesTime: false),
+                makeReminder(title: "tomorrow", due: makeDate(10, 17)),
+                makeReminder(title: "done", due: makeDate(10, 15), isCompleted: true)
+            ],
+            groupingMode: .date,
+            showCompleted: true
+        )
+
+        XCTAssertEqual(snapshot.groups.map(\.title), [L("逾期"), L("All Today"), L("接下来"), L("无日期"), L("已完成")])
+        XCTAssertEqual(snapshot.groups.map { $0.rows.map(\.title) }, [
+            ["yesterday"], ["today"], ["tomorrow", "later"], ["someday"], ["done"]
+        ])
+        XCTAssertEqual(snapshot.groups.map(\.incompleteCount), [1, 1, 2, 1, 0])
+        XCTAssertEqual(snapshot.incompleteCount, 5)
+        XCTAssertEqual(snapshot.groups(matching: .today).first?.rows.first?.dueLabel, L("All Day"))
+    }
+
+    func testDateGroupingPreservesPositionUntilUndoExpiresAndSkipsEmptyGroups() throws {
+        let first = makeReminder(title: "first", due: makeDate(10, 16, hour: 8))
+        let second = makeReminder(title: "second", due: makeDate(10, 16, hour: 9))
+        first.completionDate = now.addingTimeInterval(-1)
+        let pending = makeSnapshot([second, first], groupingMode: .date, retentionSeconds: 3)
+        XCTAssertEqual(pending.groups.map(\.title), [L("All Today")])
+        XCTAssertEqual(pending.groups.first?.rows.map(\.title), ["first", "second"])
+        XCTAssertTrue(try XCTUnwrap(pending.groups(matching: .today).first?.rows.first).isPendingHide)
+        XCTAssertEqual(pending.incompleteCount(for: .today), 1)
+
+        let expired = makeSnapshot([second, first], groupingMode: .date, retentionSeconds: 1)
+        XCTAssertEqual(expired.groups.flatMap(\.rows).map(\.title), ["second"])
+        let restored = makeSnapshot([second, first], groupingMode: .date, showCompleted: true)
+        XCTAssertEqual(restored.groups.map(\.title), [L("All Today"), L("已完成")])
+        XCTAssertTrue(try XCTUnwrap(restored.groups.last?.rows.first?.dueLabel).hasPrefix(L("All Today")))
+    }
+
     func testGroupingByListUsesListNameAndSortsGroupsByName() {
         let snapshot = makeSnapshot([
             makeReminder(title: "beta", listName: "Work"),
@@ -159,8 +217,9 @@ final class BoardSnapshotTests: XCTestCase {
             XCTAssertEqual(snapshot.incompleteCount(for: .overdue), 1)
             XCTAssertEqual(snapshot.incompleteCount(for: .undated), 1)
             XCTAssertEqual(snapshot.groups(matching: .all).flatMap(\.rows).count, 6)
-            XCTAssertEqual(snapshot.groups(matching: .today).map(\.incompleteCount), [1, 1])
-            XCTAssertEqual(snapshot.groups(matching: .today).flatMap(\.rows).map(\.title), ["evening", "morning"])
+            let today = snapshot.groups(matching: .today)
+            XCTAssertEqual(today.map(\.incompleteCount), mode == .date ? [2] : [1, 1])
+            XCTAssertEqual(today.flatMap(\.rows).map(\.title), mode == .date ? ["morning", "evening"] : ["evening", "morning"])
             XCTAssertEqual(snapshot.groups(matching: .overdue).flatMap(\.rows).map(\.title), ["late"])
             XCTAssertEqual(snapshot.groups(matching: .undated).flatMap(\.rows).map(\.title), ["someday"])
         }
@@ -182,19 +241,69 @@ final class BoardSnapshotTests: XCTestCase {
         XCTAssertFalse(try XCTUnwrap(restored.groups.first?.rows.first).isPendingHide)
     }
 
-    func testGroupPreviewKeepsTasksAheadOfHistoryAndExpandsWithoutChangingOrder() throws {
-        let tasks = (1...5).map { makeReminder(title: "task \($0)") }
-        let small = try XCTUnwrap(makeSnapshot(tasks).groups.first)
-        XCTAssertEqual(small.hiddenCount, 0)
-        XCTAssertEqual(small.visibleRows(showAll: false).count, 5)
-
+    func testLongListKeepsAllTasksAheadOfHistory() throws {
+        let tasks = (1...57).map { makeReminder(title: String(format: "task %02d", $0)) }
         let done = makeReminder(title: "old", due: makeDate(9, 1), isCompleted: true)
         let group = try XCTUnwrap(makeSnapshot([done] + tasks, showCompleted: true).groups.first)
-        XCTAssertEqual(group.hiddenCount, 2)
-        XCTAssertEqual(group.incompleteCount, 5)
-        XCTAssertEqual(group.visibleRows(showAll: false).map(\.title), ["task 1", "task 2", "task 3", "task 4"])
-        XCTAssertEqual(Array(group.visibleRows(showAll: true)), group.rows)
+        XCTAssertEqual(group.incompleteCount, 57)
+        XCTAssertEqual(group.rows.dropLast().map(\.id), tasks.map(\.boardIdentifier))
         XCTAssertEqual(group.rows.last?.title, "old")
+    }
+
+    @MainActor
+    func testReminderListScrollsInsideCompactPopover() async throws {
+        let reminders = [
+            makeReminder(title: "归还图书", due: makeDate(10, 15, hour: 17)),
+            makeReminder(title: "英语口语练习", due: makeDate(10, 16, hour: 21)),
+            makeReminder(title: "力量训练三组、跳绳 100 次、慢跑 1 公里，最后做拉伸放松", due: makeDate(10, 16, hour: 21, minute: 30))
+        ] + (1...54).map { day in
+            makeReminder(title: "整理阅读笔记 · 第 \(day) 天", due: calendar.date(byAdding: .day, value: day, to: now))
+        }
+        let data = RemindersBoardData(reminders: reminders, snapshot: makeSnapshot(reminders, groupingMode: .date))
+        let list = RemindersBoardSection(
+            presentationGeneration: 1, data: data, groupingMode: .date, colorPreferences: .classic,
+            showCompleted: false, selectedEventIdentifier: nil, onToggleReminder: { _ in },
+            onOpenReminder: { _ in }, onCreateReminder: {}, onChangeGrouping: { _ in },
+            onChangeShowCompleted: { _ in }, accessService: nil, onBack: {}
+        )
+        .padding(.horizontal, PopoverSurfaceMetrics.outerPadding)
+        .padding(.vertical, 12)
+        .background(Color(nsColor: .windowBackgroundColor))
+        .environment(\.colorScheme, .dark)
+        let size = CGSize(width: PopoverSurfaceMetrics.calendarWidth(compact: true), height: 480)
+        let panel = NSPanel(
+            contentRect: CGRect(origin: .zero, size: size), styleMask: [.borderless, .nonactivatingPanel],
+            backing: .buffered, defer: false
+        )
+        panel.isReleasedWhenClosed = false
+        defer { panel.close() }
+        panel.appearance = NSAppearance(named: .darkAqua)
+        panel.contentViewController = NSHostingController(rootView: list)
+        panel.setContentSize(size)
+        let content = try XCTUnwrap(panel.contentView)
+        content.layoutSubtreeIfNeeded()
+        await Task.yield()
+        content.layoutSubtreeIfNeeded()
+        func scrollView(in view: NSView) -> NSScrollView? {
+            if let scroll = view as? NSScrollView { return scroll }
+            for child in view.subviews {
+                if let scroll = scrollView(in: child) { return scroll }
+            }
+            return nil
+        }
+        let scroll = try XCTUnwrap(scrollView(in: content))
+        let document = try XCTUnwrap(scroll.documentView)
+        XCTAssertGreaterThan(document.bounds.height, scroll.contentSize.height)
+        XCTAssertLessThanOrEqual(document.bounds.width, scroll.contentSize.width + 1)
+        XCTAssertLessThan(scroll.bounds.height, size.height - 60)
+        let bitmap = try XCTUnwrap(content.bitmapImageRepForCachingDisplay(in: content.bounds))
+        content.cacheDisplay(in: content.bounds, to: bitmap)
+        let image = NSImage(size: content.bounds.size)
+        image.addRepresentation(bitmap)
+        let attachment = XCTAttachment(image: image)
+        attachment.name = "reminder-list-57"
+        attachment.lifetime = .keepAlways
+        add(attachment)
     }
 
     func testSameTitleAndDateInDifferentListsRouteToTheCorrectReminder() throws {
@@ -237,6 +346,8 @@ final class BoardSnapshotTests: XCTestCase {
         time.timeZone = calendar.timeZone
         time.setLocalizedDateFormatFromTemplate("Hm")
         let expectedTime = time.string(from: makeDate(10, 16, hour: 9, minute: 30))
+        let dated = makeSnapshot([recurring], groupingMode: .date)
+        XCTAssertEqual(dated.groups.first?.rows.first?.dueLabel, expectedTime)
         XCTAssertEqual(rows[1].dueLabel, L("All Today") + " " + expectedTime)
         XCTAssertNotEqual(rows[1].dueLabel, rows[1].dueText)
         XCTAssertEqual(rows[2].dueLabel, L("All Tomorrow"))

@@ -9,10 +9,11 @@ struct RemindersSettingsView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                GroupBox(L("提醒看板")) {
+                GroupBox(L("提醒清单")) {
                     VStack(alignment: .leading, spacing: 14) {
-                        Toggle(L("显示提醒事项看板"), isOn: showRemindersBoardBinding)
+                        Toggle(L("在底栏显示提醒清单"), isOn: showRemindersBoardBinding)
                             .toggleStyle(.checkbox)
+                            .accessibilityIdentifier("settings-showRemindersBoard")
 
                         if store.menuBarPreferences.showRemindersBoard {
                             Divider()
@@ -123,7 +124,7 @@ struct RemindersSettingsView: View {
 
     private var boardListsSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(L("看板提醒列表"))
+            Text(L("Choose Reminder Lists"))
                 .font(.system(size: 12, weight: .medium))
                 .foregroundStyle(.secondary)
 
@@ -151,6 +152,7 @@ struct RemindersSettingsView: View {
                                 )
                             )
                             .toggleStyle(.checkbox)
+                            .accessibilityLabel(calendar.title)
                         }
                     }
                 }
@@ -176,6 +178,7 @@ struct RemindersSettingsView: View {
                 }
                 .frame(width: 160)
                 .labelsHidden()
+                .disabled(store.menuBarPreferences.boardShowCompleted)
             }
 
             HStack {

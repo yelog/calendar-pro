@@ -2,12 +2,19 @@ import Foundation
 
 @MainActor
 final class CalendarPopoverViewModel: ObservableObject {
+    enum Page {
+        case calendar
+        case search
+        case reminders
+    }
+
     enum SelectionMode {
         case calendar
         case year
         case month
     }
 
+    @Published var page: Page = .calendar
     @Published private(set) var displayedMonth: Date
     @Published private(set) var selectedDate: Date?
     @Published private(set) var selectedEventIdentifier: String?
@@ -139,10 +146,12 @@ final class CalendarPopoverViewModel: ObservableObject {
     }
 
     func markPopoverPresented() {
+        page = .calendar
         popoverPresentationGeneration += 1
     }
 
     func popoverDidClose() {
+        page = .calendar
         lastClosedTime = now()
     }
 

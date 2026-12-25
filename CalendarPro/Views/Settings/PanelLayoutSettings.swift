@@ -15,7 +15,7 @@ struct PanelLayoutSettings: View {
                             .accessibilityIdentifier("panel-preset-\(preset.rawValue)")
                     }
                 }
-                Text(L("Minimal shows dates. Office adds events and tasks. Personal shows weather and almanac. Pomodoro stays independent."))
+                Text(L("Minimal shows dates. Office adds events and the reminder list. Personal shows weather and almanac. Pomodoro stays independent."))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -27,14 +27,6 @@ struct PanelLayoutSettings: View {
                             Toggle(module.title, isOn: visibility(for: module))
                                 .toggleStyle(.checkbox)
                             Spacer()
-                            if module == .reminders && store.menuBarPreferences.showRemindersBoard {
-                                Toggle(L("Expand on open"), isOn: Binding(
-                                    get: { store.menuBarPreferences.boardDefaultExpanded },
-                                    set: store.setBoardDefaultExpanded
-                                ))
-                                .toggleStyle(.checkbox)
-                                .controlSize(.small)
-                            }
                             moveButton(module, up: true, order: visibleOrder)
                             moveButton(module, up: false, order: visibleOrder)
                         }
@@ -70,7 +62,6 @@ struct PanelLayoutSettings: View {
             case .almanac: return prefs.showAlmanac
             case .pomodoro: return store.pomodoroPreferences.isEnabled
             case .events: return prefs.effectiveEventListMode != nil
-            case .reminders: return prefs.showRemindersBoard
             }
         } set: { enabled in
             switch module {
@@ -80,7 +71,6 @@ struct PanelLayoutSettings: View {
             case .events:
                 store.setShowEvents(enabled)
                 store.setShowUpcomingSection(enabled)
-            case .reminders: store.setShowRemindersBoard(enabled)
             }
         }
     }

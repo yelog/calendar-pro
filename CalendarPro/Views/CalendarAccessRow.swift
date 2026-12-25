@@ -33,32 +33,52 @@ extension CalendarItemCreationKind {
 struct CalendarAccessRow: View {
     @ObservedObject var service: EventService
     let kind: CalendarItemCreationKind
+    var standaloneMessage: String?
     @State private var isRequesting = false
     @State private var requestFailed = false
 
     var body: some View {
         let status = kind.accessStatus(in: service)
         let blocked = status == .denied || status == .restricted
-        HStack(spacing: 6) {
-            Image(systemName: kind == .event ? "calendar" : "checklist")
-                .foregroundStyle(.secondary)
-            Text(blocked || requestFailed
-                 ? (kind == .event ? L("Calendar Access Required") : L("Reminders Access Required"))
-                 : (kind == .event ? L("View your events") : L("View your tasks")))
-                .font(.system(size: 12))
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 0)
-            Button(blocked ? L("Open System Settings") : kind.accessTitle) {
-                isRequesting = true
-                Task {
-                    requestFailed = !(await kind.connect(to: service))
-                    isRequesting = false
-                }
+        let icon = kind == .event ? "calendar" : "checklist"
+        let message = blocked || requestFailed
+            ? (kind == .event ? L("Calendar Access Required") : L("Reminders Access Required"))
+            : (kind == .event ? L("View your events") : L("View your tasks"))
+        let connect = Button(blocked ? L("Open System Settings") : kind.accessTitle) {
+            isRequesting = true
+            Task {
+                requestFailed = !(await kind.connect(to: service))
+                isRequesting = false
             }
-            .accessibilityIdentifier(kind == .event ? "connect-calendar" : "connect-reminders")
-            .disabled(isRequesting)
-            .controlSize(.small)
+        }
+        .accessibilityIdentifier(kind == .event ? "connect-calendar" : "connect-reminders")
+        .disabled(isRequesting)
+
+        if let standaloneMessage {
+            VStack(spacing: 12) {
+                Image(systemName: icon)
+                    .font(.system(size: 30))
+                    .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
+                Text(blocked || requestFailed ? message : standaloneMessage)
+                    .multilineTextAlignment(.center)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: 240)
+                connect.buttonStyle(.borderedProminent)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else {
+            HStack(spacing: 6) {
+                Image(systemName: icon)
+                    .foregroundStyle(.secondary)
+                Text(message)
+                    .font(.system(size: 12))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                connect.controlSize(.small)
+            }
         }
     }
 }

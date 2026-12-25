@@ -225,7 +225,7 @@ final class CalendarPopoverViewModelTests: XCTestCase {
                 activeTimedItemIndex: 3,
                 timedItemCount: 7
             ),
-            "3/7"
+            "定时安排第 3 项，共 7 项"
         )
     }
 
@@ -246,6 +246,22 @@ final class CalendarPopoverViewModelTests: XCTestCase {
         XCTAssertNil(viewModel.lastClosedTime)
         viewModel.popoverDidClose()
         XCTAssertNotNil(viewModel.lastClosedTime)
+    }
+
+    func testReminderListReturnsToCalendarWithoutChangingSelectedDay() {
+        let date = makeDate(year: 2026, month: 12, day: 24)
+        let viewModel = CalendarPopoverViewModel(displayedMonth: date)
+        viewModel.selectDate(date)
+        viewModel.page = .reminders
+        viewModel.popoverDidClose()
+        XCTAssertEqual(viewModel.page, .calendar)
+        XCTAssertEqual(viewModel.selectedDate, date)
+
+        viewModel.page = .reminders
+        viewModel.markPopoverPresented()
+        XCTAssertEqual(viewModel.page, .calendar)
+        XCTAssertEqual(viewModel.displayedMonth, date)
+        XCTAssertEqual(viewModel.selectedDate, date)
     }
 
     func testMarkPopoverPresentedIncrementsPresentationGeneration() {

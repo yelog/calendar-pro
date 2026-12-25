@@ -147,6 +147,111 @@ final class CalendarPopoverUITests: XCTestCase {
     }
 
     @MainActor
+    func testReminderListSharesPopoverAndRestoresCalendar() throws {
+        let suite = "ReminderListUITests-\(UUID())"
+        let environment = [
+            "CALENDAR_PRO_UI_TEST_DEFAULTS_SUITE": suite,
+            "CALENDAR_PRO_UI_TEST_NOW": "2026-12-25T04:00:00Z"
+        ]
+        var preferences = holidayPreferences(activeRegionIDs: ["mainland-cn"])
+        preferences["compactPopover"] = true
+        preferences["showEvents"] = true
+        preferences["showUpcomingSection"] = true
+        preferences["eventListMode"] = "overview"
+        preferences["upcomingEnabledCalendarIDs"] = ["ui-test-unavailable-calendar"]
+        preferences["showRemindersBoard"] = true
+        preferences["boardEnabledReminderCalendarIDs"] = ["ui-test-unavailable-list"]
+        preferences["boardDefaultExpanded"] = true // Legacy settings must still open on the calendar.
+        let app = XCUIApplication(url: try applicationURL())
+        defer {
+            app.terminate()
+            UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite)
+        }
+        try launchApplication(app, environment: environment, initialZone: "Asia/Shanghai", preferences: preferences)
+
+        let panel = app.windows["Calendar Pro"]
+        let elements = panel.descendants(matching: .any)
+        let summary = elements["calendar-popover-selected-date-summary"]
+        let overview = elements["calendar-popover-overview-events"]
+        let entry = panel.buttons["calendar-popover-reminders-list-button"]
+        let list = elements["calendar-popover-reminders-list"]
+        let back = panel.buttons["reminders-board-back"]
+        XCTAssertTrue(entry.waitForExistence(timeout: 5))
+        XCTAssertEqual(entry.label, "提醒清单")
+        XCTAssertFalse(list.exists)
+        elements["calendar-day-2026-12-24"].click()
+        XCTAssertTrue(summary.label.contains("12月24日"), summary.label)
+        XCTAssertTrue(overview.exists)
+        let selection = summary.label
+        let size = panel.frame.size
+        XCTAssertEqual(size.width, 340, accuracy: 1)
+        attachScreenshot(app, name: "reminder-list-footer")
+
+        entry.click()
+        XCTAssertTrue(back.waitForExistence(timeout: 5))
+        XCTAssertEqual(back.label, "返回日历")
+        XCTAssertTrue(list.exists)
+        XCTAssertFalse(summary.exists)
+        XCTAssertFalse(entry.exists)
+        XCTAssertEqual(panel.frame.width, size.width, accuracy: 1)
+        XCTAssertEqual(panel.frame.height, size.height, accuracy: 1)
+        attachScreenshot(app, name: "reminder-list")
+        app.typeKey(.rightArrow, modifierFlags: [])
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(entry.waitForExistence(timeout: 5))
+        XCTAssertTrue(overview.exists)
+        XCTAssertEqual(summary.label, selection)
+
+        entry.click()
+        XCTAssertTrue(back.waitForExistence(timeout: 5))
+        back.click()
+        XCTAssertTrue(entry.waitForExistence(timeout: 5))
+        XCTAssertEqual(summary.label, selection)
+
+        entry.click()
+        XCTAssertTrue(back.waitForExistence(timeout: 5))
+        app.terminate()
+        try launchApplication(app, environment: environment, preferences: preferences)
+        XCTAssertTrue(entry.waitForExistence(timeout: 5))
+        XCTAssertFalse(list.exists)
+    }
+
+    @MainActor
+    func testReminderListSettingOnlyChangesFooterEntry() throws {
+        let suite = "ReminderListSettingsUITests-\(UUID())"
+        let app = XCUIApplication(url: try applicationURL())
+        defer {
+            app.terminate()
+            UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite)
+        }
+        var preferences = holidayPreferences(activeRegionIDs: [])
+        preferences["showEvents"] = true
+        preferences["showReminders"] = true
+        preferences["enabledReminderCalendarIDs"] = ["ui-test-unavailable-list"]
+        preferences["boardEnabledReminderCalendarIDs"] = ["ui-test-unavailable-list"]
+        try launchApplication(app, environment: ["CALENDAR_PRO_UI_TEST_DEFAULTS_SUITE": suite], preferences: preferences)
+
+        let panel = app.windows["Calendar Pro"]
+        let entry = panel.buttons["calendar-popover-reminders-list-button"]
+        let day = panel.descendants(matching: .any)["calendar-popover-day-events"]
+        XCTAssertTrue(day.waitForExistence(timeout: 5))
+        XCTAssertFalse(entry.exists)
+        panel.buttons["calendar-popover-settings"].click()
+        let settings = app.windows["设置"]
+        let section = settings.descendants(matching: .any)["settings-reminders"]
+        XCTAssertTrue(section.waitForExistence(timeout: 5))
+        section.click()
+        let toggle = settings.checkBoxes["settings-showRemindersBoard"]
+        XCTAssertTrue(toggle.waitForExistence(timeout: 5))
+        toggle.click()
+        XCTAssertTrue(entry.waitForExistence(timeout: 3))
+        XCTAssertTrue(day.exists)
+        toggle.click()
+        XCTAssertTrue(entry.waitForNonExistence(timeout: 3))
+        XCTAssertTrue(day.exists)
+    }
+
+    @MainActor
     func testTimeZonePickerUpdatesOpenCalendarAndPersistsSelection() throws {
         let suiteName = "CalendarPopoverTimeZonePickerUITests-\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))

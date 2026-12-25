@@ -37,7 +37,7 @@ enum SettingsSidebarItem: String, CaseIterable, Identifiable {
         case .menuBar: return L("Menu Bar")
         case .pomodoro: return L("Pomodoro")
         case .events: return L("Single Day Events")
-        case .reminders: return L("Reminders")
+        case .reminders: return L("提醒清单")
         case .upcoming: return L("Event Overview")
         case .region: return L("Regions and Holidays")
         case .about: return L("About")
