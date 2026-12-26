@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.9] - 2026-12-26
+
+### Added
+- Preview and switch to Liquid Glass on macOS 26 or later. Classic remains the default.
+- Set up or repair Calendar Pro’s MCP configuration for Codex, Claude Desktop, and Cursor from Settings. Codex users can also migrate from the old Python proxy.
+
+### Changed
+- Open the Reminder List from the calendar footer to filter and group reminders in a side panel while you browse the calendar.
+- The leave planner opens at the next available holiday, even if it falls next year. Compare up to three plans per holiday in a calendar grid, including leave days, total days off, and dates that conflict with timed events.
+
+### Fixed
+- Fix a startup error that prevented Codex from connecting directly to the MCP Bridge.
+
 ## [0.3.8] - 2026-12-25
 
 ### Added
