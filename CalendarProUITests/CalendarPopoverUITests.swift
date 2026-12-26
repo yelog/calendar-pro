@@ -138,12 +138,84 @@ final class CalendarPopoverUITests: XCTestCase {
         XCTAssertGreaterThan(plans.count, 1)
         plans.element(boundBy: 1).click()
         let planner = app.descendants(matching: .any)["vacation-guide-content"]
-        let screenshot = XCTAttachment(screenshot: planner.screenshot())
-        screenshot.name = "leave-comparison"
-        screenshot.lifetime = .keepAlways
-        add(screenshot)
+        attachScreenshot(of: planner, name: "leave-comparison")
         picker.radioButtons.element(boundBy: 1).click()
         XCTAssertTrue(app.descendants(matching: .any)["workday-result"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testVacationPlannerOpensNextYearAndKeepsOneHolidayExpanded() throws {
+        let suite = "LeavePlannerUITests-\(UUID())"
+        let app = XCUIApplication(url: try applicationURL())
+        defer {
+            app.terminate()
+            UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite)
+        }
+        try launchApplication(app, environment: [
+            "CALENDAR_PRO_UI_TEST_DEFAULTS_SUITE": suite,
+            "CALENDAR_PRO_UI_TEST_NOW": "2026-12-25T04:00:00Z"
+        ], initialZone: "Asia/Shanghai", preferences: holidayPreferences(activeRegionIDs: ["mainland-cn"]))
+
+        let entry = app.buttons["vacation-guide-button"]
+        XCTAssertTrue(entry.waitForExistence(timeout: 5))
+        entry.click()
+        let planner = app.descendants(matching: .any)["vacation-guide-content"]
+        XCTAssertTrue(planner.waitForExistence(timeout: 5))
+        let newYear = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "vacation-plan-元旦-"))
+        let spring = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "vacation-plan-春节-"))
+        XCTAssertTrue(newYear.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(planner.staticTexts["2027年"].exists)
+        XCTAssertTrue(newYear.firstMatch.label.contains("未检查"), newYear.firstMatch.label)
+        XCTAssertEqual(spring.count, 0)
+        let size = planner.frame.size
+        XCTAssertEqual(size.width, 460, accuracy: 1)
+        XCTAssertLessThanOrEqual(size.height, 616)
+
+        let grid = planner.descendants(matching: .any)["vacation-calendar"]
+        XCTAssertTrue(grid.waitForExistence(timeout: 3))
+        XCTAssertGreaterThanOrEqual(grid.frame.height, 2 * 44 + 16)
+        attachScreenshot(of: planner, name: "leave-planner-upcoming")
+        let springHeader = app.buttons["vacation-group-春节"]
+        app.typeKey(.downArrow, modifierFlags: [])
+        XCTAssertTrue(spring.firstMatch.waitForExistence(timeout: 3))
+        XCTAssertTrue(newYear.firstMatch.waitForNonExistence(timeout: 3))
+        app.typeKey(.rightArrow, modifierFlags: [])
+        XCTAssertTrue(app.descendants(matching: .any)["vacation-comparison"].waitForExistence(timeout: 3))
+        XCTAssertEqual(planner.frame.size, size)
+        attachScreenshot(of: planner, name: "leave-planner-spring-alternative")
+        springHeader.click()
+        XCTAssertTrue(spring.firstMatch.waitForNonExistence(timeout: 3))
+        XCTAssertFalse(app.buttons["vacation-copy-image"].exists)
+
+        app.buttons["vacation-previous-year"].click()
+        XCTAssertTrue(app.staticTexts["2026年"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["vacation-copy-image"].waitForExistence(timeout: 3))
+        XCTAssertEqual(planner.frame.size, size)
+        attachScreenshot(of: planner, name: "leave-planner-year-review")
+        let budget = app.popUpButtons["vacation-budget"]
+        budget.click()
+        let oneDay = app.menuItems["1 天"]
+        XCTAssertTrue(oneDay.waitForExistence(timeout: 3))
+        oneDay.click()
+        XCTAssertEqual(budget.value as? String, "1 天")
+        let moon = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "vacation-plan-中秋节-"))
+        XCTAssertTrue(moon.firstMatch.waitForExistence(timeout: 3))
+        XCTAssertEqual(planner.frame.size, size)
+        let picker = app.descendants(matching: .any)["vacation-mode"]
+        picker.radioButtons.element(boundBy: 1).click()
+        XCTAssertTrue(app.descendants(matching: .any)["workday-result"].waitForExistence(timeout: 3))
+        picker.radioButtons.element(boundBy: 0).click()
+        XCTAssertTrue(moon.firstMatch.waitForExistence(timeout: 3))
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(planner.waitForNonExistence(timeout: 3))
+
+        // Selecting a different day in the current month is an explicit request to browse that year.
+        app.descendants(matching: .any)["calendar-day-2026-12-23"].click()
+        entry.click()
+        XCTAssertTrue(planner.staticTexts["2026年"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["vacation-locate"].waitForExistence(timeout: 3))
+        app.buttons["vacation-locate"].click()
+        XCTAssertTrue(planner.waitForNonExistence(timeout: 3))
     }
 
     @MainActor
@@ -802,7 +874,12 @@ final class CalendarPopoverUITests: XCTestCase {
 
     @MainActor
     private func attachScreenshot(_ app: XCUIApplication, name: String) {
-        let attachment = XCTAttachment(screenshot: app.windows.firstMatch.screenshot())
+        attachScreenshot(of: app.windows.firstMatch, name: name)
+    }
+
+    @MainActor
+    private func attachScreenshot(of element: XCUIElement, name: String) {
+        let attachment = XCTAttachment(screenshot: element.screenshot())
         attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)

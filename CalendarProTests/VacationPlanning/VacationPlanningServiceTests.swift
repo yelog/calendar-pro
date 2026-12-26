@@ -1,4 +1,5 @@
 import EventKit
+import SwiftUI
 import XCTest
 @testable import CalendarPro
 
@@ -125,6 +126,223 @@ final class VacationPlanningServiceTests: XCTestCase {
         XCTAssertEqual(target?.holidayName, "中秋节、国庆节")
     }
 
+    func testAutomaticOpeningSkipsPastLeaveButKeepsAnOngoingHolidayAndHistory() throws {
+        let calendar = Calendar.gregorianMondayFirst
+        let service = VacationPlanningService(registry: .default, calendar: calendar)
+        let today = makeDate(year: 2027, month: 2, day: 10).addingTimeInterval(12 * 3600)
+        let groups = try service.options(
+            forYear: 2027, activeRegionIDs: ["mainland-cn"], enabledHolidaySetIDs: [], planningFrom: today
+        )
+        let resolver = VacationGuideScrollTargetResolver(calendar: calendar, preferredMonth: 2)
+        let target = resolver.initialGroup(in: groups, year: 2027, planningFrom: today)
+        let spring = try XCTUnwrap(groups.first { $0.id == target })
+        XCTAssertEqual(spring.recommended.holidayName, "春节")
+        XCTAssertLessThan(spring.recommended.startDate, today)
+        XCTAssertTrue(spring.plans.flatMap(\.leaveDates).allSatisfy { $0 >= calendar.startOfDay(for: today) })
+        XCTAssertEqual(groups.first?.recommended.holidayName, "元旦")
+    }
+
+    func testYearEndMovesForwardOnlyForAnAutomaticOpening() throws {
+        let calendar = Calendar.gregorianMondayFirst
+        let service = VacationPlanningService(registry: .default, calendar: calendar)
+        let today = makeDate(year: 2026, month: 12, day: 25)
+        let resolver = VacationGuideScrollTargetResolver(calendar: calendar, preferredMonth: 12)
+        let current = try service.options(forYear: 2026, activeRegionIDs: ["mainland-cn"], enabledHolidaySetIDs: [])
+        let next = try service.options(forYear: 2027, activeRegionIDs: ["mainland-cn"], enabledHolidaySetIDs: [], planningFrom: today)
+        XCTAssertNil(resolver.initialGroup(in: current, year: 2026, planningFrom: today))
+        XCTAssertEqual(resolver.initialGroup(in: next, year: 2027, planningFrom: today), next.first?.id)
+        XCTAssertEqual(resolver.initialGroup(in: current, year: 2026, planningFrom: nil), current.last?.id)
+    }
+
+    func testOnlyEventRevisionsCanRefreshTheSamePlannerInPlace() {
+        func request(year: Int = 2027, revision: Int = 1, holidays: Int = 1, ids: [String]? = ["work"]) -> VacationGuideRequest {
+            VacationGuideRequest(
+                year: year, calendar: .gregorianMondayFirst, planningFrom: nil, workRegionID: "mainland-cn",
+                holidaySets: [], holidayRevision: holidays, eventRevision: revision, calendarIDs: ids
+            )
+        }
+        let previous = request()
+        XCTAssertNotEqual(previous, request(revision: 2))
+        XCTAssertTrue(previous.hasSameScope(as: request(revision: 2)))
+        XCTAssertFalse(previous.hasSameScope(as: request(year: 2026)))
+        XCTAssertFalse(previous.hasSameScope(as: request(holidays: 2)))
+        XCTAssertFalse(previous.hasSameScope(as: request(ids: ["other"])))
+        XCTAssertFalse(previous.hasSameScope(as: request(ids: nil)))
+    }
+
+    @MainActor
+    func testYearEndSkipsObsoleteEventQueryAndChecksNextYearOffMainThread() async throws {
+        let calendar = Calendar.gregorianMondayFirst
+        let today = makeDate(year: 2026, month: 12, day: 25)
+        func request(_ year: Int) -> VacationGuideRequest {
+            VacationGuideRequest(
+                year: year, calendar: calendar, planningFrom: today, workRegionID: "mainland-cn",
+                holidaySets: [], holidayRevision: 0, eventRevision: 0, calendarIDs: ["work"]
+            )
+        }
+        let current = await request(2026).load(allowAdvance: true, makeRegistry: { .default }) { _, _, _ in
+            XCTFail("Do not read an expired year's events before advancing")
+            return []
+        }
+        guard case .advanceYear = current else { return XCTFail("Expected to advance") }
+
+        let december = [25, 28, 29].map { makeDate(year: 2026, month: 12, day: $0) }
+        // If Jan 4–8 are free the best option is a different ten-day trip, Jan 1–10.
+        let january = (4...8).map { makeDate(year: 2027, month: 1, day: $0) }
+        let busy = Set(december + january)
+        let next = await request(2027).load(allowAdvance: true, makeRegistry: {
+            XCTAssertFalse(Thread.isMainThread)
+            return .default
+        }) { ranges, ids, zone in
+            XCTAssertFalse(Thread.isMainThread)
+            XCTAssertEqual(ids, ["work"])
+            XCTAssertEqual(zone, calendar)
+            XCTAssertTrue(busy.allSatisfy { date in ranges.contains { $0.start <= date && date < $0.end } })
+            return busy
+        }
+        guard case let .list(year, checkedIDs, warning) = next else { return XCTFail("Missing 2027 options") }
+        XCTAssertEqual(checkedIDs, ["work"])
+        XCTAssertNil(warning)
+        let ranges = year.conflictRanges
+        let days = ranges.compactMap { calendar.dateComponents([.day], from: $0.start, to: $0.end).day }.reduce(0, +)
+        XCTContext.runActivity(named: "2027: \(ranges.count) windows covering \(days) local days") { _ in
+            XCTAssertLessThan(days, 180)
+        }
+        let group = try XCTUnwrap(year.options(maxLeaveDays: 5, planningFrom: today).first)
+        XCTAssertEqual(group.recommended.summary, "请1休4")
+        XCTAssertEqual(group.alternatives.first?.summary, "请5休10")
+        XCTAssertEqual(group.alternatives.first?.conflictDates, december)
+        let freeAfter = year.ranked(against: Set(december)).options(maxLeaveDays: 5, planningFrom: today)
+        XCTAssertEqual(freeAfter.first?.recommended.leaveDates, january)
+    }
+
+    @MainActor
+    func testPanelLaysOutBeforeBackgroundPlanningCompletes() async throws {
+        let suite = "VacationPanel-\(UUID())"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let settings = SettingsStore(userDefaults: defaults)
+        settings.setTimeZoneIdentifier("Asia/Shanghai")
+        settings.menuBarPreferences = .previewShort
+        settings.menuBarPreferences.activeRegionIDs = ["mainland-cn"]
+        settings.menuBarPreferences.showGridLunar = true
+        let today = makeDate(year: 2026, month: 12, day: 25)
+        let started = XCTestExpectation(description: "Planner started in background")
+        let gate = DispatchGroup()
+        gate.enter()
+        let view = VacationGuideWindowView(
+            settingsStore: settings, eventService: EventService(), referenceMonth: today,
+            today: today, planningFrom: today, makeRegistry: {
+                // Simulate slow data access without relying on wall-clock performance thresholds.
+                if !Thread.isMainThread {
+                    started.fulfill()
+                    XCTAssertEqual(gate.wait(timeout: .now() + 5), .success)
+                }
+                return .default
+            }, onLocateDate: { _ in }, onClose: {}
+        )
+        let size = CGSize(width: 460, height: 615)
+        let panel = NSPanel(contentRect: CGRect(origin: .zero, size: size), styleMask: .borderless, backing: .buffered, defer: false)
+        panel.isReleasedWhenClosed = false
+        defer { panel.close() }
+        panel.appearance = NSAppearance(named: .darkAqua)
+        let host = NSHostingController(rootView: view)
+        host.sizingOptions = []
+        panel.contentViewController = host
+        panel.setContentSize(size)
+        let content = try XCTUnwrap(panel.contentView)
+        func scrollView(in view: NSView) -> NSScrollView? {
+            if let scroll = view as? NSScrollView { return scroll }
+            for child in view.subviews {
+                if let scroll = scrollView(in: child) { return scroll }
+            }
+            return nil
+        }
+        content.layoutSubtreeIfNeeded()
+        let result = await XCTWaiter.fulfillment(of: [started], timeout: 3)
+        XCTAssertEqual(result, .completed)
+        XCTAssertEqual(content.bounds.size, size)
+        XCTAssertNil(scrollView(in: content))
+        gate.leave()
+        let deadline = ContinuousClock.now + .seconds(3)
+        while scrollView(in: content)?.documentView == nil, ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(5))
+            content.layoutSubtreeIfNeeded()
+        }
+        let scroll = try XCTUnwrap(scrollView(in: content))
+        XCTAssertGreaterThan(try XCTUnwrap(scroll.documentView).bounds.height, scroll.contentSize.height)
+        XCTAssertEqual(content.bounds.size, size)
+        for appearance in [NSAppearance.Name.darkAqua, .aqua] {
+            panel.appearance = NSAppearance(named: appearance)
+            await Task.yield()
+            content.layoutSubtreeIfNeeded()
+            let bitmap = try XCTUnwrap(content.bitmapImageRepForCachingDisplay(in: content.bounds))
+            content.cacheDisplay(in: content.bounds, to: bitmap)
+            let image = NSImage(size: size)
+            image.addRepresentation(bitmap)
+            let attachment = XCTAttachment(image: image)
+            attachment.name = "leave-planner-\(appearance.rawValue)"
+            attachment.lifetime = .keepAlways
+            add(attachment)
+        }
+    }
+
+    @MainActor
+    func testPlannerDoesNotReportUnavailableSourcesAsConflictFree() async {
+        for ids in [nil, [], ["removed"]] as [[String]?] {
+            let request = VacationGuideRequest(
+                year: 2027, calendar: .gregorianMondayFirst, planningFrom: nil, workRegionID: "mainland-cn",
+                holidaySets: [MainlandCNProvider.statutoryHolidaySetID], holidayRevision: 1, eventRevision: 2,
+                calendarIDs: ids
+            )
+            let content = await request.load(allowAdvance: false, makeRegistry: { .default }) { _, selected, _ in
+                XCTAssertEqual(selected, ["removed"])
+                return nil
+            }
+            guard case let .list(_, checkedIDs, warning) = content else { return XCTFail("Missing plans") }
+            XCTAssertTrue(checkedIDs.isEmpty)
+            XCTAssertTrue(warning?.contains("补班") == true)
+        }
+    }
+
+    func testMergedQueriesCoverAllCandidatesAndReuseTheCheckedYearForEveryBudget() throws {
+        let calendar = Calendar.gregorianMondayFirst
+        let candidates = try VacationPlanningService(registry: .default, calendar: calendar)
+            .candidates(forYear: 2026, activeRegionIDs: ["mainland-cn"], enabledHolidaySetIDs: [])
+        let ranges = candidates.conflictRanges
+        let days = Set(candidates.groups.flatMap { $0.plans.flatMap(\.leaveDates) })
+        XCTAssertFalse(days.isEmpty)
+        XCTAssertTrue(days.allSatisfy { date in ranges.contains { $0.start <= date && date < $0.end } })
+        XCTAssertTrue(zip(ranges, ranges.dropFirst()).allSatisfy { $0.end < $1.start })
+        XCTAssertLessThan(ranges.count, candidates.groups.count, "Merge overlapping September and October queries")
+        XCTAssertLessThan(ranges.reduce(0) { $0 + $1.duration }, 180 * 86_400)
+
+        let busy = Set([28, 29].map { makeDate(year: 2026, month: 9, day: $0) })
+        let checked = candidates.ranked(against: busy)
+        for budget in VacationGuideRequest.budgets {
+            let reference = try VacationPlanningService(registry: .default, calendar: calendar, maxLeaveDays: budget)
+                .options(forYear: 2026, activeRegionIDs: ["mainland-cn"], enabledHolidaySetIDs: [], busyDays: busy)
+            XCTAssertEqual(checked.options(maxLeaveDays: budget, planningFrom: nil), reference)
+        }
+    }
+
+    func testPlanStartingTodayUsesAppTimeZoneAndStableHolidayID() throws {
+        var calendar = Calendar.gregorianMondayFirst
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "Asia/Shanghai"))
+        let today = makeDate(year: 2027, month: 9, day: 14).addingTimeInterval(14 * 3600)
+        func moon(budget: Int) throws -> VacationOptions {
+            let service = VacationPlanningService(registry: .default, calendar: calendar, maxLeaveDays: budget)
+            return try XCTUnwrap(service.options(
+                forYear: 2027, activeRegionIDs: ["mainland-cn"], enabledHolidaySetIDs: [], planningFrom: today
+            ).first { $0.recommended.holidayName == "中秋节" })
+        }
+        let one = try moon(budget: 1)
+        let five = try moon(budget: 5)
+        XCTAssertEqual(one.id, five.id)
+        XCTAssertNotEqual(one.recommended.id, five.recommended.id)
+        XCTAssertEqual(one.recommended.leaveDates, [calendar.startOfDay(for: today)])
+    }
+
     func testServiceReturnsEmptyWhenMainlandChinaIsNotActive() throws {
         let service = VacationPlanningService(
             registry: HolidayProviderRegistry(providers: [MainlandCNProvider()]),
@@ -220,6 +438,82 @@ final class VacationPlanningServiceTests: XCTestCase {
         XCTAssertTrue(moon.recommended.conflictDates.isEmpty)
         XCTAssertTrue(moon.alternatives.contains { $0.summary == "请4休9" && $0.conflictDates == [meeting] })
         XCTAssertTrue(groups.flatMap(\.plans).allSatisfy { $0.leaveDaysRequired <= 4 })
+    }
+
+    func testComparisonDescribesTradeoffWithoutRecommendingAnUncheckedPlan() throws {
+        let service = VacationPlanningService(registry: .default, calendar: .gregorianMondayFirst, maxLeaveDays: 4)
+        let groups = try service.options(
+            forYear: 2027, activeRegionIDs: ["mainland-cn"], enabledHolidaySetIDs: [],
+            busyDays: [makeDate(year: 2027, month: 9, day: 14)]
+        )
+        let group = try XCTUnwrap(groups.first { $0.recommended.holidayName == "中秋节" })
+        let longest = try XCTUnwrap(group.plans.first { $0.continuousRestDays == 9 })
+        XCTAssertEqual(group.label(for: group.recommended, canRecommend: true), "推荐")
+        XCTAssertNotEqual(group.label(for: group.recommended, canRecommend: false), "推荐")
+        XCTAssertEqual(group.label(for: longest, canRecommend: true), "最长")
+        XCTAssertNil(group.comparison(for: group.recommended, canRecommend: true))
+        XCTAssertEqual(group.comparison(for: longest, canRecommend: true), "相比推荐方案，多请 2 天，多休 4 天")
+    }
+
+    func testMiniCalendarMatchesMainGridAcrossNewYearAndHonorsDisplayPreferences() throws {
+        var calendar = Calendar.gregorianMondayFirst
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "Asia/Shanghai"))
+        let today = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 12, day: 25, hour: 22)))
+        let factory = CalendarDayFactory(calendar: calendar, now: { today })
+        let candidates = try VacationPlanningService(registry: .default, calendar: calendar)
+            .candidates(forYear: 2027, activeRegionIDs: ["mainland-cn"], enabledHolidaySetIDs: [])
+        let plan = try XCTUnwrap(candidates.groups.first?.plans.first { $0.startDate == calendar.startOfDay(for: today) })
+        let layout = VacationCalendarLayout(plan: plan, calendar: calendar)
+        var preferences = MenuBarPreferences.previewShort
+        preferences.activeRegionIDs = ["mainland-cn"]
+        preferences.enabledHolidayIDs = []
+        let month = try factory.makeMonthGrid(for: today, preferences: preferences)
+        for slot in layout.days {
+            let day = slot.calendarDay(using: factory, preferences: preferences, holidays: candidates.holidays[slot.date] ?? [])
+            let main = try XCTUnwrap(month.first { $0.date == slot.date })
+            XCTAssertEqual(day.isToday, main.isToday)
+            XCTAssertEqual(slot.subtitle(for: day, showLunar: true), main.subtitleText)
+            XCTAssertEqual(slot.subtitle(for: day, showLunar: false), CalendarDayDisplayMetadata.gridSubtitle(for: main, showsLunar: false))
+        }
+        let christmas = try XCTUnwrap(layout.days.first { $0.date == calendar.startOfDay(for: today) })
+        let holidays = candidates.holidays[christmas.date] ?? []
+        XCTAssertEqual(christmas.calendarDay(using: factory, preferences: preferences, holidays: holidays).subtitleText, "圣诞节")
+        preferences.enabledHolidayIDs = [MainlandCNProvider.statutoryHolidaySetID]
+        XCTAssertNotEqual(christmas.calendarDay(using: factory, preferences: preferences, holidays: holidays).subtitleText, "圣诞节")
+    }
+
+    func testMiniCalendarJoinsMakeUpLeaveAndBreaksBandsAtWeekEdges() throws {
+        var calendar = Calendar.gregorianMondayFirst
+        let service = VacationPlanningService(registry: .default, calendar: calendar)
+        let groups = try service.options(
+            forYear: 2026, activeRegionIDs: ["mainland-cn"], enabledHolidaySetIDs: [],
+            busyDays: Set([28, 29].map { makeDate(year: 2026, month: 9, day: $0) })
+        )
+        let plan = try XCTUnwrap(groups.first { $0.id == makeDate(year: 2026, month: 10, day: 1) }?.recommended)
+        let layout = VacationCalendarLayout(plan: plan, calendar: calendar)
+        XCTAssertEqual(layout.weekdays.first, "一")
+        XCTAssertEqual(layout.days.count, 14)
+        XCTAssertEqual(layout.days.first?.date, makeDate(year: 2026, month: 9, day: 28))
+        XCTAssertNil(layout.days[2].kind)
+        XCTAssertEqual(layout.days[3].kind, .statutoryHoliday)
+        XCTAssertFalse(layout.days[6].joinsNext)
+        XCTAssertFalse(layout.days[7].joinsPrevious)
+        XCTAssertFalse(layout.days[9].joinsNext)
+        XCTAssertTrue(layout.days[11].joinsNext)
+        XCTAssertEqual(layout.days[12].kind, .adjustmentWorkday)
+        let makeUp = layout.days[12]
+        let day = makeUp.calendarDay(using: CalendarDayFactory(calendar: calendar), preferences: .previewShort, holidays: [])
+        XCTAssertEqual(makeUp.subtitle(for: day, showLunar: false), "补班")
+        XCTAssertTrue(layout.days[12].joinsPrevious)
+        XCTAssertFalse(layout.days[12].joinsNext)
+        XCTAssertEqual(layout.days.last?.kind, .weekend)
+
+        calendar.firstWeekday = 1
+        let sunday = VacationCalendarLayout(plan: plan, calendar: calendar)
+        XCTAssertEqual(sunday.weekdays.first, "日")
+        XCTAssertEqual(sunday.days.count, 21)
+        XCTAssertEqual(sunday.days[4].date, plan.startDate)
+        XCTAssertEqual(sunday.days[14].date, plan.endDate)
     }
 
     func testHongKongAsWorkingRegionDoesNotTreatMainlandHolidaysAsDaysOff() throws {
