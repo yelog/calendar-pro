@@ -13,6 +13,8 @@ protocol CalendarToolWindowPresenting: AnyObject {
 
     func showVacationGuide(
         referenceMonth: Date,
+        today: Date,
+        planningFrom: Date?,
         settingsStore: SettingsStore,
         eventService: EventService,
         anchoredTo anchorWindow: NSWindow?,
@@ -60,6 +62,8 @@ final class CalendarToolWindowController: NSObject, NSWindowDelegate, CalendarTo
 
     func showVacationGuide(
         referenceMonth: Date,
+        today: Date,
+        planningFrom: Date?,
         settingsStore: SettingsStore,
         eventService: EventService,
         anchoredTo anchorWindow: NSWindow?,
@@ -73,6 +77,8 @@ final class CalendarToolWindowController: NSObject, NSWindowDelegate, CalendarTo
             settingsStore: settingsStore,
             eventService: eventService,
             referenceMonth: referenceMonth,
+            today: today,
+            planningFrom: planningFrom,
             onLocateDate: { [weak self] date in
                 onLocateDate(date)
                 self?.close()

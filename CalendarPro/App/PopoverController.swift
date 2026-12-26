@@ -494,8 +494,14 @@ final class PopoverController: NSObject, NSPopoverDelegate {
     private func showVacationGuide(forMonth month: Date, onLocateDate: @escaping (Date) -> Void) {
         guard !isComposerPresented else { return }
         prepareToolWindow()
+        let calendar = settingsStore.displayCalendar
+        let today = timeRefreshCoordinator.currentDate
+        let fromToday = calendar.isDate(month, equalTo: today, toGranularity: .month)
+            && calendar.isDate(viewModel.selectedDate ?? today, inSameDayAs: today)
         toolWindowPresenter.showVacationGuide(
             referenceMonth: month,
+            today: today,
+            planningFrom: fromToday ? today : nil,
             settingsStore: settingsStore,
             eventService: eventService,
             anchoredTo: popoverContentWindow(),

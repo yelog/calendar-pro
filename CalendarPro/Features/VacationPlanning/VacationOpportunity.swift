@@ -25,7 +25,7 @@ struct VacationOpportunity: Equatable, Identifiable {
     let leaveDaysRequired: Int
     let continuousRestDays: Int
     let segments: [VacationSegment]
-    let conflictDates: [Date]
+    private(set) var conflictDates: [Date]
     let rankingScore: Int
     let summary: String
     let note: String
@@ -34,6 +34,17 @@ struct VacationOpportunity: Equatable, Identifiable {
 
     var leaveDates: [Date] {
         segments.filter { $0.kind == .leaveRequired || $0.kind == .adjustmentWorkday }.map(\.date)
+    }
+
+    func checkingConflicts(against busyDays: Set<Date>) -> Self {
+        var plan = self
+        plan.conflictDates = leaveDates.filter(busyDays.contains)
+        return plan
+    }
+
+    func canPlan(from day: Date) -> Bool {
+        guard let first = leaveDates.first else { return false }
+        return first >= day
     }
 
     static let placeholderTitle = "请假（待确认）"
@@ -58,10 +69,11 @@ struct VacationOpportunity: Equatable, Identifiable {
 }
 
 struct VacationOptions: Identifiable, Equatable {
+    // The holiday block is stable even when the budget or a meeting changes the best trip.
+    let id: Date
     let recommended: VacationOpportunity
     let alternatives: [VacationOpportunity]
 
-    var id: DateInterval { recommended.id }
     var plans: [VacationOpportunity] { [recommended] + alternatives }
 
     func plan(selectedID: DateInterval?) -> VacationOpportunity {

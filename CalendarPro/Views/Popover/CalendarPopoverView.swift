@@ -403,10 +403,6 @@ struct CalendarPopoverView: View {
         .foregroundStyle(usesLiquidGlass ? .primary : .secondary)
     }
 
-    private var vacationLinkColor: Color {
-        isVacationGuideEnabled && !preferences.showRemindersBoard ? .accentColor : .secondary
-    }
-
     private var footerLinks: some View {
         HStack(spacing: 12) {
             if preferences.showRemindersBoard {
@@ -422,7 +418,9 @@ struct CalendarPopoverView: View {
             if showVacationGuideButton {
                 Button(action: onOpenVacationGuide) {
                     Label(L("Leave planner"), systemImage: "beach.umbrella")
-                        .foregroundStyle(usesLiquidGlass ? Color.primary : vacationLinkColor)
+                        .foregroundStyle(usesLiquidGlass ? Color.primary : (isVacationGuideEnabled ? .accentColor : .secondary))
+                        .frame(minHeight: 24)
+                        .contentShape(Rectangle())
                 }
                 .disabled(!isVacationGuideEnabled)
                 .accessibilityIdentifier("vacation-guide-button")

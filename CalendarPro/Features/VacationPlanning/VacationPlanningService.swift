@@ -67,10 +67,78 @@ struct VacationPlanningService {
         forYear year: Int,
         activeRegionIDs: [String],
         enabledHolidaySetIDs: [String],
-        busyDays: Set<Date> = []
+        busyDays: Set<Date> = [],
+        planningFrom: Date? = nil
     ) throws -> [VacationOptions] {
+        try candidates(forYear: year, activeRegionIDs: activeRegionIDs, enabledHolidaySetIDs: enabledHolidaySetIDs)
+            .ranked(against: busyDays)
+            .options(maxLeaveDays: maxLeaveDays, planningFrom: planningFrom)
+    }
+
+    /// All feasible trips, before conflict ordering, budget filtering and the three-row limit.
+    /// The planner can reuse one checked year for every budget from one to five days.
+    struct CandidateYear: Sendable {
+        let calendar: Calendar
+        let holidays: [Date: [HolidayOccurrence]]
+        let groups: [(id: Date, plans: [VacationOpportunity])]
+
+        var conflictRanges: [DateInterval] {
+            // One query per holiday, including alternatives that a conflict could promote.
+            // Nearby holidays can overlap (Mid-Autumn and National Day, for example).
+            let windows = groups.compactMap { group -> DateInterval? in
+                let dates = group.plans.flatMap(\.leaveDates)
+                guard let start = dates.min(), let last = dates.max(),
+                      let end = calendar.dateInterval(of: .day, for: last)?.end else { return nil }
+                return DateInterval(start: start, end: end)
+            }.sorted { $0.start < $1.start }
+            var merged: [DateInterval] = []
+            for window in windows {
+                if let last = merged.last, window.start <= last.end {
+                    merged[merged.count - 1] = DateInterval(start: last.start, end: max(last.end, window.end))
+                } else {
+                    merged.append(window)
+                }
+            }
+            return merged
+        }
+
+        func ranked(against busyDays: Set<Date>) -> Self {
+            let ranked = groups.map { group in
+                let plans = group.plans.map { $0.checkingConflicts(against: busyDays) }
+                return (id: group.id, plans: plans.sorted(by: VacationPlanningService.isBetter))
+            }
+            return Self(calendar: calendar, holidays: holidays, groups: ranked)
+        }
+
+        func options(maxLeaveDays: Int, planningFrom: Date?) -> [VacationOptions] {
+            let earliest = planningFrom.map { calendar.startOfDay(for: $0) }
+            var seen = Set<DateInterval>()
+            return groups.compactMap { group in
+                var plans = group.plans.filter { $0.leaveDaysRequired <= maxLeaveDays }
+                // An ongoing break can still be extended. Keep completed holidays for review.
+                if let earliest {
+                    let upcoming = plans.filter { $0.canPlan(from: earliest) }
+                    if !upcoming.isEmpty { plans = upcoming }
+                }
+                guard let best = plans.first, seen.insert(best.id).inserted else { return nil }
+                var alternatives: [VacationOpportunity] = []
+                if let longest = plans.max(by: { $0.continuousRestDays < $1.continuousRestDays }),
+                   longest.continuousRestDays > best.continuousRestDays {
+                    alternatives.append(longest)
+                }
+                for option in plans.dropFirst() where alternatives.count < 2 && !alternatives.contains(option) {
+                    alternatives.append(option)
+                }
+                return VacationOptions(id: group.id, recommended: best, alternatives: alternatives)
+            }
+        }
+    }
+
+    func candidates(
+        forYear year: Int, activeRegionIDs: [String], enabledHolidaySetIDs: [String]
+    ) throws -> CandidateYear {
         guard let regionID = activeRegionIDs.first, ["mainland-cn", "hong-kong"].contains(regionID),
-              maxLeaveDays > 0 else { return [] }
+              maxLeaveDays > 0 else { return CandidateYear(calendar: calendar, holidays: [:], groups: []) }
 
         let yearStart = startOfYear(for: year)
         let yearEnd = endOfYear(for: year)
@@ -90,31 +158,10 @@ struct VacationPlanningService {
             let date = element.element.date
             return date >= yearStart && date <= yearEnd
         }
-        let blocks = holidayBlocks(from: yearStatuses)
-
-        guard !blocks.isEmpty else {
-            return []
+        let groups = holidayBlocks(from: yearStatuses).map { block in
+            (id: statuses[block.startIndex].date, plans: candidates(for: block, within: statuses, targetYear: year))
         }
-
-        // Two adjacent holidays can yield the same best combined trip.
-        var seen = Set<DateInterval>()
-        return blocks.compactMap { block in
-            let ranked = candidates(for: block, within: statuses, targetYear: year, busyDays: busyDays)
-                .sorted { isBetter(lhs: $0, rhs: $1) }
-            guard let best = ranked.first,
-                  seen.insert(best.id).inserted else { return nil }
-
-            // Always include the longest option, even when a shorter one avoids a meeting.
-            var alternatives: [VacationOpportunity] = []
-            if let longest = ranked.max(by: { $0.continuousRestDays < $1.continuousRestDays }),
-               longest.continuousRestDays > best.continuousRestDays {
-                alternatives.append(longest)
-            }
-            for option in ranked.dropFirst() where alternatives.count < 2 && !alternatives.contains(option) {
-                alternatives.append(option)
-            }
-            return VacationOptions(recommended: best, alternatives: alternatives)
-        }
+        return CandidateYear(calendar: calendar, holidays: holidayMap, groups: groups)
     }
 
     /// Inclusive local dates. Workdays include official weekend adjustments.
@@ -172,8 +219,7 @@ struct VacationPlanningService {
     private func candidates(
         for block: HolidayBlock,
         within statuses: [PlanningDayStatus],
-        targetYear: Int,
-        busyDays: Set<Date>
+        targetYear: Int
     ) -> [VacationOpportunity] {
         let minStartIndex = max(0, block.startIndex - searchPaddingDays)
         let maxEndIndex = min(statuses.count - 1, block.endIndex + searchPaddingDays)
@@ -205,9 +251,7 @@ struct VacationPlanningService {
                 if index + 1 < statuses.count && !statuses[index + 1].requiresLeave { continue }
 
                 let windowStatuses = Array(statuses[startIndex...index])
-                if let candidate = makeCandidate(
-                    from: windowStatuses, targetYear: targetYear, busyDays: busyDays
-                ) {
+                if let candidate = makeCandidate(from: windowStatuses, targetYear: targetYear) {
                     options.append(candidate)
                 }
             }
@@ -218,8 +262,7 @@ struct VacationPlanningService {
 
     private func makeCandidate(
         from windowStatuses: [PlanningDayStatus],
-        targetYear: Int,
-        busyDays: Set<Date>
+        targetYear: Int
     ) -> VacationOpportunity? {
         guard let firstStatus = windowStatuses.first, let lastStatus = windowStatuses.last else { return nil }
 
@@ -253,7 +296,7 @@ struct VacationPlanningService {
             leaveDaysRequired: leaveDaysRequired,
             continuousRestDays: continuousRestDays,
             segments: windowStatuses.map(makeSegment(from:)),
-            conflictDates: windowStatuses.filter { $0.requiresLeave && busyDays.contains($0.date) }.map(\.date),
+            conflictDates: [],
             rankingScore: rankingScore,
             summary: "请\(leaveDaysRequired)休\(continuousRestDays)",
             note: note(
@@ -264,7 +307,7 @@ struct VacationPlanningService {
         )
     }
 
-    private func isBetter(lhs: VacationOpportunity, rhs: VacationOpportunity) -> Bool {
+    private static func isBetter(lhs: VacationOpportunity, rhs: VacationOpportunity) -> Bool {
         if lhs.conflictDates.count != rhs.conflictDates.count {
             return lhs.conflictDates.count < rhs.conflictDates.count
         }

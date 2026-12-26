@@ -176,7 +176,7 @@ final class VacationPlanningServiceTests: XCTestCase {
         XCTAssertEqual(selected.leaveDates, [makeDate(year: 2027, month: 9, day: 16)])
         let requests = try selected.placeholderRequests(calendarIdentifier: "work", calendar: calendar)
         XCTAssertEqual(requests.map(\.startDate), selected.leaveDates)
-        let refreshed = VacationOptions(recommended: moon.recommended, alternatives: [])
+        let refreshed = VacationOptions(id: moon.id, recommended: moon.recommended, alternatives: [])
         XCTAssertEqual(refreshed.plan(selectedID: alternative.id), moon.recommended)
     }
 

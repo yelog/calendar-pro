@@ -5,6 +5,15 @@ struct VacationGuideScrollTargetResolver {
     let calendar: Calendar
     let preferredMonth: Int
 
+    func initialGroup(in groups: [VacationOptions], year: Int, planningFrom: Date?) -> Date? {
+        if let planningFrom {
+            let day = calendar.startOfDay(for: planningFrom)
+            return groups.first { $0.recommended.canPlan(from: day) }?.id
+        }
+        let target = targetOpportunity(in: groups.map(\.recommended), displayedYear: year)
+        return groups.first { $0.recommended.id == target?.id }?.id
+    }
+
     func targetOpportunity(in opportunities: [VacationOpportunity], displayedYear: Int) -> VacationOpportunity? {
         guard !opportunities.isEmpty else {
             return nil
@@ -36,45 +45,128 @@ struct VacationGuideScrollTargetResolver {
     }
 }
 
-struct VacationGuideWindowView: View {
-    private enum ContentState {
-        case loading
-        case list([VacationOptions], checkedIDs: [String])
+/// Only value types cross the executor boundary. A budget change filters the same checked year.
+struct VacationGuideRequest: Equatable, Sendable {
+    static let budgets = 1...5
+    let year: Int
+    let calendar: Calendar
+    let planningFrom: Date?
+    let workRegionID: String?
+    let holidaySets: [String]
+    let holidayRevision: Int
+    var eventRevision: Int
+    let calendarIDs: [String]?
+
+    /// Keep the scroll position, selection and any open preview on an EventKit notification.
+    /// A different year, time zone, dataset or source scope must never reuse the old list.
+    func hasSameScope(as other: Self) -> Bool {
+        var previous = self
+        previous.eventRevision = other.eventRevision
+        return previous == other
+    }
+
+    enum Content: Sendable {
+        case advanceYear
+        case list(VacationPlanningService.CandidateYear, checkedIDs: [String], warning: String?)
         case message(title: String, detail: String)
     }
 
-    private struct Input: Equatable {
-        let year: Int
-        let budget: Int
-        let calendar: Calendar
-        let workRegionID: String?
-        let holidaySets: [String]
-        let holidayRevision: Int
-        let eventRevision: Int
-        let calendarIDs: [String]?
+    @concurrent
+    func load(
+        allowAdvance: Bool,
+        makeRegistry: @Sendable () -> HolidayProviderRegistry,
+        checkBusy: @Sendable ([DateInterval], [String], Calendar) throws -> Set<Date>? = EventService.plannerBusyDays
+    ) async -> Content {
+        guard let region = workRegionID, ["mainland-cn", "hong-kong"].contains(region) else {
+            return .message(title: "当前工作地区暂不支持拼假", detail: "请选择中国大陆或香港作为工作地区。")
+        }
+        let setID = region == "hong-kong" ? "public-holidays" : MainlandCNProvider.statutoryHolidaySetID
+        guard holidaySets.isEmpty || holidaySets.contains(setID) else {
+            return .message(title: "节假日未启用", detail: "请先在地区设置中启用工作地区的假日。")
+        }
+        let registry = makeRegistry()
+        switch registry.provider(for: region)?.datasetAvailability(forYear: year) {
+        case .cache, .bundled: break
+        case .missing:
+            return .message(
+                title: "\(year)年法定节假日数据尚未同步",
+                detail: "CalendarPro 尚未获取到该年份的法定节假日与调休数据。联网后可在“设置 > 地区与节假日”中手动刷新，或等待自动更新。"
+            )
+        case .invalid:
+            return .message(
+                title: "\(year)年法定节假日数据无法读取",
+                detail: "节假日数据文件可能已损坏。请检查网络后重试，或在“设置 > 地区与节假日”中手动刷新。"
+            )
+        case nil: return .message(title: "未找到可用休假机会", detail: "当前工作地区没有可用的节假日数据。")
+        }
+
+        do {
+            try Task.checkCancellation()
+            let service = VacationPlanningService(registry: registry, calendar: calendar, maxLeaveDays: Self.budgets.upperBound)
+            // Hiding make-up days on the main grid must not turn them into days off.
+            let candidates = try service.candidates(forYear: year, activeRegionIDs: [region], enabledHolidaySetIDs: [])
+            guard candidates.groups.contains(where: { !$0.plans.isEmpty }) else {
+                return .message(title: "未找到可用休假机会", detail: "当前节假日数据未生成可用的拼假方案。")
+            }
+            if allowAdvance, let planningFrom, calendar.component(.year, from: planningFrom) == year {
+                let today = calendar.startOfDay(for: planningFrom)
+                // Conflicts affect ranking, not whether any trip can still be taken.
+                if !candidates.groups.contains(where: { $0.plans.contains { $0.canPlan(from: today) } }) {
+                    return .advanceYear
+                }
+            }
+            try Task.checkCancellation()
+            var busyDays: Set<Date>?
+            if let calendarIDs, !calendarIDs.isEmpty {
+                busyDays = try checkBusy(candidates.conflictRanges, calendarIDs, calendar)
+            }
+            try Task.checkCancellation()
+            return .list(
+                candidates.ranked(against: busyDays ?? []),
+                checkedIDs: busyDays == nil ? [] : calendarIDs ?? [],
+                warning: adjustmentWarning(for: candidates)
+            )
+        } catch {
+            return .message(title: "休假建议暂时无法生成", detail: "请稍后重试，或检查当前节假日数据。")
+        }
     }
+
+    private func adjustmentWarning(for candidates: VacationPlanningService.CandidateYear) -> String? {
+        guard workRegionID == "mainland-cn" else { return nil }
+        if !holidaySets.isEmpty && !holidaySets.contains(MainlandCNProvider.adjustmentWorkdaySetID) {
+            return "月历已隐藏补班标记，休假计算仍会计入补班。"
+        }
+        let hasAdjustments = candidates.holidays.contains { date, holidays in
+            calendar.component(.year, from: date) == year && holidays.contains { $0.kind == .workingAdjustmentDay }
+        }
+        return hasAdjustments ? nil : "\(year) 年数据未包含调休上班日记录，推荐结果仅基于现有数据。"
+    }
+}
+
+struct VacationGuideWindowView: View {
 
     @ObservedObject var settingsStore: SettingsStore
     @ObservedObject var eventService: EventService
     let cacheStore: HolidayCacheStore
-    let registry: HolidayProviderRegistry
+    let makeRegistry: @Sendable () -> HolidayProviderRegistry
+    let today: Date
     let onLocateDate: (Date) -> Void
     let onClose: () -> Void
 
     @State private var displayedYear: Int
     @State private var budget: Int
-    @State private var contentState = ContentState.loading
+    @State private var loaded: (request: VacationGuideRequest, content: VacationGuideRequest.Content)?
     @State private var showCalculator = false
     @State private var rangeStart: Date
     @State private var rangeEnd: Date
     @State private var offset = 5
-    @State private var containerHeight: CGFloat = 0
-    @State private var listViewportHeight: CGFloat = 0
-    @State private var listContentHeight: CGFloat = 0
-    @State private var lastReportedPreferredHeight: CGFloat = 0
-    @Environment(\.colorScheme) private var colorScheme
+    @State private var planningFrom: Date?
+    @State private var expandedID: Date?
+    @State private var selections: [Date: DateInterval] = [:]
+    @State private var showingRules = false
+    @FocusState private var listFocused: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private let onPreferredHeightChange: ((CGFloat) -> Void)?
     private let preferredMonth: Int
     private var scrollTargetResolver: VacationGuideScrollTargetResolver {
         VacationGuideScrollTargetResolver(calendar: settingsStore.displayCalendar, preferredMonth: preferredMonth)
@@ -84,107 +176,128 @@ struct VacationGuideWindowView: View {
         settingsStore: SettingsStore,
         eventService: EventService,
         referenceMonth: Date,
+        today: Date,
+        planningFrom: Date?,
         cacheStore: HolidayCacheStore = .default,
-        registry: HolidayProviderRegistry = .live,
+        makeRegistry: @escaping @Sendable () -> HolidayProviderRegistry = { .live },
         onLocateDate: @escaping (Date) -> Void,
-        onClose: @escaping () -> Void,
-        onPreferredHeightChange: ((CGFloat) -> Void)? = nil
+        onClose: @escaping () -> Void
     ) {
         let scrollCalendar = settingsStore.displayCalendar
 
         self.settingsStore = settingsStore
         self.cacheStore = cacheStore
-        self.registry = registry
+        self.makeRegistry = makeRegistry
+        self.today = today
         self.eventService = eventService
         let month = scrollCalendar.dateInterval(of: .month, for: referenceMonth)
         _rangeStart = State(initialValue: month?.start ?? referenceMonth)
         _rangeEnd = State(initialValue: month?.end.addingTimeInterval(-1) ?? referenceMonth)
-        _budget = State(initialValue: 5)
+        _budget = State(initialValue: VacationGuideRequest.budgets.upperBound)
         self.onLocateDate = onLocateDate
         self.onClose = onClose
-        self.onPreferredHeightChange = onPreferredHeightChange
+        _planningFrom = State(initialValue: planningFrom)
         preferredMonth = scrollCalendar.component(.month, from: referenceMonth)
         _displayedYear = State(initialValue: scrollCalendar.component(.year, from: referenceMonth))
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        let request = input
+        let current = loaded?.request.hasSameScope(as: request) == true ? loaded?.content : nil
+        let refreshing = current != nil && loaded?.request.eventRevision != request.eventRevision
+        return VStack(alignment: .leading, spacing: 0) {
             header
-
-            Picker("查看", selection: $showCalculator) {
-                Text("拼假建议").tag(false)
-                Text("工作日计算").tag(true)
-            }
-            .labelsHidden()
-            .pickerStyle(.segmented)
-            .accessibilityIdentifier("vacation-mode")
-
+            Divider()
             if showCalculator {
-                calculator
+                calculator.padding(.vertical, 12)
             } else {
-                Picker("最多请假", selection: $budget) {
-                    ForEach(1...5, id: \.self) { days in
-                        Text("\(days) 天").tag(days)
-                    }
-                }
-                .pickerStyle(.segmented)
-                .accessibilityIdentifier("vacation-budget")
-
-                if let adjustmentWarningText {
-                    warningBanner(adjustmentWarningText)
-                }
-                content
-                footer
+                content(current, refreshing: refreshing)
             }
+            Divider()
+            footer(current, refreshing: refreshing)
         }
-        .padding(PopoverSurfaceMetrics.outerPadding)
-        .frame(width: 460, alignment: .topLeading)
-        .frame(maxHeight: .infinity, alignment: .topLeading)
-        .themePanelBackground { surfaceBackground }
+        .calendarToolPanel()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("vacation-guide-content")
         .appTimeContext(settingsStore)
         .calendarTheme(settingsStore)
-        .onChange(of: input, initial: true) { _, request in
-            contentState = loadContent(for: request)
-        }
-        .background(
-            HeightReporter { height in
-                containerHeight = height
-                reportPreferredHeightIfNeeded()
+        .task(id: request) {
+            guard loaded?.request != request else { return }
+            let next = await request.load(allowAdvance: loaded == nil, makeRegistry: makeRegistry)
+            guard !Task.isCancelled, request == input else { return }
+            if case .advanceYear = next {
+                displayedYear += 1
+                return
             }
-        )
+            let keepSelection = loaded?.request.year == request.year && loaded?.request.workRegionID == request.workRegionID
+            updateSelection(in: next, keepSelection: keepSelection)
+            loaded = (request, next)
+        }
+        .onChange(of: budget) {
+            if let current { updateSelection(in: current, keepSelection: true) }
+        }
     }
 
     private var header: some View {
-        HStack(alignment: .top, spacing: 12) {
-            VStack(alignment: .leading, spacing: 6) {
+        VStack(spacing: 12) {
+            HStack(spacing: 10) {
                 Text(L("Leave planner"))
                     .font(.system(size: 18, weight: .bold, design: .rounded))
-
-                Text("\(workRegionName) · 按周六、周日双休计算")
-                    .font(.system(size: 11, weight: .medium, design: .rounded))
-                    .foregroundStyle(.secondary)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer()
+                if !showCalculator {
+                    YearNavigation(displayedYear: Binding(
+                        get: { displayedYear },
+                        set: { planningFrom = nil; displayedYear = $0 }
+                    ))
+                }
+                PanelCloseButton(action: onClose)
+                    .keyboardShortcut(.cancelAction)
+                    .accessibilityIdentifier("vacation-close")
             }
-
-            Spacer(minLength: 0)
-
-            if !showCalculator {
-                YearNavigation(displayedYear: $displayedYear)
+            .themeGlassGroup()
+            HStack {
+                Picker("查看", selection: $showCalculator) {
+                    Text("拼假建议").tag(false)
+                    Text("工作日计算").tag(true)
+                }
+                .labelsHidden()
+                .pickerStyle(.segmented)
+                .frame(width: 176)
+                .accessibilityIdentifier("vacation-mode")
+                Spacer()
+                if !showCalculator {
+                    Picker(selection: $budget) {
+                        ForEach(VacationGuideRequest.budgets, id: \.self) { days in
+                            Text("\(days) 天").tag(days)
+                        }
+                    } label: {
+                        Text("最多请假").foregroundStyle(.secondary)
+                    }
+                    .pickerStyle(.menu)
+                    .fixedSize()
+                    .accessibilityIdentifier("vacation-budget")
+                }
             }
-
-            PanelCloseButton(action: onClose)
         }
-        .themeGlassGroup()
+        .padding(.bottom, 12)
     }
 
     @ViewBuilder
-    private var content: some View {
-        switch contentState {
-        case .loading:
-            ProgressView()
-        case let .list(opportunities, checkedIDs):
-            opportunityList(opportunities, checkedIDs: checkedIDs)
+    private func content(_ current: VacationGuideRequest.Content?, refreshing: Bool) -> some View {
+        switch current {
+        case .advanceYear, nil:
+            ProgressView("正在生成拼假建议…")
+                .controlSize(.small)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .accessibilityIdentifier("vacation-loading")
+        case let .list(year, checkedIDs, warning):
+            if let warning { warningBanner(warning).padding(.top, 8) }
+            opportunityList(
+                year.options(maxLeaveDays: budget, planningFrom: planningFrom),
+                holidays: year.holidays, checkedIDs: checkedIDs, refreshing: refreshing
+            )
 
         case let .message(title, detail):
             VStack(alignment: .leading, spacing: 8) {
@@ -196,74 +309,132 @@ struct VacationGuideWindowView: View {
                     .foregroundStyle(.secondary)
             }
             .padding(16)
-            .frame(maxWidth: .infinity, minHeight: 220, maxHeight: .infinity, alignment: .leading)
-            .background {
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .fill(PopoverSurfaceMetrics.elevatedCardFillColor(for: colorScheme))
-            }
-            .overlay {
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .strokeBorder(PopoverSurfaceMetrics.elevatedCardBorderColor(for: colorScheme), lineWidth: 0.8)
-            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         }
     }
 
-    private func opportunityList(_ groups: [VacationOptions], checkedIDs: [String]) -> some View {
-        let opportunities = groups.map(\.recommended)
+    private func opportunityList(
+        _ groups: [VacationOptions], holidays: [Date: [HolidayOccurrence]], checkedIDs: [String], refreshing: Bool
+    ) -> some View {
+        let regionName = workRegionName
         return ScrollViewReader { proxy in
             ScrollView {
-                VStack(alignment: .leading, spacing: 12) {
+                VStack(spacing: 0) {
                     ForEach(groups) { group in
                         VacationOpportunityCardView(
                             options: group,
-                            workRegionName: workRegionName,
+                            workRegionName: regionName,
+                            today: today,
+                            preferences: settingsStore.menuBarPreferences,
+                            holidays: holidays,
                             eventService: eventService,
                             checkedIDs: checkedIDs,
+                            refreshing: refreshing,
+                            isExpanded: group.id == expandedID,
+                            selectedID: $selections[group.id],
+                            onToggle: { expand(expandedID == group.id ? nil : group.id) },
                             onLocate: onLocateDate
                         )
                         .id(group.id)
+                        .overlay(alignment: .bottom) {
+                            if group.id != expandedID, group.id != groups.last?.id {
+                                Divider().padding(.horizontal, 8)
+                            }
+                        }
                     }
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.vertical, 2)
-                .background(
-                    HeightReporter { height in
-                        listContentHeight = height
-                        reportPreferredHeightIfNeeded()
-                    }
-                )
             }
-            .frame(maxWidth: .infinity, minHeight: 110, maxHeight: .infinity, alignment: .top)
-            .task(id: scrollTaskKey(for: opportunities)) {
-                await scrollToPreferredOpportunity(in: opportunities, proxy: proxy)
-            }
-            .background(
-                HeightReporter { height in
-                    listViewportHeight = height
-                    reportPreferredHeightIfNeeded()
+            .mask {
+                // Fade clipped rows before they meet the fixed toolbar and status line.
+                VStack(spacing: 0) {
+                    LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: 14)
+                    Rectangle()
+                    LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: 14)
                 }
-            )
+            }
+            .padding(.horizontal, -6)
+            .focusable()
+            .focusEffectDisabled()
+            .focused($listFocused)
+            .onAppear { listFocused = true }
+            .onKeyPress(keys: [.upArrow, .downArrow, .leftArrow, .rightArrow]) { press in
+                guard press.modifiers.isDisjoint(with: [.command, .control, .option, .shift]) else { return .ignored }
+                return navigate(press.key, groups: groups)
+            }
+            .task(id: expandedID) {
+                guard let expandedID else { return }
+                await Task.yield()
+                guard !Task.isCancelled else { return }
+                proxy.scrollTo(expandedID, anchor: .top)
+            }
         }
     }
 
-    private var footer: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(dataStatusText)
-            if eventService.authorizationStatus != .fullAccess {
-                Text("未接入日历，暂不检查冲突或写入占位。")
-            } else if case let .list(_, checkedIDs) = contentState {
-                if checkedIDs.isEmpty {
-                    Text(L("No sources checked. Choosing a destination checks that calendar only."))
+    private func expand(_ id: Date?) {
+        listFocused = true
+        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.17)) { expandedID = id }
+    }
+
+    private func navigate(_ key: KeyEquivalent, groups: [VacationOptions]) -> KeyPress.Result {
+        let index = groups.firstIndex { $0.id == expandedID }
+        if key == .upArrow || key == .downArrow {
+            let next = key == .upArrow ? (index ?? groups.count) - 1 : (index ?? -1) + 1
+            if groups.indices.contains(next) { expand(groups[next].id) }
+        } else if let index {
+            let group = groups[index]
+            let plans = group.plans
+            let selected = plans.firstIndex { $0.id == selections[group.id] } ?? 0
+            let next = selected + (key == .leftArrow ? -1 : 1)
+            if plans.indices.contains(next) { selections[group.id] = plans[next].id }
+        }
+        return .handled
+    }
+
+    private func footer(_ current: VacationGuideRequest.Content?, refreshing: Bool) -> some View {
+        HStack(spacing: 6) {
+            Button { showingRules.toggle() } label: {
+                HStack(spacing: 4) {
+                    Text(workRegionName + (settingsStore.menuBarPreferences.workRegionID == "mainland-cn" ? " · 双休，含补班" : " · 周末双休"))
+                    Image(systemName: "info.circle")
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("vacation-rules")
+            .popover(isPresented: $showingRules, arrowEdge: .bottom) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("计算依据").font(.headline)
+                    Text("按工作地区的节假日和周六、周日双休计算，补班日视为工作日。")
+                    if !showCalculator {
+                        Text("优先选择日程冲突天数少的方案，再考虑连休天数、请假成本和补班。")
+                        Divider()
+                        Text(dataStatusText).foregroundStyle(.secondary)
+                    }
+                }
+                .font(.callout)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(14)
+                .frame(width: 278)
+            }
+            Spacer(minLength: 0)
+            if !showCalculator, case let .list(_, checkedIDs, _) = current {
+                if eventService.authorizationStatus != .fullAccess {
+                    Text("未授权 · 未检查冲突")
+                } else if refreshing {
+                    Text("正在复查冲突…")
+                } else if checkedIDs.isEmpty {
+                    Text("未检查冲突").help(L("No sources checked. Choosing a destination checks that calendar only."))
                 } else {
                     VacationCalendarScopeView(
-                        title: L("Plan conflicts"),
+                        title: "已检查",
                         calendars: eventService.calendars.filter { checkedIDs.contains($0.calendarIdentifier) }
                     )
                 }
             }
         }
-        .font(.system(size: 11, weight: .medium, design: .rounded))
+        .font(.system(size: 11.5))
         .foregroundStyle(.secondary)
+        .padding(.top, 10)
     }
 
     private struct YearNavigation: View {
@@ -273,13 +444,16 @@ struct VacationGuideWindowView: View {
         var body: some View {
             HStack(spacing: 6) {
                 yearButton(systemImage: "chevron.left", label: L("Previous Year")) { displayedYear -= 1 }
+                    .accessibilityIdentifier("vacation-previous-year")
 
                 Text(verbatim: "\(displayedYear)年")
                     .font(.system(size: 15, weight: .semibold, design: .rounded))
                     .frame(minWidth: 56)
 
                 yearButton(systemImage: "chevron.right", label: L("Next Year")) { displayedYear += 1 }
+                    .accessibilityIdentifier("vacation-next-year")
             }
+            .background(usesLiquidGlass ? Color.clear : Color.primary.opacity(0.06), in: Capsule())
             .themeControlGlass()
         }
 
@@ -287,14 +461,8 @@ struct VacationGuideWindowView: View {
             Button(action: action) {
                 Image(systemName: systemImage)
                     .font(.system(size: 11, weight: .semibold))
-                    .frame(width: 24, height: 24)
-                    .contentShape(Rectangle())
-                    .background {
-                        if !usesLiquidGlass {
-                            RoundedRectangle(cornerRadius: 7, style: .continuous)
-                                .fill(Color.primary.opacity(0.07))
-                        }
-                    }
+                    .frame(width: 28, height: 28)
+                    .contentShape(Circle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel(label)
@@ -330,64 +498,39 @@ struct VacationGuideWindowView: View {
         return ids.isEmpty ? nil : ids
     }
 
-    private var input: Input {
+    private var input: VacationGuideRequest {
         let preferences = settingsStore.menuBarPreferences
-        return Input(
+        let ids = Self.conflictCalendarIDs(
+            for: preferences, authorization: eventService.authorizationStatus,
+            availableIDs: eventService.calendars.map(\.calendarIdentifier)
+        )
+        return VacationGuideRequest(
             year: displayedYear,
-            budget: budget,
             calendar: CalendarItemDateResolver.snapshot(settingsStore.displayCalendar),
+            planningFrom: planningFrom,
             workRegionID: preferences.workRegionID,
             holidaySets: preferences.enabledHolidayIDs,
             holidayRevision: settingsStore.holidayDataRevision,
-            eventRevision: eventService.storeChangeRevision,
-            calendarIDs: Self.conflictCalendarIDs(
-                for: preferences,
-                authorization: eventService.authorizationStatus,
-                availableIDs: eventService.calendars.map(\.calendarIdentifier)
-            )
+            eventRevision: ids == nil ? 0 : eventService.storeChangeRevision,
+            calendarIDs: ids
         )
     }
 
-    private func loadContent(for request: Input) -> ContentState {
-        guard let region = request.workRegionID, ["mainland-cn", "hong-kong"].contains(region) else {
-            return .message(title: "当前工作地区暂不支持拼假", detail: "请选择中国大陆或香港作为工作地区。")
+    private func updateSelection(in content: VacationGuideRequest.Content, keepSelection: Bool) {
+        guard case let .list(year, _, _) = content else { return }
+        let groups = year.options(maxLeaveDays: budget, planningFrom: planningFrom)
+        let target = scrollTargetResolver.initialGroup(in: groups, year: displayedYear, planningFrom: planningFrom)
+        guard keepSelection, case .list = loaded?.content else {
+            expandedID = target
+            selections.removeAll()
+            return
         }
-        let setID = region == "hong-kong" ? "public-holidays" : MainlandCNProvider.statutoryHolidaySetID
-        guard request.holidaySets.isEmpty || request.holidaySets.contains(setID) else {
-            return .message(title: "节假日未启用", detail: "请先在地区设置中启用工作地区的假日。")
+        // A broader budget can merge adjacent holidays into one trip.
+        if let id = expandedID, !groups.contains(where: { $0.id == id }) {
+            expandedID = groups.first { $0.recommended.id.contains(id) }?.id ?? target
         }
-        guard workDatasetAvailability == .cache || workDatasetAvailability == .bundled else {
-            return missingDataState
-        }
-
-        do {
-            let calendar = request.calendar
-            let service = VacationPlanningService(registry: registry, calendar: calendar, maxLeaveDays: request.budget)
-            var busyDays = Set<Date>()
-            var checkedIDs: [String] = []
-            if let ids = request.calendarIDs,
-               let start = calendar.date(from: DateComponents(year: request.year, month: 1, day: 1)),
-               let year = calendar.dateInterval(of: .year, for: start),
-               let lower = calendar.date(byAdding: .day, value: -service.searchPaddingDays, to: year.start),
-               let upper = calendar.date(byAdding: .day, value: service.searchPaddingDays, to: year.end) {
-                busyDays = eventService.fetchBusyDays(
-                    in: DateInterval(start: lower, end: upper),
-                    enabledCalendarIDs: ids,
-                    calendar: calendar
-                )
-                checkedIDs = ids
-            }
-
-            // A calendar display preference should not turn a compensatory workday into a free day.
-            let options = try service.options(
-                forYear: request.year,
-                activeRegionIDs: [region],
-                enabledHolidaySetIDs: [],
-                busyDays: busyDays
-            )
-            return options.isEmpty ? missingDataState : .list(options, checkedIDs: checkedIDs)
-        } catch {
-            return .message(title: "休假建议暂时无法生成", detail: "请稍后重试，或检查当前节假日数据。")
+        selections = selections.filter { id, interval in
+            groups.first { $0.id == id }?.plans.contains { $0.id == interval } == true
         }
     }
 
@@ -422,7 +565,7 @@ struct VacationGuideWindowView: View {
     @ViewBuilder
     private var workdayResult: some View {
         let result = Result {
-            try VacationPlanningService(registry: registry, calendar: settingsStore.displayCalendar)
+            try VacationPlanningService(registry: makeRegistry(), calendar: settingsStore.displayCalendar)
                 .workdaySummary(from: rangeStart, through: rangeEnd, regionID: input.workRegionID ?? "")
         }
         switch result {
@@ -443,7 +586,7 @@ struct VacationGuideWindowView: View {
     @ViewBuilder
     private var offsetResult: some View {
         let result = Result {
-            try VacationPlanningService(registry: registry, calendar: settingsStore.displayCalendar)
+            try VacationPlanningService(registry: makeRegistry(), calendar: settingsStore.displayCalendar)
                 .workday(offset, after: rangeStart, regionID: input.workRegionID ?? "")
         }
         switch result {
@@ -456,33 +599,16 @@ struct VacationGuideWindowView: View {
         }
     }
 
-    private var adjustmentWarningText: String? {
-        let preferences = settingsStore.menuBarPreferences
-        guard preferences.workRegionID == "mainland-cn" else {
-            return nil
-        }
-
-        if !isHolidaySetEnabled("adjustment-workdays", in: preferences) {
-            return "月历已隐藏补班标记，休假计算仍会计入补班。"
-        }
-
-        guard
-            let workProvider,
-            let holidays = try? workProvider.holidays(forYear: displayedYear),
-            holidays.contains(where: { $0.kind == .statutoryHoliday }),
-            !holidays.contains(where: { $0.kind == .workingAdjustmentDay })
-        else {
-            return nil
-        }
-
-        return "\(displayedYear) 年数据未包含调休上班日记录，推荐结果仅基于现有数据。"
-    }
-
     private var dataStatusText: String {
         switch workDatasetAvailability {
         case .cache:
             if let manifest = try? cacheStore.cachedManifest() {
-                return "基于缓存节假日数据 v\(manifest.version) 生成"
+                let formatter = DateFormatter()
+                formatter.calendar = settingsStore.displayCalendar
+                formatter.timeZone = settingsStore.effectiveTimeZone
+                formatter.dateFormat = "yyyy/M/d HH:mm"
+                let date = formatter.string(from: manifest.generatedAt)
+                return "节假日缓存 v\(manifest.version)\n数据生成于 \(date)"
             }
             return "基于缓存节假日数据生成"
         case .bundled:
@@ -497,80 +623,11 @@ struct VacationGuideWindowView: View {
     }
 
     private var workProvider: (any HolidayProvider)? {
-        registry.provider(for: input.workRegionID ?? "")
+        makeRegistry().provider(for: settingsStore.menuBarPreferences.workRegionID ?? "")
     }
 
     private var workDatasetAvailability: HolidayDatasetAvailability? {
         workProvider?.datasetAvailability(forYear: displayedYear)
-    }
-
-    private var missingDataState: ContentState {
-        switch workDatasetAvailability {
-        case .missing:
-            return .message(
-                title: "\(displayedYear)年法定节假日数据尚未同步",
-                detail: "CalendarPro 尚未获取到该年份的法定节假日与调休数据。联网后可在“设置 > 地区与节假日”中手动刷新，或等待自动更新。"
-            )
-        case .invalid:
-            return .message(
-                title: "\(displayedYear)年法定节假日数据无法读取",
-                detail: "节假日数据文件可能已损坏。请检查网络后重试，或在“设置 > 地区与节假日”中手动刷新。"
-            )
-        case .cache, .bundled, nil:
-            return .message(
-                title: "未找到可用休假机会",
-                detail: "当前节假日数据未生成可用的拼假方案。"
-            )
-        }
-    }
-
-    private func isHolidaySetEnabled(_ holidaySetID: String, in preferences: MenuBarPreferences) -> Bool {
-        preferences.enabledHolidayIDs.isEmpty || preferences.enabledHolidayIDs.contains(holidaySetID)
-    }
-
-    private func scrollTaskKey(for opportunities: [VacationOpportunity]) -> String {
-        let opportunityIDs = opportunities.map { String($0.startDate.timeIntervalSinceReferenceDate) }.joined(separator: "|")
-        return "\(displayedYear)-\(opportunityIDs)"
-    }
-
-    @MainActor
-    private func scrollToPreferredOpportunity(
-        in opportunities: [VacationOpportunity],
-        proxy: ScrollViewProxy
-    ) async {
-        guard let target = scrollTargetResolver.targetOpportunity(in: opportunities, displayedYear: displayedYear) else {
-            return
-        }
-
-        try? await Task.sleep(nanoseconds: 50_000_000)
-        guard !Task.isCancelled else { return }
-        withAnimation(.easeInOut(duration: 0.2)) {
-            proxy.scrollTo(target.id, anchor: .top)
-        }
-    }
-
-    private func reportPreferredHeightIfNeeded() {
-        guard !showCalculator, case .list = contentState else { return }
-        guard containerHeight > 0, listViewportHeight > 0, listContentHeight > 0 else { return }
-
-        let preferredHeight = containerHeight - listViewportHeight + listContentHeight
-        guard abs(preferredHeight - lastReportedPreferredHeight) > 1 else { return }
-
-        lastReportedPreferredHeight = preferredHeight
-        onPreferredHeightChange?(preferredHeight)
-    }
-
-    private var surfaceBackground: some View {
-        RoundedRectangle(cornerRadius: PopoverSurfaceMetrics.cornerRadius, style: .continuous)
-            .fill(PopoverSurfaceMetrics.floatingPanelBaseFill(for: colorScheme))
-            .overlay(
-                RoundedRectangle(cornerRadius: PopoverSurfaceMetrics.cornerRadius, style: .continuous)
-                    .fill(PopoverSurfaceMetrics.floatingPanelTintOverlay(accent: .accentColor, for: colorScheme))
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: PopoverSurfaceMetrics.cornerRadius, style: .continuous)
-                    .stroke(PopoverSurfaceMetrics.floatingPanelBorderColor(for: colorScheme), lineWidth: 1)
-            )
     }
 }
 
@@ -584,25 +641,19 @@ struct VacationCalendarScopeView: View {
     }
 
     var body: some View {
-        let names = calendars.map { Self.name(for: $0) }
         Button {
             showingSources.toggle()
         } label: {
             HStack(spacing: 4) {
                 Text(title)
                 Text(LF("%d calendars", calendars.count))
-                    .foregroundStyle(Color.accentColor)
-                Image(systemName: "chevron.down")
-                    .imageScale(.small)
-                Text(names.joined(separator: "、"))
-                    .lineLimit(1)
-                    .layoutPriority(-1)
+                Image(systemName: "chevron.right").imageScale(.small)
             }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .font(.caption)
-        .accessibilityValue(names.joined(separator: "、"))
+        .font(.system(size: 11.5))
+        .accessibilityIdentifier("vacation-calendar-scope")
         .popover(isPresented: $showingSources, arrowEdge: .bottom) {
             VStack(alignment: .leading, spacing: 8) {
                 Text(L("Only timed busy events on leave dates are checked."))
@@ -622,29 +673,6 @@ struct VacationCalendarScopeView: View {
             }
             .padding(12)
             .frame(width: 268)
-        }
-    }
-}
-
-private struct HeightReporter: View {
-    let onChange: (CGFloat) -> Void
-
-    var body: some View {
-        GeometryReader { proxy in
-            Color.clear
-                .onAppear {
-                    report(proxy.size.height)
-                }
-                .onChange(of: proxy.size.height) { _, newValue in
-                    report(newValue)
-                }
-        }
-        .allowsHitTesting(false)
-    }
-
-    private func report(_ height: CGFloat) {
-        DispatchQueue.main.async {
-            onChange(height)
         }
     }
 }

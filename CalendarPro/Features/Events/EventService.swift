@@ -349,17 +349,42 @@ final class EventService: ObservableObject {
             enabledCalendarIDs.contains($0.calendarIdentifier)
         }
         guard !selected.isEmpty else { return [] }
+        return Self.busyDays(in: range, store: eventStore, selected: selected, calendar: calendar)
+    }
+
+    /// Called by the planner's background task. Never move an EventKit object out of its store
+    /// or interpret a missing source as an empty (conflict-free) result.
+    nonisolated static func plannerBusyDays(
+        in ranges: [DateInterval], calendarIDs: [String], calendar: Calendar
+    ) throws -> Set<Date>? {
+        guard !ranges.isEmpty, !calendarIDs.isEmpty, EKEventStore.authorizationStatus(for: .event) == .fullAccess else {
+            return nil
+        }
+        let store = EKEventStore()
+        let ids = Set(calendarIDs)
+        let selected = store.calendars(for: .event).filter { ids.contains($0.calendarIdentifier) }
+        guard Set(selected.map(\.calendarIdentifier)) == ids else { return nil }
+        var days = Set<Date>()
+        for range in ranges {
+            try Task.checkCancellation()
+            days.formUnion(busyDays(in: range, store: store, selected: selected, calendar: calendar))
+        }
+        guard EKEventStore.authorizationStatus(for: .event) == .fullAccess else { return nil }
+        return days
+    }
+
+    private nonisolated static func busyDays(
+        in range: DateInterval, store: EKEventStore, selected: [EKCalendar], calendar: Calendar
+    ) -> Set<Date> {
         let window = CalendarItemDateResolver.queryWindow(from: range.start, through: range.end, calendar: calendar)
-        let predicate = eventStore.predicateForEvents(withStart: window.start, end: window.end, calendars: selected)
-        return Self.busyDays(
-            for: eventStore.events(matching: predicate),
-            in: range,
-            enabledCalendarIDs: enabledCalendarIDs,
-            calendar: calendar
+        let predicate = store.predicateForEvents(withStart: window.start, end: window.end, calendars: selected)
+        return busyDays(
+            for: store.events(matching: predicate), in: range,
+            enabledCalendarIDs: selected.map(\.calendarIdentifier), calendar: calendar
         )
     }
 
-    static func busyDays(
+    nonisolated static func busyDays(
         for events: [EKEvent], in range: DateInterval, enabledCalendarIDs: [String], calendar: Calendar
     ) -> Set<Date> {
         let busy = events.filter { event in
@@ -369,11 +394,11 @@ final class EventService: ObservableObject {
         return scheduledEventDays(busy, in: range, calendar: calendar)
     }
 
-    static func scheduledEventDays(_ events: [EKEvent], in range: DateInterval, calendar: Calendar) -> Set<Date> {
+    nonisolated static func scheduledEventDays(_ events: [EKEvent], in range: DateInterval, calendar: Calendar) -> Set<Date> {
         Set(scheduledEventDayCounts(events, in: range, calendar: calendar).keys)
     }
 
-    static func scheduledEventDayCounts(
+    nonisolated static func scheduledEventDayCounts(
         _ events: [EKEvent],
         in range: DateInterval,
         calendar: Calendar
