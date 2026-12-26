@@ -25,6 +25,7 @@ protocol PomodoroReminderServicing: AnyObject {
 
 @MainActor
 final class PomodoroReminderService: PomodoroReminderServicing {
+    var shortFocusAlert: () -> EventAlertPlan? = { nil }
     private let notificationCenter: UNUserNotificationCenter
     private let soundName: NSSound.Name
 
@@ -49,7 +50,18 @@ final class PomodoroReminderService: PomodoroReminderServicing {
         }
     }
 
+    func effectivePreferences(
+        for kind: PomodoroReminderKind, preferences: PomodoroReminderPreferences
+    ) -> PomodoroReminderPreferences {
+        guard case .focusCompleted(nextPhase: .idle, minutes: _) = kind,
+              let alert = shortFocusAlert() else { return preferences }
+        return PomodoroReminderPreferences(
+            notificationsEnabled: false, soundEnabled: preferences.soundEnabled && !alert.soundEnabled
+        )
+    }
+
     func sendReminder(_ kind: PomodoroReminderKind, preferences: PomodoroReminderPreferences) async {
+        let preferences = effectivePreferences(for: kind, preferences: preferences)
         if preferences.soundEnabled {
             NSSound(named: soundName)?.play()
         }
@@ -95,7 +107,7 @@ final class PomodoroReminderService: PomodoroReminderServicing {
     }
 }
 
-private extension PomodoroNotificationAuthorizationStatus {
+extension PomodoroNotificationAuthorizationStatus {
     init(_ status: UNAuthorizationStatus) {
         switch status {
         case .notDetermined:

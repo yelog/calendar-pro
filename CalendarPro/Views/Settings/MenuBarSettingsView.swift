@@ -5,6 +5,7 @@ struct MenuBarSettingsView: View {
     @Environment(\.calendar) private var calendar
     @Environment(\.timeZone) private var timeZone
     @ObservedObject var store: SettingsStore
+    var openEventAlerts: () -> Void = {}
     @State private var availableWidth: CGFloat = .zero
 
     private let clockRenderer = ClockRenderService()
@@ -33,10 +34,18 @@ struct MenuBarSettingsView: View {
     private var settingsContent: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                GroupBox(L("Upcoming Meetings")) {
-                    upcomingIndicatorSection
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                Button(action: openEventAlerts) {
+                    HStack(spacing: 6) {
+                        Label(L("Event Alerts"), systemImage: "bell")
+                        Image(systemName: "chevron.right")
+                            .font(.caption)
+                            .accessibilityHidden(true)
+                    }
+                    .frame(minHeight: 24)
+                    .contentShape(Rectangle())
                 }
+                .buttonStyle(.bordered)
+                .accessibilityIdentifier("settings-openEventAlerts")
 
                 GroupBox(L("Font Style")) {
                     fontStyleControls
@@ -138,52 +147,6 @@ struct MenuBarSettingsView: View {
             }
         }
         .onPreferenceChange(MenuBarSettingsContentWidthKey.self) { availableWidth = $0 }
-    }
-
-    private var showUpcomingIndicatorBinding: Binding<Bool> {
-        Binding(
-            get: { store.menuBarPreferences.showUpcomingIndicator },
-            set: { store.setShowUpcomingIndicator($0) }
-        )
-    }
-
-    private var upcomingReminderMinutesBinding: Binding<Int> {
-        Binding(
-            get: { store.menuBarPreferences.upcomingReminderMinutes },
-            set: { store.setUpcomingReminderMinutes($0) }
-        )
-    }
-
-    private var upcomingIndicatorSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Toggle(L("Show Upcoming Indicator"), isOn: showUpcomingIndicatorBinding)
-                .toggleStyle(.checkbox)
-
-            Text(L("The indicator and quick join use Single Day sources, or Overview sources when Single Day is off."))
-                .font(.system(size: 11))
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-
-            if store.menuBarPreferences.showUpcomingIndicator {
-                Toggle(L("Meeting countdown in menu bar"), isOn: Binding(
-                    get: { store.menuBarPreferences.showMeetingCountdown },
-                    set: store.setShowMeetingCountdown
-                ))
-                HStack {
-                    Text(L("Remind Before"))
-                    Spacer()
-                    Picker(L("Remind Before"), selection: upcomingReminderMinutesBinding) {
-                        Text("5 \(L("minutes"))").tag(5)
-                        Text("10 \(L("minutes"))").tag(10)
-                        Text("15 \(L("minutes"))").tag(15)
-                        Text("30 \(L("minutes"))").tag(30)
-                        Text("60 \(L("minutes"))").tag(60)
-                    }
-                    .frame(width: 120)
-                    .labelsHidden()
-                }
-            }
-        }
     }
 
     private var sortedTokens: [DisplayTokenPreference] {

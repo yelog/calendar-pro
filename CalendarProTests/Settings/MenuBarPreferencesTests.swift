@@ -76,6 +76,56 @@ final class MenuBarPreferencesTests: XCTestCase {
         XCTAssertTrue(prefs.upcomingEnabledReminderCalendarIDs.isEmpty)
     }
 
+    func testEventAlertsAreOptInAndCompactCountdownIsTheNewInstallDefault() {
+        let preferences = MenuBarPreferences.default
+        XCTAssertTrue(preferences.showUpcomingIndicator)
+        XCTAssertEqual(preferences.upcomingReminderMinutes, 15)
+        XCTAssertEqual(preferences.upcomingDisplayStyle, .compact)
+        XCTAssertTrue(preferences.emphasizeEventStart)
+        XCTAssertFalse(preferences.eventAlerts.enabled)
+        XCTAssertEqual(preferences.eventAlerts.minutesBefore, 5)
+        XCTAssertFalse(preferences.eventAlerts.alsoAtStart)
+        XCTAssertFalse(preferences.eventAlerts.soundEnabled)
+        XCTAssertFalse(preferences.eventAlerts.meetingsOnly)
+        XCTAssertTrue(preferences.eventAlerts.skipExistingAlarms)
+    }
+
+    func testLegacyCountdownMigratesWithoutEnablingNotifications() throws {
+        let encoded = try JSONEncoder().encode(MenuBarPreferences.default)
+        var stored = try XCTUnwrap(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
+        for key in ["upcomingDisplayStyle", "emphasizeEventStart", "eventAlerts", "showMeetingCountdown"] {
+            stored.removeValue(forKey: key)
+        }
+        func decode() throws -> MenuBarPreferences {
+            try JSONDecoder().decode(MenuBarPreferences.self, from: JSONSerialization.data(withJSONObject: stored))
+        }
+
+        XCTAssertEqual(try decode().upcomingDisplayStyle, .dots)
+        stored["showMeetingCountdown"] = false
+        XCTAssertEqual(try decode().upcomingDisplayStyle, .dots)
+        stored["showMeetingCountdown"] = true
+        let migrated = try decode()
+        XCTAssertEqual(migrated.upcomingDisplayStyle, .title)
+        XCTAssertFalse(migrated.eventAlerts.enabled)
+        stored["upcomingDisplayStyle"] = "compact"
+        XCTAssertEqual(try decode().upcomingDisplayStyle, .compact)
+        stored["upcomingDisplayStyle"] = "future"
+        XCTAssertEqual(try decode().upcomingDisplayStyle, .title)
+    }
+
+    func testIncompleteAlertPreferencesKeepSafeDefaultsAndOtherChoices() throws {
+        let encoded = try JSONEncoder().encode(MenuBarPreferences.default)
+        var stored = try XCTUnwrap(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
+        stored["hideMeetingTitles"] = true
+        stored["eventAlerts"] = ["meetingsOnly": true, "minutesBefore": -5] as [String: Any]
+        let decoded = try JSONDecoder().decode(MenuBarPreferences.self, from: JSONSerialization.data(withJSONObject: stored))
+        XCTAssertTrue(decoded.hideMeetingTitles)
+        XCTAssertTrue(decoded.eventAlerts.meetingsOnly)
+        XCTAssertEqual(decoded.eventAlerts.minutesBefore, 5)
+        XCTAssertFalse(decoded.eventAlerts.enabled)
+        XCTAssertTrue(decoded.eventAlerts.skipExistingAlarms)
+    }
+
     func testEventListModeUsesEnabledViewWithoutReplacingPreferredMode() {
         var preferences = MenuBarPreferences.default
         XCTAssertEqual(preferences.eventListMode, .day)

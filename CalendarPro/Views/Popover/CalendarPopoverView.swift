@@ -100,6 +100,7 @@ struct CalendarPopoverView: View {
     let onSelectDate: (Date) -> Void
     let onJumpToDate: (Date) -> Void
     let onSelectEvent: (EKEvent) -> Void
+    let onShowUpcomingDetails: (EKEvent) -> Void
     let onToggleReminder: (EKReminder) -> Void
     let onOpenReminder: (EKReminder) -> Void
     let onCreateItem: (CalendarItemCreationKind?) -> Void
@@ -201,7 +202,7 @@ struct CalendarPopoverView: View {
             } else {
                 ScrollView {
                     if let upcomingEventMonitor {
-                        UpcomingMeetingView(monitor: upcomingEventMonitor)
+                        UpcomingMeetingView(monitor: upcomingEventMonitor, onShowDetails: onShowUpcomingDetails)
                     }
                     picker
                 }
@@ -302,7 +303,7 @@ struct CalendarPopoverView: View {
             )
 
             if let upcomingEventMonitor {
-                UpcomingMeetingView(monitor: upcomingEventMonitor)
+                UpcomingMeetingView(monitor: upcomingEventMonitor, onShowDetails: onShowUpcomingDetails)
             }
 
             if let holidayDataNotice {

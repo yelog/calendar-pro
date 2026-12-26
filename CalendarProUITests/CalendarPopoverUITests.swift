@@ -315,6 +315,48 @@ final class CalendarPopoverUITests: XCTestCase {
     }
 
     @MainActor
+    func testEventAlertSettingsSeparateIndicatorAndNotifications() throws {
+        let suite = "EventAlertSettingsUITests-\(UUID())"
+        let app = XCUIApplication(url: try applicationURL())
+        defer {
+            app.terminate()
+            UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite)
+        }
+        var preferences = holidayPreferences(activeRegionIDs: [])
+        preferences["upcomingDisplayStyle"] = "compact"
+        try launchApplication(app, environment: ["CALENDAR_PRO_UI_TEST_DEFAULTS_SUITE": suite], preferences: preferences)
+        let settingsButton = app.buttons["calendar-popover-settings"]
+        XCTAssertTrue(settingsButton.waitForExistence(timeout: 5))
+        settingsButton.click()
+
+        let settings = app.windows["设置"]
+        let controls = settings.descendants(matching: .any)
+        let menuBar = controls["settings-menuBar"]
+        XCTAssertTrue(menuBar.waitForExistence(timeout: 5))
+        menuBar.click()
+        let openAlerts = controls["settings-openEventAlerts"]
+        XCTAssertTrue(openAlerts.waitForExistence(timeout: 5))
+        openAlerts.click()
+
+        let indicator = controls["settings-alert-indicator"]
+        let emphasis = controls["settings-alert-emphasis"]
+        let notifications = controls["settings-alert-notifications"]
+        let notificationTime = controls["settings-alert-notification-time"]
+        XCTAssertTrue(indicator.waitForExistence(timeout: 5))
+        XCTAssertTrue(emphasis.exists)
+        XCTAssertTrue(notifications.exists)
+        XCTAssertFalse(notificationTime.exists)
+        attachScreenshot(of: settings, name: "event-alert-settings")
+
+        indicator.click()
+        XCTAssertTrue(emphasis.waitForNonExistence(timeout: 3))
+        XCTAssertTrue(notifications.exists)
+        XCTAssertFalse(notificationTime.exists)
+        indicator.click()
+        XCTAssertTrue(emphasis.waitForExistence(timeout: 3))
+    }
+
+    @MainActor
     func testReminderListSettingOnlyChangesFooterEntry() throws {
         let suite = "ReminderListSettingsUITests-\(UUID())"
         let app = XCUIApplication(url: try applicationURL())

@@ -53,7 +53,7 @@ struct GeneralSettingsView: View {
 
                     GeneralSettingsRow(
                         title: L("Hide event and reminder titles"),
-                        description: L("Hide titles in the menu bar, calendar panel, and search results. Details and editors still show them.")
+                        description: L("Hide titles in the menu bar, calendar panel, search results, and notifications. Event alerts also hide locations. Details and editors still show them.")
                     ) {
                         Toggle(L("Hide event and reminder titles"), isOn: Binding(
                             get: { store.menuBarPreferences.hideMeetingTitles },

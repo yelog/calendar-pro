@@ -34,6 +34,7 @@ final class StatusBarController {
     private(set) var popoverController: PopoverController
     private let menuBarViewModel: MenuBarViewModel
     private let upcomingEventMonitor: UpcomingEventMonitor
+    private let eventAlerts: EventAlertCoordinator
     private let textImageRenderer = MenuBarTextImageRenderer()
     private let settingsStore: SettingsStore
     private let eventService: EventService
@@ -66,6 +67,9 @@ final class StatusBarController {
             timeRefreshCoordinator: timeRefreshCoordinator,
             calendar: { settingsStore.displayCalendar }
         )
+        eventAlerts = EventAlertCoordinator(
+            service: eventService, settings: settingsStore, monitor: upcomingEventMonitor
+        )
         popoverController = PopoverController(
             settingsStore: settingsStore,
             eventService: eventService,
@@ -81,11 +85,20 @@ final class StatusBarController {
         upcomingEventMonitor.onJoined = { [weak self] in
             self?.popoverController.closePopover()
         }
+        eventAlerts.presentEvents = { [weak self] events, showDetail in
+            guard let self, !self.popoverController.isComposerPresented else { return }
+            self.showMeetings()
+            self.upcomingEventMonitor.showNotificationEvents(events, showDetail: showDetail)
+        }
+        pomodoroReminderService.shortFocusAlert = { [weak self] in
+            self?.eventAlerts.shortFocusAlert(near: Date())
+        }
 
         configureStatusItems()
         bindViewModel()
         menuBarViewModel.start()
         upcomingEventMonitor.start()
+        eventAlerts.start()
         
         // NOTE: 不监听屏幕变化通知。macOS 会自动处理菜单栏布局，
         // autosaveName 会确保位置持久化。重建 StatusItem 会丢失 window ID
@@ -245,7 +258,11 @@ final class StatusBarController {
     }
 
     func joinNextMeeting() {
-        guard !upcomingEventMonitor.joinNextMeeting(), let button = statusItems.first?.button else { return }
+        if !upcomingEventMonitor.joinNextMeeting() { showMeetings() }
+    }
+
+    private func showMeetings() {
+        guard let button = statusItems.first?.button else { return }
         NSApp.activate()
         if popoverController.isShown {
             popoverController.popoverContentWindow()?.makeKeyAndOrderFront(nil)

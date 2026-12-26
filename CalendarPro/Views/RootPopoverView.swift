@@ -329,7 +329,7 @@ struct RootPopoverView: View {
         if viewModel.page == .search {
             VStack(spacing: 0) {
                 if let upcomingEventMonitor {
-                    UpcomingMeetingView(monitor: upcomingEventMonitor)
+                    UpcomingMeetingView(monitor: upcomingEventMonitor, onShowDetails: showUpcomingDetails)
                 }
                 CalendarSearchView(
                     service: eventService,
@@ -467,6 +467,7 @@ struct RootPopoverView: View {
                 onDismissReminderList()
                 handleEventSelection(event)
             },
+            onShowUpcomingDetails: showUpcomingDetails,
             onToggleReminder: handleToggleReminder,
             onOpenReminder: { reminder in
                 onDismissReminderList()
@@ -792,7 +793,7 @@ struct RootPopoverView: View {
         eventsRequestID = UUID()
         itemsForSelectedDate = []
         isLoadingEvents = false
-        guard viewModel.page != .search, !selectedReminderIsOnBoard else { return }
+        guard viewModel.page != .search, !selectedReminderIsOnBoard, !selectedEventIsOnCard else { return }
         viewModel.clearSelectedEvent()
         onDismissEventDetailWindow()
     }
@@ -1035,7 +1036,7 @@ struct RootPopoverView: View {
 
     private func syncSelectedEvent(with items: [CalendarItem]) {
         guard viewModel.page != .search, let selectedIdentifier = viewModel.selectedEventIdentifier,
-              !selectedReminderIsOnBoard else { return }
+              !selectedReminderIsOnBoard, !selectedEventIsOnCard else { return }
         let found = items.contains { item in
             return item.selectionIdentifier == selectedIdentifier
         }
@@ -1044,6 +1045,19 @@ struct RootPopoverView: View {
             onDismissEventDetailWindow()
             return
         }
+    }
+
+    // The card always follows the clock. A day-list refresh for another date must not
+    // immediately close an event opened from a notification or the card.
+    private var selectedEventIsOnCard: Bool {
+        guard let identifier = viewModel.selectedEventIdentifier else { return false }
+        return upcomingEventMonitor?.cards.contains { $0.selectionIdentifier == identifier } == true
+    }
+
+    private func showUpcomingDetails(_ event: EKEvent) {
+        onDismissReminderList()
+        viewModel.clearSelectedEvent()
+        handleEventSelection(event)
     }
 
     private func handleEventSelection(_ event: EKEvent) {

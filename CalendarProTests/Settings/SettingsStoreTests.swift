@@ -1033,6 +1033,37 @@ final class SettingsStoreTests: XCTestCase {
         XCTAssertNil(restored.effectiveEventListMode)
     }
 
+    func testEventNotificationsPersistIndependentlyOfIndicatorAndPomodoro() {
+        let defaults = makeIsolatedUserDefaults()
+        let store = makeStore(userDefaults: defaults)
+        let alerts = EventAlertPreferences(
+            enabled: true, minutesBefore: 10, alsoAtStart: true,
+            soundEnabled: true, meetingsOnly: true, skipExistingAlarms: false
+        )
+        store.setEventAlerts(alerts)
+        store.setUpcomingReminderMinutes(30)
+        store.setUpcomingDisplayStyle(.title)
+        store.setEmphasizeEventStart(false)
+        store.setShowUpcomingIndicator(false)
+        store.setPomodoroNotificationsEnabled(false)
+        store.setPomodoroSoundEnabled(false)
+
+        let restored = makeStore(userDefaults: defaults)
+        XCTAssertEqual(restored.menuBarPreferences.eventAlerts, alerts)
+        XCTAssertEqual(restored.menuBarPreferences.upcomingReminderMinutes, 30)
+        XCTAssertEqual(restored.menuBarPreferences.upcomingDisplayStyle, .title)
+        XCTAssertFalse(restored.menuBarPreferences.emphasizeEventStart)
+        XCTAssertFalse(restored.menuBarPreferences.showUpcomingIndicator)
+
+        restored.setEventAlerts(EventAlertPreferences(minutesBefore: 0))
+        restored.setShowUpcomingIndicator(true)
+        let changed = makeStore(userDefaults: defaults)
+        XCTAssertEqual(changed.menuBarPreferences.eventAlerts.minutesBefore, 0)
+        XCTAssertFalse(changed.menuBarPreferences.eventAlerts.enabled)
+        XCTAssertTrue(changed.menuBarPreferences.showUpcomingIndicator)
+        XCTAssertFalse(changed.pomodoroPreferences.reminders.notificationsEnabled)
+    }
+
     func testPanelPresetsPersistWithoutChangingTimerOrSelectedCalendars() {
         let defaults = makeIsolatedUserDefaults()
         let store = makeStore(userDefaults: defaults)

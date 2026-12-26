@@ -331,6 +331,7 @@ final class PopoverController: NSObject, NSPopoverDelegate {
         interactionMonitor.stop()
         closeToolWindow()
         upcomingEventMonitor?.clearJoinFeedback()
+        upcomingEventMonitor?.clearNotificationEvents()
         viewModel.pendingCreation = nil
         restoreTransientPopoverBehaviorIfNeeded()
         viewModel.popoverDidClose()
@@ -352,7 +353,9 @@ final class PopoverController: NSObject, NSPopoverDelegate {
             onEdit: onEdit,
             onDelete: onDelete,
             onJoinMeeting: { [weak self] in
-                self?.closePopover()
+                guard let self else { return }
+                self.upcomingEventMonitor?.onEventJoined?(EventAlertID(event: event, calendar: self.settingsStore.displayCalendar))
+                self.closePopover()
             },
             onClose: onClose
         )

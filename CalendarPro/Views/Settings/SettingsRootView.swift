@@ -8,6 +8,7 @@ enum SettingsSidebarItem: String, CaseIterable, Identifiable {
     case menuBar
     case pomodoro
     case events
+    case eventAlerts
     case reminders
     case upcoming
     case region
@@ -24,6 +25,7 @@ enum SettingsSidebarItem: String, CaseIterable, Identifiable {
         case .menuBar: return "menubar.rectangle"
         case .pomodoro: return "timer"
         case .events: return "calendar.badge.clock"
+        case .eventAlerts: return "bell"
         case .reminders: return "checklist"
         case .upcoming: return "clock"
         case .region: return "globe"
@@ -40,6 +42,7 @@ enum SettingsSidebarItem: String, CaseIterable, Identifiable {
         case .menuBar: return L("Menu Bar")
         case .pomodoro: return L("Pomodoro")
         case .events: return L("Single Day Events")
+        case .eventAlerts: return L("Event Alerts")
         case .reminders: return L("提醒清单")
         case .upcoming: return L("Event Overview")
         case .region: return L("Regions and Holidays")
@@ -63,6 +66,8 @@ enum SettingsSidebarItem: String, CaseIterable, Identifiable {
             return L("Pomodoro Detail Description")
         case .events:
             return L("Single Day Settings Description")
+        case .eventAlerts:
+            return L("Choose when events appear in the menu bar and whether macOS sends a notification.")
         case .reminders:
             return L("Reminders Detail Description")
         case .upcoming:
@@ -156,7 +161,7 @@ struct SettingsRootView: View {
                     sidebarRows([.theme, .calendar, .menuBar, .region])
                 }
                 Section(L("Schedule")) {
-                    sidebarRows([.events, .upcoming, .reminders, .pomodoro])
+                    sidebarRows([.events, .upcoming, .eventAlerts, .reminders, .pomodoro])
                 }
                 sidebarRows([.about])
             }
@@ -229,11 +234,13 @@ struct SettingsRootView: View {
         case .calendar:
             CalendarDisplaySettingsView(store: store)
         case .menuBar:
-            MenuBarSettingsView(store: store)
+            MenuBarSettingsView(store: store, openEventAlerts: { selectedItem = .eventAlerts })
         case .pomodoro:
             PomodoroSettingsView(store: store, statsStore: pomodoroStatsStore)
         case .events:
             EventsSettingsView(store: store, eventService: eventService)
+        case .eventAlerts:
+            EventAlertSettingsView(store: store, eventService: eventService)
         case .reminders:
             RemindersSettingsView(store: store, eventService: eventService)
         case .upcoming:

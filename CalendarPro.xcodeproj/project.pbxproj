@@ -237,6 +237,12 @@
 		FC5B16E5F759BC9540465642 /* SmartEntryPanelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC0872F793D70958BB5DE240 /* SmartEntryPanelTests.swift */; };
 		FF9D0D73B4E25B9CDB8E72CF /* AlmanacService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00969F296651D6D74940E539 /* AlmanacService.swift */; };
 		FFCCA547AC53F5D02CD3F43A /* mainland-cn-2024.json in Resources */ = {isa = PBXBuildFile; fileRef = D8478DB1500AAC9010F72599 /* mainland-cn-2024.json */; };
+		0BC31AE6BDAAE736573D58FD /* EventNotificationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9358246FD0FDE14037D025A1 /* EventNotificationService.swift */; };
+		3CDF556772C2B31D60310D34 /* EventAlertPlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = EDAFB07FADDF6510823B656E /* EventAlertPlan.swift */; };
+		3DC12D96E155CCFD021F2EF7 /* EventAlertCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78A25B928E3958B7F8DFEAF9 /* EventAlertCoordinator.swift */; };
+		8AA8CF2DF3D65DB5192236E0 /* EventAlertSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 590B8C4120399421D556E929 /* EventAlertSettingsView.swift */; };
+		8BEE7CB1219BFFF5457C2568 /* EventAlertPlanTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9AF8FB345A317A51684DF300 /* EventAlertPlanTests.swift */; };
+		F33BE7C7B86AC92007F12D2A /* EventNotificationServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5816708B6AC2829865FC0E76 /* EventNotificationServiceTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -495,6 +501,12 @@
 		F7DCA3A3D801F6F32D825DC7 /* hong-kong-2023.json */ = {isa = PBXFileReference; includeInIndex = 1; path = "hong-kong-2023.json"; sourceTree = "<group>"; };
 		F9F2A298084E3B3558E490EE /* BridgeMain.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = BridgeMain.swift; path = BridgeMain.swift; sourceTree = "<group>"; };
 		FAEDC111AB65084BC8302B8A /* MonthCalendarServiceTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MonthCalendarServiceTests.swift; sourceTree = "<group>"; };
+		5816708B6AC2829865FC0E76 /* EventNotificationServiceTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = EventNotificationServiceTests.swift; sourceTree = "<group>"; };
+		590B8C4120399421D556E929 /* EventAlertSettingsView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = EventAlertSettingsView.swift; sourceTree = "<group>"; };
+		78A25B928E3958B7F8DFEAF9 /* EventAlertCoordinator.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = EventAlertCoordinator.swift; sourceTree = "<group>"; };
+		9358246FD0FDE14037D025A1 /* EventNotificationService.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = EventNotificationService.swift; sourceTree = "<group>"; };
+		9AF8FB345A317A51684DF300 /* EventAlertPlanTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = EventAlertPlanTests.swift; sourceTree = "<group>"; };
+		EDAFB07FADDF6510823B656E /* EventAlertPlan.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = EventAlertPlan.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -633,6 +645,9 @@
 				921396DE9E00161F287BCB32 /* MeetingLinkDetector.swift */,
 				CA71260E5509D1B159BFCE12 /* QuickEntryParser.swift */,
 				2F523953984B20521C7368D4 /* RemindersBoardModels.swift */,
+				78A25B928E3958B7F8DFEAF9 /* EventAlertCoordinator.swift */,
+				EDAFB07FADDF6510823B656E /* EventAlertPlan.swift */,
+				9358246FD0FDE14037D025A1 /* EventNotificationService.swift */,
 			);
 			name = Events;
 			path = Events;
@@ -649,6 +664,8 @@
 				2D3B3F07947DAAEBE28FFFC0 /* MeetingActionResolverTests.swift */,
 				98987EBC49D41EA032FBAD26 /* MeetingLinkDetectorTests.swift */,
 				2F74CEF5761F98B34DDFC917 /* QuickEntryParserTests.swift */,
+				9AF8FB345A317A51684DF300 /* EventAlertPlanTests.swift */,
+				5816708B6AC2829865FC0E76 /* EventNotificationServiceTests.swift */,
 			);
 			name = Events;
 			path = Events;
@@ -715,6 +732,7 @@
 				746123BEBDBA9F3B367E1480 /* UpcomingEventsSettingsView.swift */,
 				77619E61E325B7E575F7C5ED /* MCPClientSetupView.swift */,
 				0851CEA3A62000E66743787B /* MCPSettingsView.swift */,
+				590B8C4120399421D556E929 /* EventAlertSettingsView.swift */,
 			);
 			name = Settings;
 			path = Settings;
@@ -1457,6 +1475,8 @@
 				C0A3F00323456789ABCDEF01 /* MCPConfirmationStoreTests.swift in Sources */,
 				C0A3F00423456789ABCDEF01 /* MCPAuditLoggerTests.swift in Sources */,
 				AD564216B703A795CE42F679 /* MCPIPCServerTests.swift in Sources */,
+				8BEE7CB1219BFFF5457C2568 /* EventAlertPlanTests.swift in Sources */,
+				F33BE7C7B86AC92007F12D2A /* EventNotificationServiceTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1624,6 +1644,10 @@
 				05FA3E8350255B1D43D1C8E3 /* MCPController.swift in Sources */,
 				EF7B26615A73D5DBC9376BD9 /* MCPClientSetupView.swift in Sources */,
 				57352E5A613684E56E61A3FC /* MCPSettingsView.swift in Sources */,
+				3DC12D96E155CCFD021F2EF7 /* EventAlertCoordinator.swift in Sources */,
+				3CDF556772C2B31D60310D34 /* EventAlertPlan.swift in Sources */,
+				0BC31AE6BDAAE736573D58FD /* EventNotificationService.swift in Sources */,
+				8AA8CF2DF3D65DB5192236E0 /* EventAlertSettingsView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

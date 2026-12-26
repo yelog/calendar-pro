@@ -592,6 +592,22 @@ final class SettingsStore: ObservableObject {
         persistMenuBarPreferences()
     }
 
+    func setUpcomingDisplayStyle(_ style: UpcomingDisplayStyle) {
+        menuBarPreferences.upcomingDisplayStyle = style
+        persistMenuBarPreferences()
+    }
+
+    func setEmphasizeEventStart(_ enabled: Bool) {
+        menuBarPreferences.emphasizeEventStart = enabled
+        persistMenuBarPreferences()
+    }
+
+    func setEventAlerts(_ preferences: EventAlertPreferences) {
+        guard EventAlertPreferences.leadTimes.contains(preferences.minutesBefore) else { return }
+        menuBarPreferences.eventAlerts = preferences
+        persistMenuBarPreferences()
+    }
+
     func setShowDayTimeline(_ enabled: Bool) {
         guard showDayTimeline != enabled else { return }
         showDayTimeline = enabled

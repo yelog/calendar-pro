@@ -48,6 +48,36 @@ enum EventListMode: String, Codable, CaseIterable, Identifiable {
     }
 }
 
+enum UpcomingDisplayStyle: String, Codable, Sendable {
+    case dots, compact, title
+}
+
+struct EventAlertPreferences: Codable, Equatable, Sendable {
+    static let leadTimes = [0, 5, 10, 15, 30, 60]
+
+    var enabled = false
+    var minutesBefore = 5
+    var alsoAtStart = false
+    var soundEnabled = false
+    var meetingsOnly = false
+    var skipExistingAlarms = true
+}
+
+extension EventAlertPreferences {
+    init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        self.init()
+        enabled = try values.decodeIfPresent(Bool.self, forKey: .enabled) ?? enabled
+        if let minutes = try values.decodeIfPresent(Int.self, forKey: .minutesBefore), Self.leadTimes.contains(minutes) {
+            minutesBefore = minutes
+        }
+        alsoAtStart = try values.decodeIfPresent(Bool.self, forKey: .alsoAtStart) ?? alsoAtStart
+        soundEnabled = try values.decodeIfPresent(Bool.self, forKey: .soundEnabled) ?? soundEnabled
+        meetingsOnly = try values.decodeIfPresent(Bool.self, forKey: .meetingsOnly) ?? meetingsOnly
+        skipExistingAlarms = try values.decodeIfPresent(Bool.self, forKey: .skipExistingAlarms) ?? skipExistingAlarms
+    }
+}
+
 enum PomodoroMenuBarStyle: String, Codable, CaseIterable, Identifiable {
     case countdown
     case progress
@@ -274,7 +304,13 @@ struct MenuBarPreferences: Codable, Equatable {
     var upcomingEnabledCalendarIDs: [String]
     var upcomingEnabledReminderCalendarIDs: [String]
     var eventListMode: EventListMode = .day
-    var showMeetingCountdown = false
+    var upcomingDisplayStyle: UpcomingDisplayStyle = .compact
+    var emphasizeEventStart = true
+    var eventAlerts = EventAlertPreferences()
+    var showMeetingCountdown: Bool {
+        get { upcomingDisplayStyle == .title }
+        set { upcomingDisplayStyle = newValue ? .title : .dots }
+    }
     var hideMeetingTitles = false
     var panelOrder = PanelModule.allCases
     var showHolidayCountdown = false
@@ -500,6 +536,9 @@ extension MenuBarPreferences {
         case upcomingEnabledCalendarIDs
         case upcomingEnabledReminderCalendarIDs
         case eventListMode
+        case upcomingDisplayStyle
+        case emphasizeEventStart
+        case eventAlerts
         case showMeetingCountdown
         case hideMeetingTitles
         case panelOrder
@@ -510,6 +549,9 @@ extension MenuBarPreferences {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         let showEvents = try container.decode(Bool.self, forKey: .showEvents)
         let decodedTokens = try container.decode([DisplayTokenPreference].self, forKey: .tokens)
+        // Compact countdown is the new-install default. Preserve the old menu bar width on upgrade.
+        let legacyCountdown = try container.decodeIfPresent(Bool.self, forKey: .showMeetingCountdown) ?? false
+        let displayStyle = try? container.decode(UpcomingDisplayStyle.self, forKey: .upcomingDisplayStyle)
 
         self.init(
             tokens: Self.normalizedTokens(decodedTokens),
@@ -575,7 +617,9 @@ extension MenuBarPreferences {
             eventListMode: EventListMode(
                 rawValue: try container.decodeIfPresent(String.self, forKey: .eventListMode) ?? ""
             ) ?? .day,
-            showMeetingCountdown: try container.decodeIfPresent(Bool.self, forKey: .showMeetingCountdown) ?? false,
+            upcomingDisplayStyle: displayStyle ?? (legacyCountdown ? .title : .dots),
+            emphasizeEventStart: try container.decodeIfPresent(Bool.self, forKey: .emphasizeEventStart) ?? true,
+            eventAlerts: (try? container.decode(EventAlertPreferences.self, forKey: .eventAlerts)) ?? EventAlertPreferences(),
             hideMeetingTitles: try container.decodeIfPresent(Bool.self, forKey: .hideMeetingTitles) ?? false,
             panelOrder: PanelModule.normalized(try container.decodeIfPresent([String].self, forKey: .panelOrder) ?? []),
             showHolidayCountdown: try container.decodeIfPresent(Bool.self, forKey: .showHolidayCountdown) ?? false
@@ -648,6 +692,9 @@ extension MenuBarPreferences {
         try container.encode(upcomingEnabledCalendarIDs, forKey: .upcomingEnabledCalendarIDs)
         try container.encode(upcomingEnabledReminderCalendarIDs, forKey: .upcomingEnabledReminderCalendarIDs)
         try container.encode(eventListMode, forKey: .eventListMode)
+        try container.encode(upcomingDisplayStyle, forKey: .upcomingDisplayStyle)
+        try container.encode(emphasizeEventStart, forKey: .emphasizeEventStart)
+        try container.encode(eventAlerts, forKey: .eventAlerts)
         try container.encode(showMeetingCountdown, forKey: .showMeetingCountdown)
         try container.encode(hideMeetingTitles, forKey: .hideMeetingTitles)
         try container.encode(panelOrder, forKey: .panelOrder)
