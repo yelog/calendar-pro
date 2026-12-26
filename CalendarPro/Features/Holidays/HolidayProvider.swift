@@ -139,6 +139,12 @@ struct BundledHolidayDataLoader {
         }
 
         let calendar = Self.gregorianUTC
+        // One formatter per payload, not one ICU setup for every date in the year.
+        let formatter = DateFormatter()
+        formatter.calendar = calendar
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = calendar.timeZone
+        formatter.dateFormat = "yyyy-MM-dd"
         var seenIDs: Set<String> = []
         var workStatusByDate: [String: Bool] = [:]
         var occurrences: [HolidayOccurrence] = []
@@ -152,7 +158,9 @@ struct BundledHolidayDataLoader {
                 throw HolidayProviderError.invalidRecord("\(regionID)-\(record.date): empty holiday set")
             }
 
-            let date = try Self.makeDate(record.date)
+            guard let date = formatter.date(from: record.date) else {
+                throw HolidayProviderError.invalidDate(record.date)
+            }
             if let expectedYear {
                 let actualYear = calendar.component(.year, from: date)
                 guard actualYear == expectedYear else {
@@ -216,20 +224,6 @@ struct BundledHolidayDataLoader {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(secondsFromGMT: 0)!
         return calendar
-    }
-
-    private static func makeDate(_ value: String) throws -> Date {
-        let formatter = DateFormatter()
-        formatter.calendar = Calendar(identifier: .gregorian)
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.timeZone = TimeZone(secondsFromGMT: 0)
-        formatter.dateFormat = "yyyy-MM-dd"
-
-        guard let date = formatter.date(from: value) else {
-            throw HolidayProviderError.invalidDate(value)
-        }
-
-        return date
     }
 }
 
