@@ -141,6 +141,87 @@ final class MenuBarViewModelTests: XCTestCase {
         }
     }
 
+    func testMenuBarPreviewScenesUseSelectedFormatsWithoutChangingPreferences() {
+        let store = makeStore(name: #function)
+        store.setTimeZoneIdentifier("UTC")
+        store.setShowWeather(true)
+        store.setPomodoroEnabled(true)
+        store.setUpcomingDisplayStyle(.compact)
+        store.menuBarPreferences.tokens = [
+            DisplayTokenPreference(token: .weather, isEnabled: true, order: 0, style: .weatherTemperaturePM25)
+        ]
+        let original = store.menuBarPreferences
+        let timer = store.pomodoroPreferences
+        let calendar = store.displayCalendar
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let view = MenuBarSettingsView(store: store)
+        func preview(_ scene: MenuBarSettingsView.PreviewScene) -> String {
+            view.previewText(at: now, calendar: calendar, timeZone: calendar.timeZone, scene: scene)
+        }
+
+        let normal = "23° PM2.5 18"
+        XCTAssertEqual(preview(.normal), normal)
+        XCTAssertEqual(preview(.upcoming), normal + "  " + LF("In %dm", 4))
+        XCTAssertEqual(preview(.focus), normal + "  🍅18:42")
+        XCTAssertEqual(store.menuBarPreferences, original)
+        XCTAssertEqual(store.pomodoroPreferences, timer)
+
+        store.setPomodoroEnabled(false)
+        store.setShowUpcomingIndicator(false)
+        XCTAssertEqual(preview(.focus), normal)
+        XCTAssertEqual(preview(.upcoming), normal)
+        XCTAssertNil(view.previewIndicator(at: now, calendar: calendar))
+    }
+
+    func testUpcomingPreviewHonorsTitlePrivacyAndDaySourcePriority() throws {
+        let store = makeStore(name: #function)
+        store.setTimeZoneIdentifier("UTC")
+        store.setUpcomingDisplayStyle(.title)
+        let view = MenuBarSettingsView(store: store)
+        let calendar = store.displayCalendar
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let sample = try XCTUnwrap(view.previewIndicator(at: now, calendar: calendar))
+        XCTAssertEqual(sample.primaryDot?.status, .upcoming)
+        XCTAssertTrue(try XCTUnwrap(sample.countdownText).contains(L("Design review")))
+
+        store.setHideMeetingTitles(true)
+        let hidden = try XCTUnwrap(view.previewIndicator(at: now, calendar: calendar))
+        XCTAssertEqual(hidden.events.first?.title, L("Event"))
+        XCTAssertFalse(hidden.tooltipText.contains(L("Design review")))
+        XCTAssertFalse(try XCTUnwrap(hidden.countdownText).contains(L("Design review")))
+        store.setUpcomingDisplayStyle(.dots)
+        let dots = try XCTUnwrap(view.previewIndicator(at: now, calendar: calendar))
+        XCTAssertNil(dots.countdownText)
+        XCTAssertEqual(dots.dots, sample.dots)
+
+        store.setShowCalendarEvents(false)
+        XCTAssertNil(view.previewIndicator(at: now, calendar: calendar))
+        store.setShowEvents(false)
+        XCTAssertNotNil(view.previewIndicator(at: now, calendar: calendar))
+        store.setShowUpcomingSection(false)
+        XCTAssertNil(view.previewIndicator(at: now, calendar: calendar))
+    }
+
+    func testPanelPresetPreviewListsOnlyChangesAndWarnsWhenLosingLastView() {
+        var preferences = MenuBarPreferences.default
+        preferences.apply(.minimal)
+        XCTAssertTrue(PanelPresetChange(preset: .minimal, previous: preferences).changes.isEmpty)
+        preferences.showUpcomingSection = true
+        preferences.eventListMode = .overview
+        preferences.showUpcomingIndicator = false
+        let minimal = PanelPresetChange(preset: .minimal, previous: preferences)
+        XCTAssertEqual(minimal.changes, [LF("Disable %@", L("Event View Overview"))])
+        XCTAssertTrue(minimal.removesSchedule)
+        XCTAssertTrue(PanelPresetChange(preset: .personal, previous: preferences).removesSchedule)
+        let office = PanelPresetChange(preset: .office, previous: preferences)
+        XCTAssertFalse(office.removesSchedule)
+        XCTAssertTrue(office.changes.contains(LF("Enable %@", L("Menu bar event indicator"))))
+        XCTAssertTrue(office.changes.contains(L("Switch the calendar to Day view")))
+        XCTAssertFalse(office.changes.contains(LF("Enable %@", L("Event View Overview"))))
+        preferences.apply(.office)
+        XCTAssertTrue(PanelPresetChange(preset: .office, previous: preferences).changes.isEmpty)
+    }
+
     func testLocaleChangeNotificationPostedOffMainThreadRerendersDisplayText() async {
         let store = makeStore(name: #function)
         let notificationCenter = NotificationCenter()

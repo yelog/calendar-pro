@@ -1,11 +1,16 @@
+import AppKit
 import SwiftUI
 
 struct PomodoroSettingsView: View {
     @ObservedObject var store: SettingsStore
     @ObservedObject var statsStore: PomodoroStatsStore
+    @EnvironmentObject private var navigation: SettingsNavigation
     let reminderService: PomodoroReminderServicing
 
     @State private var notificationStatus: PomodoroNotificationAuthorizationStatus = .notDetermined
+    @State private var requestingPermission = false
+    @State private var confirmingStop = false
+    @State private var showStatistics = false
 
     init(
         store: SettingsStore,
@@ -17,174 +22,176 @@ struct PomodoroSettingsView: View {
         self.reminderService = reminderService
     }
 
+    private var preferences: PomodoroPreferences { store.pomodoroPreferences }
     private var todaySummary: PomodoroStatsSummary { statsStore.summary(forRecentDays: 1) }
     private var sevenDaySummary: PomodoroStatsSummary { statsStore.summary(forRecentDays: 7) }
     private var thirtyDaySummary: PomodoroStatsSummary { statsStore.summary(forRecentDays: 30) }
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                GeneralSettingsSection(L("Pomodoro")) {
-                    GeneralSettingsRow(
-                        title: L("Enable Pomodoro Timer"),
-                        description: L("Enable Pomodoro Timer Description")
-                    ) {
-                        Toggle("", isOn: enabledBinding)
-                            .labelsHidden()
-                    }
-                }
-
-                GeneralSettingsSection(L("Timer Durations")) {
-                    VStack(alignment: .leading, spacing: 10) {
-                        durationRow(.focus, title: L("Focus Duration"), minutes: \.focusMinutes)
-                        durationRow(.shortBreak, title: L("Short Break"), minutes: \.shortBreakMinutes)
-                        durationRow(.longBreak, title: L("Long Break"), minutes: \.longBreakMinutes)
-                        Text(L("Changes apply to the next phase. Starting a focus checks for overlapping events in your enabled calendars."))
-                            .font(.system(size: 11))
-                            .foregroundStyle(.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 14)
-                }
-
-                GeneralSettingsSection(L("Phase End Reminders")) {
-                    VStack(alignment: .leading, spacing: 12) {
-                        GeneralSettingsRow(
-                            title: L("Send System Notifications"),
-                            description: notificationDescription
-                        ) {
-                            Toggle("", isOn: notificationBinding)
-                                .labelsHidden()
-                                .disabled(!store.pomodoroPreferences.isEnabled)
-                        }
-
-                        if store.pomodoroPreferences.reminders.notificationsEnabled {
-                            HStack(spacing: 10) {
-                                Text(notificationStatusText)
-                                    .font(.system(size: 11))
-                                    .foregroundStyle(notificationStatusColor)
-
-                                if notificationStatus == .notDetermined || notificationStatus == .denied {
-                                    Button(L("Request Notification Permission")) {
-                                        requestNotificationPermission()
-                                    }
-                                    .buttonStyle(.bordered)
-                                    .controlSize(.small)
-                                    .disabled(!store.pomodoroPreferences.isEnabled)
-                                }
-                            }
-                        }
-
-                        GeneralSettingsRow(
-                            title: L("Play Reminder Sound"),
-                            description: L("Play Reminder Sound Description")
-                        ) {
-                            Toggle("", isOn: soundBinding)
-                                .labelsHidden()
-                                .disabled(!store.pomodoroPreferences.isEnabled)
-                        }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }
-
-                GeneralSettingsSection(L("Statistics")) {
-                    VStack(alignment: .leading, spacing: 16) {
-                        todayCards
-                        sevenDayRhythm
-                        thirtyDayTrend
-                        completionQuality
-                        legend
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }
+            VStack(alignment: .leading, spacing: 20) {
+                timerSection.settingsTarget("timer")
+                durationSection.settingsTarget("durations")
+                reminderSection.settingsTarget("phaseAlerts")
+                statisticsSection.settingsTarget("statistics")
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 30)
-            .padding(.vertical, 24)
+            .padding(.horizontal, 24)
+            .padding(.vertical, 18)
         }
-        .task {
-            await refreshNotificationStatus()
+        .task { await refreshNotificationStatus() }
+        .task(id: navigation.destination.id) {
+            if navigation.destination.target == "statistics" { showStatistics = true }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            Task { await refreshNotificationStatus() }
+        }
+        .onChange(of: navigation.pomodoroPhase) {
+            // The original decision no longer applies once the timer advances to another phase.
+            confirmingStop = false
+        }
+        .alert(L("End this timer and turn off Pomodoro?"), isPresented: $confirmingStop) {
+            Button(L("Cancel"), role: .cancel) {}
+            Button(L("End and turn off"), role: .destructive) { store.setPomodoroEnabled(false) }
+        } message: {
+            Text(navigation.pomodoroPhase == .focus
+                 ? L("This focus session will count as interrupted. The panel and menu bar timers will stop.")
+                 : L("This break will end. The panel and menu bar timers will stop."))
         }
     }
 
-    private var enabledBinding: Binding<Bool> {
-        Binding(
-            get: { store.pomodoroPreferences.isEnabled },
-            set: { store.setPomodoroEnabled($0) }
-        )
+    private var timerSection: some View {
+        GeneralSettingsSection(L("Timer")) {
+            GeneralSettingsRow(
+                title: L("Enable Pomodoro Timer"), description: L("Enable Pomodoro Timer Description")
+            ) {
+                Toggle(L("Enable Pomodoro Timer"), isOn: Binding(
+                    get: { preferences.isEnabled },
+                    set: { enabled in
+                        if !enabled && navigation.pomodoroPhase != .idle {
+                            confirmingStop = true
+                        } else {
+                            store.setPomodoroEnabled(enabled)
+                        }
+                    }
+                ))
+                .labelsHidden()
+                .toggleStyle(.switch)
+                .accessibilityIdentifier("settings-pomodoro-enabled")
+            }
+            Divider()
+            GeneralSettingsRow(title: L("Menu Bar Style")) {
+                Button {
+                    navigation.open(.menuBar, target: "menuExtras", from: "timer")
+                } label: {
+                    HStack(spacing: 4) {
+                        Text(menuBarStyle)
+                        Image(systemName: "chevron.right").imageScale(.small)
+                    }
+                }
+                .buttonStyle(.link)
+                .accessibilityIdentifier("settings-pomodoro-menu-style")
+            }
+        }
+    }
+
+    private var menuBarStyle: String {
+        switch preferences.menuBarStyle {
+        case .countdown: L("Countdown")
+        case .progress: L("Progress")
+        case .pie: L("Pie")
+        }
+    }
+
+    private var durationSection: some View {
+        GeneralSettingsSection(L("Timer Durations")) {
+            durationRow(
+                .focus, title: L("Focus Duration"), minutes: \.focusMinutes,
+                description: L("Changes apply to the next phase. Starting a focus checks for overlapping events in your enabled calendars.")
+            )
+            Divider()
+            durationRow(.shortBreak, title: L("Short Break"), minutes: \.shortBreakMinutes)
+            Divider()
+            durationRow(
+                .longBreak, title: L("Long Break"), minutes: \.longBreakMinutes,
+                description: L("A long break follows every four focus sessions.")
+            )
+        }
     }
 
     private func durationRow(
         _ kind: PomodoroDuration,
         title: String,
-        minutes: KeyPath<PomodoroPreferences, Int>
+        minutes: KeyPath<PomodoroPreferences, Int>,
+        description: String = ""
     ) -> some View {
         let binding = Binding(
-            get: { store.pomodoroPreferences[keyPath: minutes] },
+            get: { preferences[keyPath: minutes] },
             set: { store.setPomodoroDuration($0, for: kind) }
         )
-        return HStack {
-            Text(title)
-            Spacer()
-            TextField(title, value: binding, format: .number)
-                .textFieldStyle(.roundedBorder)
-                .multilineTextAlignment(.trailing)
-                .frame(width: 58)
-            Text(L("minutes"))
-            Stepper(title, value: binding, in: kind.range)
+        let range = LF("%d–%d minutes", kind.range.lowerBound, kind.range.upperBound)
+        return GeneralSettingsRow(title: title, description: description) {
+            HStack(spacing: 8) {
+                TextField(title, value: binding, format: .number)
+                    .textFieldStyle(.roundedBorder)
+                    .multilineTextAlignment(.trailing)
+                    .monospacedDigit()
+                    .frame(width: 58)
+                    .accessibilityHint(range)
+                Text(L("minutes"))
+                Stepper(title, value: binding, in: kind.range)
+                    .labelsHidden()
+                    .accessibilityValue("\(binding.wrappedValue) \(L("minutes"))")
+            }
+            .help(range)
+        }
+    }
+
+    private var reminderSection: some View {
+        GeneralSettingsSection(L("Phase End Reminders")) {
+            GeneralSettingsRow(
+                title: L("Send System Notifications"),
+                description: preferences.isEnabled
+                    ? L("Send System Notifications Description") : L("Turn on Pomodoro to edit phase reminders.")
+            ) {
+                Toggle(L("Send System Notifications"), isOn: notificationBinding)
+                    .labelsHidden()
+                    .toggleStyle(.switch)
+                    .disabled(!preferences.isEnabled || requestingPermission
+                              || (notificationStatus == .denied && !preferences.reminders.notificationsEnabled))
+            } detail: {
+                if preferences.isEnabled && (notificationStatus == .denied
+                    || (preferences.reminders.notificationsEnabled && !notificationStatus.canSendNotifications)) {
+                    NotificationPermissionAction(
+                        status: notificationStatus, requesting: requestingPermission,
+                        request: requestNotificationPermission
+                    )
+                }
+            }
+            Divider()
+            GeneralSettingsRow(
+                title: L("Play Reminder Sound"), description: L("Play Reminder Sound Description")
+            ) {
+                Toggle(L("Play Reminder Sound"), isOn: Binding(
+                    get: { preferences.reminders.soundEnabled }, set: store.setPomodoroSoundEnabled
+                ))
                 .labelsHidden()
+                .toggleStyle(.switch)
+                .disabled(!preferences.isEnabled)
+            }
         }
     }
 
     private var notificationBinding: Binding<Bool> {
         Binding(
-            get: { store.pomodoroPreferences.reminders.notificationsEnabled },
+            get: { preferences.reminders.notificationsEnabled },
             set: { enabled in
-                store.setPomodoroNotificationsEnabled(enabled)
-                if enabled {
+                if enabled && !notificationStatus.canSendNotifications {
                     requestNotificationPermission()
+                } else {
+                    store.setPomodoroNotificationsEnabled(enabled)
                 }
             }
         )
-    }
-
-    private var soundBinding: Binding<Bool> {
-        Binding(
-            get: { store.pomodoroPreferences.reminders.soundEnabled },
-            set: { store.setPomodoroSoundEnabled($0) }
-        )
-    }
-
-    private var notificationDescription: String {
-        if notificationStatus == .denied {
-            return L("Notification Permission Denied Description")
-        }
-        return L("Send System Notifications Description")
-    }
-
-    private var notificationStatusText: String {
-        switch notificationStatus {
-        case .notDetermined:
-            return L("Notification Permission Not Determined")
-        case .denied:
-            return L("Notification Permission Denied")
-        case .authorized, .provisional, .ephemeral:
-            return L("Notification Permission Granted")
-        case .unknown:
-            return L("Notification Permission Unknown")
-        }
-    }
-
-    private var notificationStatusColor: Color {
-        switch notificationStatus {
-        case .denied, .unknown:
-            return .orange
-        case .authorized, .provisional, .ephemeral:
-            return .green
-        case .notDetermined:
-            return .secondary
-        }
     }
 
     private func refreshNotificationStatus() async {
@@ -192,30 +199,42 @@ struct PomodoroSettingsView: View {
     }
 
     private func requestNotificationPermission() {
-        Task { @MainActor in
+        requestingPermission = true
+        Task {
+            defer { requestingPermission = false }
             _ = await reminderService.requestAuthorization()
             await refreshNotificationStatus()
+            if notificationStatus.canSendNotifications {
+                store.setPomodoroNotificationsEnabled(true)
+            }
         }
     }
 
-    private var todayCards: some View {
-        HStack(spacing: 12) {
-            PomodoroStatCard(
-                title: L("Completed Pomodoros"),
-                value: "\(todaySummary.completedFocusCount)",
-                detail: L("Today")
-            )
-            PomodoroStatCard(
-                title: L("Focus Minutes"),
-                value: "\(todaySummary.completedFocusMinutes)",
-                detail: L("Today")
-            )
+    private var statisticsSection: some View {
+        GeneralSettingsSection(L("Statistics")) {
+            GeneralSettingsRow(
+                title: LF("Today · %d focus sessions completed", todaySummary.completedFocusCount),
+                description: LF("Total focus time · %d min", todaySummary.completedFocusMinutes)
+            ) {
+                Button(showStatistics ? L("Collapse") : L("View statistics")) {
+                    showStatistics.toggle()
+                }
+                .buttonStyle(.link)
+                .accessibilityIdentifier("settings-pomodoro-stats")
+            } detail: {
+                if showStatistics {
+                    Divider()
+                    sevenDayRhythm
+                    thirtyDayTrend
+                    completionQuality
+                }
+            }
         }
     }
 
     private var sevenDayRhythm: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(L("7-Day Rhythm"))
+            Text(L("Completed sessions · Last 7 days"))
                 .font(.system(size: 13, weight: .semibold))
 
             PomodoroBarChart(days: sevenDaySummary.days)
@@ -244,7 +263,7 @@ struct PomodoroSettingsView: View {
 
     private var completionQuality: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(L("Completion Quality"))
+            Text(L("Completion · Last 30 days"))
                 .font(.system(size: 13, weight: .semibold))
 
             HStack(spacing: 12) {
@@ -260,17 +279,6 @@ struct PomodoroSettingsView: View {
                 )
             }
         }
-    }
-
-    private var legend: some View {
-        HStack(spacing: 14) {
-            PomodoroLegendItem(color: .red.opacity(0.72), text: L("Completed focus"))
-            PomodoroLegendItem(color: .green.opacity(0.72), text: L("Break phase"))
-            PomodoroLegendItem(color: .gray.opacity(0.35), text: L("No record"))
-            PomodoroLegendItem(color: .red.opacity(0.25), text: L("Skipped or interrupted"))
-        }
-        .font(.system(size: 11))
-        .foregroundStyle(.secondary)
     }
 }
 
@@ -311,19 +319,24 @@ private struct PomodoroBarChart: View {
         HStack(alignment: .bottom, spacing: 8) {
             ForEach(days) { day in
                 VStack(spacing: 6) {
+                    Text(String(day.focusCompletedCount))
+                        .font(.system(size: 12).monospacedDigit())
                     ZStack(alignment: .bottom) {
                         Capsule()
                             .fill(Color.gray.opacity(0.16))
                         Capsule()
-                            .fill(Color.red.opacity(day.focusCompletedCount > 0 ? 0.68 : 0))
+                            .fill(Color.accentColor)
                             .frame(height: CGFloat(day.focusCompletedCount) / CGFloat(maxCount) * 72)
                     }
                     .frame(width: 18, height: 72)
 
                     Text(shortDayLabel(day.dayKey))
-                        .font(.system(size: 10))
+                        .font(.system(size: 11))
                         .foregroundStyle(.secondary)
                 }
+                .frame(maxWidth: .infinity)
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel("\(day.dayKey) · \(day.focusCompletedCount) \(L("pomodoros"))")
             }
         }
         .padding(12)
@@ -371,19 +384,5 @@ private struct PomodoroQualityMeter: View {
             RoundedRectangle(cornerRadius: 14, style: .continuous)
                 .fill(Color.primary.opacity(0.035))
         )
-    }
-}
-
-private struct PomodoroLegendItem: View {
-    let color: Color
-    let text: String
-
-    var body: some View {
-        HStack(spacing: 5) {
-            Circle()
-                .fill(color)
-                .frame(width: 8, height: 8)
-            Text(text)
-        }
     }
 }

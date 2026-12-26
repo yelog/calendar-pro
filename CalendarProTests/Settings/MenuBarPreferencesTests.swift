@@ -339,6 +339,23 @@ final class MenuBarPreferencesTests: XCTestCase {
         XCTAssertEqual(prefs.qWeatherAPIKey, "")
     }
 
+    func testWeatherRequestsWaitForCityInManualMode() {
+        var prefs = MenuBarPreferences.default
+        prefs.showWeather = true
+        prefs.locationMode = .automatic
+        XCTAssertTrue(prefs.canFetchWeather)
+
+        prefs.locationMode = .manual
+        XCTAssertFalse(prefs.canFetchWeather)
+        prefs.manualLocation = WeatherLocation(latitude: 22.3, longitude: 114.2, name: "Hong Kong", country: "HK", admin1: nil)
+        XCTAssertTrue(prefs.canFetchWeather)
+
+        prefs.showWeather = false
+        XCTAssertFalse(prefs.canFetchWeather)
+        prefs.locationMode = .automatic
+        XCTAssertFalse(prefs.canFetchWeather)
+    }
+
     func testWeatherProviderDisplayNameUsesAppLanguage() {
         let originalLanguage = UserDefaults.standard.string(forKey: AppLocalization.appLanguageDefaultsKey)
         defer {

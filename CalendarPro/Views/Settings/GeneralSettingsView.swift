@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 struct GeneralSettingsView: View {
@@ -6,51 +7,26 @@ struct GeneralSettingsView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
+            VStack(alignment: .leading, spacing: 20) {
                 GeneralSettingsSection(L("App")) {
-                    GeneralSettingsRow(
-                        title: L("App Language"),
-                        description: L("App Language Description")
-                    ) {
-                        Picker(L("App Language"), selection: appLanguageBinding) {
+                    launchAtLogin.settingsTarget("startup")
+                    Divider()
+                    GeneralSettingsRow(title: L("App Language")) {
+                        Picker(L("App Language"), selection: Binding(
+                            get: { store.appLanguage }, set: store.setAppLanguage
+                        )) {
                             Text(L("Follow System")).tag(AppLanguage.followSystem)
                             Text(L("Simplified Chinese")).tag(AppLanguage.simplifiedChinese)
                             Text(L("English")).tag(AppLanguage.english)
                         }
                         .labelsHidden()
-                        .frame(width: 210)
+                        .fixedSize()
                     }
-
+                    .settingsTarget("language")
                     Divider()
-
-                    GeneralSettingsRow(
-                        title: L("Launch at Login"),
-                        description: L("Launch at Login Description")
-                    ) {
-                        Toggle(L("Launch at Login"), isOn: launchAtLoginBinding)
-                            .labelsHidden()
-                    } detail: {
-                        VStack(alignment: .leading, spacing: 6) {
-                            if let detail = launchAtLoginDetail {
-                                Text(detail)
-                            }
-
-                            if let statusMessage = store.launchAtLoginStatusMessage {
-                                Text(statusMessage)
-                                    .foregroundStyle(.red)
-                            }
-                        }
-                        .font(.system(size: 11))
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                    }
-
-                    Divider()
-
-                    TimeZoneSettings(store: store)
-
-                    Divider()
-
+                    TimeZoneSettings(store: store).settingsTarget("zone")
+                }
+                GeneralSettingsSection(L("Privacy")) {
                     GeneralSettingsRow(
                         title: L("Hide event and reminder titles"),
                         description: L("Hide titles in the menu bar, calendar panel, search results, and notifications. Event alerts also hide locations. Details and editors still show them.")
@@ -60,230 +36,49 @@ struct GeneralSettingsView: View {
                             set: store.setHideMeetingTitles
                         ))
                         .labelsHidden()
+                        .toggleStyle(.switch)
                         .accessibilityIdentifier("settings-hideMeetingTitles")
                     }
                 }
-
-                PanelLayoutSettings(store: store)
-
-                if store.menuBarPreferences.showWeather {
-                    GeneralSettingsSection(L("Weather")) {
-                        WeatherLocationSettings(store: store)
-                    }
-                }
-
+                .settingsTarget("privacy")
                 GlobalShortcutSettingsView(controller: shortcutController)
-
-                SmartEntrySettingsView(store: store.smartEntry)
-                    .id("smart-entry-settings")
+                    .settingsTarget("shortcuts")
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 24)
-            .padding(.vertical, 16)
+            .padding(.vertical, 18)
         }
         .accessibilityIdentifier("settings-general-scroll")
     }
 
-    private var launchAtLoginBinding: Binding<Bool> {
-        Binding(
-            get: { store.launchAtLoginEnabled },
-            set: { store.setLaunchAtLoginEnabled($0) }
-        )
-    }
-
-    private var appLanguageBinding: Binding<AppLanguage> {
-        Binding(
-            get: { store.appLanguage },
-            set: { store.setAppLanguage($0) }
-        )
-    }
-
-    private var launchAtLoginDetail: String? {
-        store.launchAtLoginStatus.detailText
-    }
-}
-
-struct CalendarDisplaySettingsView: View {
-    @ObservedObject var store: SettingsStore
-
-    var body: some View {
-        ScrollView {
-            HStack(alignment: .top, spacing: 16) {
-                displayControls
-                    .frame(maxWidth: 240, alignment: .leading)
-                SettingsCalendarPreview(store: store)
-                    .frame(width: PopoverSurfaceMetrics.calendarWidth(compact: false))
-            }
-            .padding(20)
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-    }
-
-    private var displayControls: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            VStack(alignment: .leading, spacing: 6) {
-                Text(L("Week Starts On"))
-                Picker(L("Week Starts On"), selection: Binding(
-                    get: { store.menuBarPreferences.weekStart },
-                    set: { day in Task { @MainActor in store.setWeekStart(day) } }
-                )) {
-                    Text(L("Monday")).tag(WeekStart.monday)
-                    Text(L("Sunday")).tag(WeekStart.sunday)
-                }
-                .labelsHidden()
-                .pickerStyle(.segmented)
-            }
-            VStack(alignment: .leading, spacing: 6) {
-                Text(L("Panel Width"))
-                Picker(L("Panel Width"), selection: Binding(
-                    get: { store.menuBarPreferences.compactPopover },
-                    // Resizing the open calendar must wait for the segmented control to finish updating.
-                    set: { compact in Task { @MainActor in store.setCompactPopover(compact) } }
-                )) {
-                    Text(L("Standard")).tag(false)
-                    Text(L("Compact")).tag(true)
-                }
-                .labelsHidden()
-                .pickerStyle(.segmented)
-                .accessibilityIdentifier("settings-compactPopover")
-            }
-            Divider()
-            Toggle(L("Always show six weeks"), isOn: Binding(
-                get: { store.menuBarPreferences.fixedSixWeeks },
-                set: store.setFixedSixWeeks
+    private var launchAtLogin: some View {
+        GeneralSettingsRow(title: L("Launch at Login")) {
+            Toggle(L("Launch at Login"), isOn: Binding(
+                get: { store.launchAtLoginEnabled },
+                set: store.setLaunchAtLoginEnabled
             ))
-            .accessibilityIdentifier("settings-fixedSixWeeks")
-            Toggle(L("Highlight Weekends"), isOn: Binding(
-                get: { store.menuBarPreferences.highlightWeekends },
-                set: store.setHighlightWeekends
-            ))
-            Toggle(L("Show event and reminder markers"), isOn: Binding(
-                get: { store.menuBarPreferences.showDayMarkers },
-                set: store.setShowDayMarkers
-            ))
-            .accessibilityIdentifier("settings-showDayMarkers")
-            if LocaleFeatureAvailability.showLunarFeatures {
-                Toggle(L("Show lunar dates"), isOn: Binding(
-                    get: { store.menuBarPreferences.showGridLunar },
-                    set: store.setShowGridLunar
-                ))
-                .accessibilityIdentifier("settings-showGridLunar")
-            }
-            Divider()
-            Button(L("Restore Defaults"), action: store.resetCalendarDisplay)
-                .accessibilityIdentifier("settings-resetCalendarDisplay")
-        }
-        .toggleStyle(.checkbox)
-    }
-}
-
-struct SettingsCalendarPreview: View {
-    @ObservedObject var store: SettingsStore
-    var previewsTheme = false
-    @StateObject private var preview = CalendarPopoverViewModel()
-    @Environment(\.usesLiquidGlass) private var usesLiquidGlass
-
-    var body: some View {
-        let calendar = store.displayCalendar
-        let preferences = store.menuBarPreferences
-        let factory = CalendarDayFactory(calendar: calendar, registry: .live)
-        let month = factory.makeVisibleMonth(
-            for: preview.displayedMonth,
-            preferences: preferences,
-            selectedDate: preview.selectedDate
-        )
-        let weekends = Set(month.days.prefix(7).indices.filter { month.days[$0].isWeekend })
-        let samples = [
-            3: CalendarDayActivity(eventCount: 3, reminderCount: 1),
-            9: CalendarDayActivity(eventCount: 10, reminderCount: 7),
-            14: CalendarDayActivity(eventCount: 4, reminderCount: 0),
-            22: CalendarDayActivity(eventCount: 0, reminderCount: 4)
-        ]
-        var sampleActivities: [Date: CalendarDayActivity] = [:]
-        for day in month.days where day.isInDisplayedMonth {
-            sampleActivities[calendar.startOfDay(for: day.date)] = samples[calendar.component(.day, from: day.date)]
-        }
-
-        let monthTitle = preview.displayedMonth.formatted(Date.FormatStyle(
-            locale: AppLocalization.locale, calendar: calendar, timeZone: calendar.timeZone
-        ).year().month(.wide))
-        return VStack(spacing: PopoverSurfaceMetrics.sectionSpacing) {
-            HStack {
-                if previewsTheme {
-                    Text(verbatim: monthTitle).font(.system(size: 17, weight: .semibold))
+            .labelsHidden()
+            .toggleStyle(.switch)
+            .help(L("Launch at Login Description"))
+        } detail: {
+            if store.launchAtLoginStatus == .requiresApproval || store.launchAtLoginStatus == .unavailable {
+                HStack {
+                    Text(store.launchAtLoginStatus.detailText ?? "")
                     Spacer()
-                    MonthNavigationButtons(
-                        onPreviousMonth: { preview.showPreviousMonth(using: calendar) },
-                        onNextMonth: { preview.showNextMonth(using: calendar) },
-                        onResetToToday: {
-                            preview.resetToToday()
-                            preview.selectCurrentDate()
-                        },
-                        isPreview: true
-                    )
-                } else {
-                    Button {
-                        preview.showPreviousMonth(using: calendar)
-                    } label: {
-                        Image(systemName: "chevron.left")
+                    if store.launchAtLoginStatus == .requiresApproval {
+                        Button(L("Open System Settings")) {
+                            if let url = URL(string: "x-apple.systempreferences:com.apple.LoginItems-Settings.extension") {
+                                NSWorkspace.shared.open(url)
+                            }
+                        }
                     }
-                    .themeActionButton()
-                    .accessibilityLabel(L("Previous Month"))
-                    Spacer()
-                    Text(verbatim: monthTitle).font(.headline)
-                    Spacer()
-                    Button {
-                        preview.showNextMonth(using: calendar)
-                    } label: {
-                        Image(systemName: "chevron.right")
-                    }
-                    .themeActionButton()
-                    .accessibilityLabel(L("Next Month"))
                 }
+                .font(.callout)
+                .foregroundStyle(.secondary)
             }
-            CalendarGridView(
-                weekdaySymbols: preview.weekdaySymbols(using: calendar),
-                month: month,
-                highlightWeekends: preferences.highlightWeekends,
-                weekendIndices: weekends,
-                onSelectDate: { preview.selectDate($0) },
-                dayActivities: preferences.showDayMarkers ? sampleActivities : [:],
-                availableMarkers: preferences.showDayMarkers ? .all : .none,
-                visibleMarkers: preferences.showDayMarkers ? store.dayMarkerFilter : .none,
-                showLunar: preferences.showGridLunar,
-                onJumpToDate: { date in
-                    preview.showMonth(containing: date, calendar: calendar)
-                    preview.selectDate(date)
-                }
-            )
-        }
-        .padding(PopoverSurfaceMetrics.outerPadding)
-        .frame(width: PopoverSurfaceMetrics.calendarWidth(compact: preferences.compactPopover))
-        .themePanelBackground(material: previewsTheme ? .thinMaterial : .thickMaterial) {
-            RoundedRectangle(cornerRadius: PopoverSurfaceMetrics.cornerRadius, style: .continuous)
-                .fill(Color(nsColor: .controlBackgroundColor))
-        }
-        .background {
-            // This preview sits in an opaque settings window, not a translucent NSPopover.
-            if previewsTheme && usesLiquidGlass {
-                RoundedRectangle(cornerRadius: PopoverSurfaceMetrics.cornerRadius + 8, style: .continuous)
-                    .fill(LinearGradient(
-                        colors: [.cyan, .blue, .indigo, .orange],
-                        startPoint: .topLeading, endPoint: .bottomTrailing
-                    ))
-                    .opacity(0.52)
-                    .padding(-8)
+            if let message = store.launchAtLoginStatusMessage {
+                Text(message).font(.callout).foregroundStyle(.red)
             }
         }
-        .overlay {
-            if usesLiquidGlass {
-                RoundedRectangle(cornerRadius: PopoverSurfaceMetrics.cornerRadius, style: .continuous)
-                    .strokeBorder(.separator, lineWidth: 0.5)
-            }
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(L("Calendar Preview"))
-        .accessibilityIdentifier("settings-calendarPreview")
     }
 }
 
@@ -297,50 +92,34 @@ private struct TimeZoneSettings: View {
     private var locale: Locale { AppLocalization.locale }
 
     var body: some View {
-        GeneralSettingsRow(
-            title: L("Time Zone"),
-            description: L("Time Zone Description")
-        ) {
-            Button {
-                searchText = ""
-                isShowingPicker = true
-            } label: {
-                HStack(spacing: 8) {
-                    Text(selectionTitle)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                    Spacer(minLength: 0)
-                    Image(systemName: "chevron.up.chevron.down")
-                        .font(.system(size: 9, weight: .semibold))
-                }
-                .frame(width: 190, alignment: .leading)
-            }
-            .buttonStyle(.bordered)
-            .accessibilityIdentifier("timeZonePicker")
-            .popover(isPresented: $isShowingPicker, arrowEdge: .bottom) {
-                timeZonePicker
-            }
-        } detail: {
-            VStack(alignment: .leading, spacing: 4) {
-                Text("\(AppTimeZoneCatalog.localizedName(for: timeZone.identifier, locale: locale)) · \(timeZone.identifier)")
-                    .textSelection(.enabled)
-
-                TimelineView(.periodic(from: .now, by: 1)) { context in
-                    HStack(spacing: 6) {
-                        Text(L("Current Time"))
-                        Text(Date.FormatStyle(
-                            date: .abbreviated,
-                            time: .standard,
-                            locale: locale,
-                            calendar: calendar,
-                            timeZone: timeZone
-                        ).format(context.date))
-                        .monospacedDigit()
+        TimelineView(.periodic(from: .now, by: 60)) { context in
+            let time = context.date.formatted(Date.FormatStyle(
+                time: .shortened, locale: locale, calendar: calendar, timeZone: timeZone
+            ))
+            GeneralSettingsRow(
+                title: L("Time Zone"),
+                description: "\(timeZone.identifier)  ·  \(time)"
+            ) {
+                Button {
+                    searchText = ""
+                    isShowingPicker = true
+                } label: {
+                    HStack(spacing: 8) {
+                        Text(selectionTitle)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                        Spacer(minLength: 0)
+                        Image(systemName: "chevron.up.chevron.down")
+                            .font(.system(size: 9, weight: .semibold))
                     }
+                    .frame(width: 190, alignment: .leading)
+                }
+                .buttonStyle(.bordered)
+                .accessibilityIdentifier("timeZonePicker")
+                .popover(isPresented: $isShowingPicker, arrowEdge: .bottom) {
+                    timeZonePicker
                 }
             }
-            .font(.system(size: 11))
-            .foregroundStyle(.secondary)
         }
     }
 
@@ -436,7 +215,8 @@ private struct TimeZoneSettings: View {
     }
 }
 
-private struct WeatherLocationSettings: View {
+struct WeatherSettingsView: View {
+    @EnvironmentObject private var navigation: SettingsNavigation
     @ObservedObject var store: SettingsStore
     @State private var searchText = ""
     @State private var searchResults: [CitySearchResult] = []
@@ -448,60 +228,67 @@ private struct WeatherLocationSettings: View {
     private let qWeatherDeveloperConsoleURL = URL(string: "https://console.qweather.com/")!
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            GeneralSettingsRow(
-                title: L("Weather Provider"),
-                description: L("Weather Provider Description")
-            ) {
-                Picker("", selection: weatherProviderBinding) {
-                    ForEach(WeatherProvider.allCases, id: \.self) { provider in
-                        Text(provider.displayName).tag(provider)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                GeneralSettingsSection(L("Weather Display")) {
+                    GeneralSettingsRow(title: L("Enable Weather"), description: L("Weather Display Hint")) {
+                        Toggle(L("Enable Weather"), isOn: Binding(
+                            get: { store.menuBarPreferences.showWeather },
+                            set: store.setShowWeather
+                        ))
+                        .labelsHidden()
+                        .toggleStyle(.switch)
+                        .accessibilityIdentifier("settings-weather-enabled")
+                    }
+                    Divider()
+                    GeneralSettingsRow(title: L("Show weather on calendar")) {
+                        Toggle(L("Show weather on calendar"), isOn: Binding(
+                            get: { store.showsCalendarWeather },
+                            set: store.setShowsCalendarWeather
+                        ))
+                        .toggleStyle(.switch)
+                        .labelsHidden()
+                        .disabled(!store.menuBarPreferences.showWeather)
+                        .accessibilityIdentifier("settings-grid-weather")
+                    }
+                    Divider()
+                    GeneralSettingsRow(title: L("Menu Bar Weather")) {
+                        Button {
+                            navigation.open(.menuBar, target: "order-weather", from: "weather")
+                        } label: {
+                            HStack(spacing: 5) {
+                                Text(L("Display Items"))
+                                Image(systemName: "chevron.right").imageScale(.small)
+                            }
+                        }
+                        .buttonStyle(.link)
                     }
                 }
-                .labelsHidden()
-                .pickerStyle(.menu)
-                .frame(width: 210)
-                .accessibilityIdentifier("weatherProviderPicker")
+                .settingsTarget("weather")
+                locationSection.settingsTarget("location")
+                providerSection.settingsTarget("service")
             }
+            .padding(.horizontal, 24)
+            .padding(.vertical, 18)
+        }
+        .onDisappear { cancelSearch() }
+        .onChange(of: store.menuBarPreferences.locationMode) { cancelSearch() }
+        .onChange(of: searchText) { cancelSearch() }
+    }
 
-            if store.menuBarPreferences.weatherProvider == .qWeather {
-                VStack(alignment: .leading, spacing: 8) {
-                    TextField(L("QWeather API Host"), text: qWeatherAPIHostBinding)
-                        .textFieldStyle(.roundedBorder)
-                        .font(.system(size: 12))
-
-                    SecureField(L("QWeather API Key"), text: qWeatherAPIKeyBinding)
-                        .textFieldStyle(.roundedBorder)
-                        .font(.system(size: 12))
-
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(L("QWeather Setup Description"))
-
-                        Link(L("Open QWeather Developer Console"), destination: qWeatherDeveloperConsoleURL)
-
-                        Text(L("QWeather Host Help"))
-                        Text(L("QWeather Key Help"))
-                    }
-                    .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
-
-                }
-                .padding(.leading, 16)
-            }
-
-            Divider()
-
+    private var locationSection: some View {
+        GeneralSettingsSection(L("Weather Location")) {
             GeneralSettingsRow(
                 title: L("Location Source"),
-                description: L("Location Source Description")
+                description: store.menuBarPreferences.locationMode == .automatic ? L("Automatic Location Hint") : ""
             ) {
-                Picker("", selection: locationModeBinding) {
+                Picker(L("Location Source"), selection: locationModeBinding) {
                     Text(L("Automatic")).tag(LocationMode.automatic)
                     Text(L("Manual")).tag(LocationMode.manual)
                 }
                 .labelsHidden()
                 .pickerStyle(.segmented)
-                .frame(width: 210)
+                .frame(width: 210, alignment: .trailing)
             }
 
             if store.menuBarPreferences.locationMode == .manual {
@@ -581,11 +368,69 @@ private struct WeatherLocationSettings: View {
                                 .font(.system(size: 11))
                                 .foregroundStyle(.secondary)
                         }
+                    } else {
+                        Text(L("Select a city in Weather settings to see the forecast."))
+                            .font(.callout)
+                            .foregroundStyle(.secondary)
                     }
                 }
-                .padding(.leading, 16)
+                .padding(.bottom, 14)
             }
         }
+    }
+
+    private var providerSection: some View {
+        GeneralSettingsSection(L("Weather Service")) {
+            GeneralSettingsRow(
+                title: L("Weather Provider"),
+                description: L("Weather Provider Description")
+            ) {
+                Picker(L("Weather Provider"), selection: weatherProviderBinding) {
+                    ForEach(WeatherProvider.allCases, id: \.self) { provider in
+                        Text(provider.displayName).tag(provider)
+                    }
+                }
+                .labelsHidden()
+                .pickerStyle(.menu)
+                .frame(width: 210, alignment: .trailing)
+                .accessibilityIdentifier("weatherProviderPicker")
+            }
+
+            if store.menuBarPreferences.weatherProvider == .qWeather {
+                VStack(alignment: .leading, spacing: 8) {
+                    TextField(L("QWeather API Host"), text: qWeatherAPIHostBinding)
+                        .textFieldStyle(.roundedBorder)
+                        .font(.system(size: 12))
+
+                    SecureField(L("QWeather API Key"), text: qWeatherAPIKeyBinding)
+                        .textFieldStyle(.roundedBorder)
+                        .font(.system(size: 12))
+
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(L("QWeather Setup Description"))
+
+                        Link(L("Open QWeather Developer Console"), destination: qWeatherDeveloperConsoleURL)
+
+                        Text(L("QWeather Host Help"))
+                        Text(L("QWeather Key Help"))
+                    }
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+
+                }
+                .padding(.bottom, 14)
+            }
+
+
+        }
+    }
+
+    private func cancelSearch() {
+        searchTask?.cancel()
+        searchTask = nil
+        isSearching = false
+        searchIssue = nil
+        searchResults = []
     }
 
     private func locationLabel(_ location: WeatherLocation) -> String {
@@ -654,7 +499,7 @@ private struct WeatherLocationSettings: View {
 
 struct GeneralSettingsSection<Content: View>: View {
     let title: String
-    @ViewBuilder let content: Content
+    let content: Content
 
     init(_ title: String, @ViewBuilder content: () -> Content) {
         self.title = title
@@ -662,22 +507,22 @@ struct GeneralSettingsSection<Content: View>: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 7) {
             Text(title)
                 .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(.secondary)
-
+                .accessibilityAddTraits(.isHeader)
+                .padding(.horizontal, 3)
             VStack(alignment: .leading, spacing: 0) {
                 content
             }
-            .background(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .fill(Color(nsColor: .controlBackgroundColor).opacity(0.52))
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .stroke(Color(nsColor: .separatorColor).opacity(0.22), lineWidth: 1)
-            )
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 14)
+            .background(Color(nsColor: .controlBackgroundColor).opacity(0.72), in: .rect(cornerRadius: 11))
+            .overlay {
+                RoundedRectangle(cornerRadius: 11, style: .continuous)
+                    .strokeBorder(.separator.opacity(0.45), lineWidth: 0.75)
+                    .allowsHitTesting(false)
+            }
         }
     }
 }
@@ -685,12 +530,12 @@ struct GeneralSettingsSection<Content: View>: View {
 struct GeneralSettingsRow<Control: View, Detail: View>: View {
     let title: String
     let description: String
-    @ViewBuilder let control: Control
-    @ViewBuilder let detail: Detail
+    let control: Control
+    let detail: Detail
 
     init(
         title: String,
-        description: String,
+        description: String = "",
         @ViewBuilder control: () -> Control,
         @ViewBuilder detail: () -> Detail = { EmptyView() }
     ) {
@@ -701,26 +546,23 @@ struct GeneralSettingsRow<Control: View, Detail: View>: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .firstTextBaseline, spacing: 18) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(title)
-                        .font(.system(size: 13, weight: .semibold))
-
-                    Text(description)
-                        .font(.system(size: 11))
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
+        VStack(alignment: .leading, spacing: 9) {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(title).font(.body).fixedSize(horizontal: false, vertical: true)
+                    if !description.isEmpty {
+                        Text(description)
+                            .font(.system(size: 12))
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
-
-                Spacer(minLength: 16)
-
+                .frame(maxWidth: .infinity, alignment: .leading)
                 control
             }
-
             detail
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 14)
+        .padding(.vertical, 9)
+        .frame(minHeight: 44)
     }
 }

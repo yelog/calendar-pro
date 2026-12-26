@@ -41,7 +41,7 @@ final class StatusBarController {
     private let timeRefreshCoordinator: TimeRefreshCoordinator
     private let pomodoroStatsStore: PomodoroStatsStore
     private let pomodoroReminderService = PomodoroReminderService()
-    private let pomodoroTimer: PomodoroTimerController
+    let pomodoroTimer: PomodoroTimerController
     private var indicatorOverlayViews: [ObjectIdentifier: StatusIndicatorOverlayView] = [:]
 
     private var cancellables = Set<AnyCancellable>()

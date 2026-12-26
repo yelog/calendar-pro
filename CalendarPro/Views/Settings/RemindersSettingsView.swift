@@ -1,234 +1,159 @@
 import AppKit
-import EventKit
 import SwiftUI
 
 struct RemindersSettingsView: View {
     @ObservedObject var store: SettingsStore
     @ObservedObject var eventService: EventService
+    @EnvironmentObject private var navigation: SettingsNavigation
+    @State private var editingColors = false
+    @State private var previousPalette: (colors: BoardColorPreferences, preset: BoardColorPreset)?
+
+    private var preferences: MenuBarPreferences { store.menuBarPreferences }
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                GroupBox(L("提醒清单")) {
-                    VStack(alignment: .leading, spacing: 14) {
-                        Toggle(L("在底栏显示提醒清单"), isOn: showRemindersBoardBinding)
-                            .toggleStyle(.checkbox)
-                            .accessibilityIdentifier("settings-showRemindersBoard")
-
-                        if store.menuBarPreferences.showRemindersBoard {
-                            Divider()
-
-                            if !eventService.remindersAuthorized {
-                                CalendarAccessRow(service: eventService, kind: .reminder)
-                            } else {
-                                boardListsSection
-
-                                Divider()
-
-                                boardDisplaySection
-
-                                Divider()
-
-                                boardColorSection
-                            }
-                        }
+            VStack(alignment: .leading, spacing: 20) {
+                GeneralSettingsSection(L("Footer and sources")) {
+                    GeneralSettingsRow(
+                        title: L("在底栏显示提醒清单"),
+                        description: L("Reminders Detail Description")
+                    ) {
+                        Toggle(L("在底栏显示提醒清单"), isOn: Binding(
+                            get: { preferences.showRemindersBoard }, set: store.setShowRemindersBoard
+                        ))
+                        .labelsHidden()
+                        .toggleStyle(.switch)
+                        .accessibilityIdentifier("settings-showRemindersBoard")
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
+
+                    Divider()
+                    ScheduleSourceRow(
+                        store: store, service: eventService, kind: .reminder,
+                        selection: \.boardEnabledReminderCalendarIDs,
+                        setSource: store.setBoardReminderCalendarEnabled
+                    )
                 }
+                .settingsTarget("boardSources")
+
+                displaySection.settingsTarget("boardDisplay")
+                colorSection.settingsTarget("boardColors")
             }
-            .padding(.horizontal, 30)
-            .padding(.vertical, 24)
+            .padding(.horizontal, 24)
+            .padding(.vertical, 18)
+        }
+        .task(id: navigation.destination.id) {
+            if navigation.destination.target == "boardColors" { editingColors = true }
         }
     }
 
-    private var showRemindersBoardBinding: Binding<Bool> {
-        Binding(
-            get: { store.menuBarPreferences.showRemindersBoard },
-            set: { store.setShowRemindersBoard($0) }
-        )
-    }
-
-    private var boardShowCompletedBinding: Binding<Bool> {
-        Binding(
-            get: { store.menuBarPreferences.boardShowCompleted },
-            set: { store.setBoardShowCompleted($0) }
-        )
-    }
-
-    private var boardCompletedRetentionSecondsBinding: Binding<Int> {
-        Binding(
-            get: { store.menuBarPreferences.boardCompletedRetentionSeconds },
-            set: { store.setBoardCompletedRetentionSeconds($0) }
-        )
-    }
-
-    private var boardGroupingModeBinding: Binding<RemindersBoardGroupingMode> {
-        Binding(
-            get: { store.menuBarPreferences.boardGroupingMode },
-            set: { store.setBoardGroupingMode($0) }
-        )
-    }
-
-    private var boardColorModeBinding: Binding<RemindersBoardColorMode> {
-        Binding(
-            get: { store.menuBarPreferences.boardColorMode },
-            set: { store.setBoardColorMode($0) }
-        )
-    }
-
-    private var boardColorPresetBinding: Binding<BoardColorPreset> {
-        Binding(
-            get: { store.menuBarPreferences.boardColorPreset },
-            set: { store.setBoardColorPreset($0) }
-        )
-    }
-
-    private func boardReminderCalendarEnabledBinding(for calendarID: String) -> Binding<Bool> {
-        Binding(
-            get: {
-                let enabledIDs = store.menuBarPreferences.boardEnabledReminderCalendarIDs
-                return enabledIDs.isEmpty || enabledIDs.contains(calendarID)
-            },
-            set: {
-                store.setBoardReminderCalendarEnabled(
-                    $0,
-                    calendarID: calendarID,
-                    allCalendarIDs: eventService.reminderCalendars.map(\.calendarIdentifier)
-                )
-            }
-        )
-    }
-
-    private func boardColorBinding(for key: BoardColorKey) -> Binding<Color> {
-        Binding(
-            get: {
-                let preferences = store.menuBarPreferences.boardColorPreferences
-                return Color(boardColorHex: preferences.colorHex(for: key))
-            },
-            set: { color in
-                store.setBoardColorHex(Self.hexString(from: color), for: key)
-            }
-        )
-    }
-
-    private static func hexString(from color: Color) -> String {
-        guard let srgb = NSColor(color).usingColorSpace(.sRGB) else {
-            return "#8E8E93"
-        }
-
-        let red = Int(round(srgb.redComponent * 255))
-        let green = Int(round(srgb.greenComponent * 255))
-        let blue = Int(round(srgb.blueComponent * 255))
-        return String(format: "#%02X%02X%02X", red, green, blue)
-    }
-
-    private var boardListsSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(L("Choose Reminder Lists"))
-                .font(.system(size: 12, weight: .medium))
-                .foregroundStyle(.secondary)
-
-            if eventService.reminderCalendars.isEmpty {
-                Text(L("No Reminder Lists Available"))
-                    .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
-            } else {
-                VStack(spacing: 4) {
-                    ForEach(
-                        eventService.reminderCalendars,
-                        id: \.calendarIdentifier
-                    ) { calendar in
-                        HStack {
-                            Circle()
-                                .fill(Color(nsColor: calendar.color))
-                                .frame(width: 10, height: 10)
-                            Text(calendar.title)
-                                .font(.system(size: 12))
-                            Spacer()
-                            Toggle(
-                                "",
-                                isOn: boardReminderCalendarEnabledBinding(
-                                    for: calendar.calendarIdentifier
-                                )
-                            )
-                            .toggleStyle(.checkbox)
-                            .accessibilityLabel(calendar.title)
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    private var boardDisplaySection: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Toggle(L("显示已完成"), isOn: boardShowCompletedBinding)
-                .toggleStyle(.checkbox)
-
-            HStack {
-                Text(L("完成后保留显示"))
-                    .font(.system(size: 12))
-                Spacer()
-                Picker(L("完成后保留显示"), selection: boardCompletedRetentionSecondsBinding) {
-                    Text(L("立即隐藏")).tag(0)
-                    Text(L("1 秒")).tag(1)
-                    Text(L("3 秒")).tag(3)
-                    Text(L("5 秒")).tag(5)
-                    Text(L("10 秒")).tag(10)
-                }
-                .frame(width: 160)
-                .labelsHidden()
-                .disabled(store.menuBarPreferences.boardShowCompleted)
-            }
-
-            HStack {
-                Text(L("分组模式"))
-                    .font(.system(size: 12))
-                Spacer()
-                Picker(L("分组模式"), selection: boardGroupingModeBinding) {
+    private var displaySection: some View {
+        GeneralSettingsSection(L("List display")) {
+            GeneralSettingsRow(title: L("分组模式")) {
+                Picker(L("分组模式"), selection: Binding(
+                    get: { preferences.boardGroupingMode }, set: store.setBoardGroupingMode
+                )) {
                     ForEach(RemindersBoardGroupingMode.allCases) { mode in
                         Text(mode.displayTitle).tag(mode)
                     }
                 }
-                .frame(width: 160)
+                .frame(width: 180, alignment: .trailing)
                 .labelsHidden()
             }
-
-            HStack {
-                Text(L("颜色模式"))
-                    .font(.system(size: 12))
-                Spacer()
-                Picker(L("颜色模式"), selection: boardColorModeBinding) {
-                    ForEach(RemindersBoardColorMode.allCases) { mode in
-                        Text(mode.displayTitle).tag(mode)
+            Divider()
+            GeneralSettingsRow(title: L("After completion")) {
+                Picker(L("After completion"), selection: completionDelay) {
+                    Text(L("立即隐藏")).tag(Int?.some(0))
+                    ForEach([1, 3, 5, 10], id: \.self) { seconds in
+                        Text(seconds == 1 ? L("Hide after 1 second") : LF("Hide after %d seconds", seconds))
+                            .tag(Int?.some(seconds))
                     }
+                    Text(L("Always show")).tag(Int?.none)
                 }
-                .frame(width: 160)
+                .frame(width: 180, alignment: .trailing)
                 .labelsHidden()
+                .accessibilityIdentifier("settings-board-completion")
             }
         }
     }
 
-    private var boardColorSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Text(L("配色方案"))
-                    .font(.system(size: 12))
-                Spacer()
-                Picker(L("配色方案"), selection: boardColorPresetBinding) {
-                    ForEach(BoardColorPreset.allCases) { preset in
-                        Text(preset.displayTitle).tag(preset)
+    // nil maps to “Always show”, keeping the previous delay in the persisted preferences.
+    private var completionDelay: Binding<Int?> {
+        Binding(
+            get: { preferences.boardShowCompleted ? nil : preferences.boardCompletedRetentionSeconds },
+            set: { seconds in
+                if let seconds {
+                    store.setBoardCompletedRetentionSeconds(seconds)
+                }
+                if preferences.boardShowCompleted != (seconds == nil) {
+                    store.setBoardShowCompleted(seconds == nil)
+                }
+            }
+        )
+    }
+
+    private var colorSection: some View {
+        GeneralSettingsSection(L("Colors")) {
+            GeneralSettingsRow(title: L("颜色模式")) {
+                Picker(L("颜色模式"), selection: Binding(
+                    get: { preferences.boardColorMode }, set: store.setBoardColorMode
+                )) {
+                    ForEach(RemindersBoardColorMode.allCases) { mode in
+                        Text(mode.displayTitle).tag(mode)
                     }
                 }
-                .frame(width: 160)
+                .pickerStyle(.segmented)
+                .fixedSize()
                 .labelsHidden()
             }
 
-            Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 8) {
-                ForEach(boardColorKeyRows.indices, id: \.self) { rowIndex in
-                    GridRow {
-                        ForEach(boardColorKeyRows[rowIndex]) { key in
-                            boardColorPickerCell(key: key)
+            Divider()
+            GeneralSettingsRow(title: L("配色方案")) {
+                HStack(spacing: 10) {
+                    if let previousPalette {
+                        Button(L("Undo")) {
+                            store.restoreBoardColors(previousPalette.colors, preset: previousPalette.preset)
+                            self.previousPalette = nil
+                        }
+                        .buttonStyle(.link)
+                        .accessibilityIdentifier("settings-board-undo-preset")
+                    }
+                    Picker(L("配色方案"), selection: Binding(
+                        get: { preferences.boardColorPreset }, set: applyPreset
+                    )) {
+                        ForEach(BoardColorPreset.allCases) { preset in
+                            Text(preset.displayTitle).tag(preset)
+                        }
+                    }
+                    .frame(width: 180, alignment: .trailing)
+                    .labelsHidden()
+                    .accessibilityIdentifier("settings-board-preset")
+                }
+            } detail: {
+                HStack(spacing: 14) {
+                    colorSample(L("逾期"), key: preferences.boardColorMode == .overdue ? .overdue : .past)
+                    colorSample(L("今天"), key: preferences.boardColorMode == .overdue ? .notOverdue : .today)
+                    colorSample(L("已完成"), key: .completed)
+                    Spacer()
+                    Button(editingColors ? L("Collapse") : L("Customize colors…")) {
+                        editingColors.toggle()
+                    }
+                    .buttonStyle(.link)
+                    .accessibilityIdentifier("settings-board-edit-colors")
+                }
+                .font(.system(size: 12))
+
+                if editingColors {
+                    Divider()
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 158), alignment: .leading)], spacing: 10) {
+                        ForEach(visibleColorKeys) { key in
+                            HStack(spacing: 6) {
+                                ColorPicker(key.displayTitle, selection: colorBinding(for: key), supportsOpacity: false)
+                                    .labelsHidden()
+                                    .accessibilityLabel(key.displayTitle)
+                                    .fixedSize()
+                                Text(key.displayTitle)
+                                    .accessibilityHidden(true)
+                            }
                         }
                     }
                 }
@@ -236,26 +161,47 @@ struct RemindersSettingsView: View {
         }
     }
 
-    private let boardColorKeys = BoardColorKey.allCases
+    private var visibleColorKeys: [BoardColorKey] {
+        var keys: [BoardColorKey] = preferences.boardColorMode == .overdue
+            ? [.overdue, .notOverdue] : [.past, .today, .thisWeek, .later]
+        keys.append(.noDate)
+        if preferences.boardGroupingMode == .priority {
+            keys += [.priorityHigh, .priorityMedium, .priorityLow, .priorityNone]
+        }
+        keys.append(.completed)
+        return keys
+    }
 
-    private var boardColorKeyRows: [[BoardColorKey]] {
-        stride(from: 0, to: boardColorKeys.count, by: 2).map { start in
-            Array(boardColorKeys[start..<min(start + 2, boardColorKeys.count)])
+    private func colorSample(_ title: String, key: BoardColorKey) -> some View {
+        HStack(spacing: 6) {
+            Circle()
+                .fill(Color(boardColorHex: preferences.boardColorPreferences.colorHex(for: key)))
+                .frame(width: 10, height: 10)
+                .accessibilityHidden(true)
+            Text(title)
         }
     }
 
-    private func boardColorPickerCell(key: BoardColorKey) -> some View {
-        HStack(spacing: 6) {
-            ColorPicker(
-                key.displayTitle,
-                selection: boardColorBinding(for: key),
-                supportsOpacity: false
-            )
-            .labelsHidden()
-            .fixedSize()
-
-            Text(key.displayTitle)
-                .font(.system(size: 12))
+    private func applyPreset(_ preset: BoardColorPreset) {
+        if preset == .custom {
+            editingColors = true
         }
+        guard preferences.boardColorPreset != preset else { return }
+        previousPalette = (preferences.boardColorPreferences, preferences.boardColorPreset)
+        store.setBoardColorPreset(preset)
+    }
+
+    private func colorBinding(for key: BoardColorKey) -> Binding<Color> {
+        Binding(
+            get: { Color(boardColorHex: preferences.boardColorPreferences.colorHex(for: key)) },
+            set: { color in
+                guard let srgb = NSColor(color).usingColorSpace(.sRGB) else { return }
+                let red = Int(round(srgb.redComponent * 255))
+                let green = Int(round(srgb.greenComponent * 255))
+                let blue = Int(round(srgb.blueComponent * 255))
+                previousPalette = nil
+                store.setBoardColorHex(String(format: "#%02X%02X%02X", red, green, blue), for: key)
+            }
+        )
     }
 }

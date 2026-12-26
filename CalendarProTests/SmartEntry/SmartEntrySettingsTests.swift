@@ -171,6 +171,67 @@ final class SmartEntrySettingsTests: XCTestCase {
         )
     }
 
+    func testSessionKeepsInvalidDraftAcrossPagesWithoutReplacingSavedService() throws {
+        let suite = "SmartEntrySettingsTests-\(UUID())"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let store = SmartEntrySettingsStore(userDefaults: defaults, keychain: InMemorySmartEntryKeychain())
+        try store.saveCustomConfiguration(
+            SmartEntryCustomAIDraft(endpoint: "http://localhost:3425/v1", model: "current")
+        )
+        store.setProvider(.customAI)
+        let session = SmartEntrySettingsSession(store: store)
+        XCTAssertFalse(session.hasDraft)
+
+        session.model.setEndpoint("https://")
+        session.model.setModel("pending")
+        XCTAssertTrue(session.hasDraft)
+        XCTAssertFalse(session.model.canSaveConfiguration)
+        session.tryLeave { store.setProvider(.basic) }
+        XCTAssertEqual(store.provider, .basic)
+        XCTAssertEqual(session.model.draft.endpoint, "https://")
+        XCTAssertEqual(session.model.draft.model, "pending")
+        XCTAssertTrue(session.hasDraft)
+        XCTAssertEqual(store.customEndpoint, "http://localhost:3425/v1")
+        XCTAssertEqual(store.customModel, "current")
+        XCTAssertFalse(SmartEntrySettingsSession(store: store).hasDraft)
+
+        session.model.setEndpoint(store.customEndpoint)
+        session.model.setModel(store.customModel)
+        XCTAssertFalse(session.hasDraft)
+    }
+
+    func testSessionPreventsLeavingWithAnUnconfirmedKeyEvenIfSavingFails() throws {
+        let suite = "SmartEntrySettingsTests-\(UUID())"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let keychain = InMemorySmartEntryKeychain()
+        let store = SmartEntrySettingsStore(userDefaults: defaults, keychain: keychain)
+        let session = SmartEntrySettingsSession(store: store)
+        session.model.setAPIKey("draft-key")
+        XCTAssertTrue(session.hasDraft)
+        XCTAssertFalse(session.model.canSaveConfiguration)
+        session.model.setEndpoint("https://service.example/v1")
+        session.model.setModel("sample")
+        keychain.saveError = SampleKeychainError()
+        session.model.saveConfiguration()
+        XCTAssertTrue(session.hasDraft)
+        XCTAssertEqual(session.model.result?.kind, .error)
+        XCTAssertEqual(store.customEndpoint, "")
+
+        // No window is available to grant consent in this test.
+        var left = false
+        session.tryLeave { left = true }
+        XCTAssertFalse(left)
+        keychain.saveError = nil
+        session.model.saveConfiguration()
+        XCTAssertFalse(session.hasDraft)
+        XCTAssertTrue(session.model.draft.apiKey.isEmpty)
+        session.tryLeave { left = true }
+        XCTAssertTrue(left)
+        XCTAssertEqual(store.customModel, "sample")
+    }
+
     func testDraftCredentialsStayUnsavedAndAreIsolatedByStyleAndPrefix() throws {
         let suite = "SmartEntrySettingsTests-\(UUID())"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))

@@ -9,60 +9,38 @@ struct MCPSettingsView: View {
     @ObservedObject var eventService: EventService
     @ObservedObject var controller: MCPController
 
+    @State private var confirmDeletionAccess = false
+
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                GroupBox {
-                    VStack(alignment: .leading, spacing: 12) {
-                        step(1) { service }
-                        Divider()
-                        step(2) { access }
-                        Divider()
-                        step(3) { MCPClientSetupView(serviceEnabled: store.mcpPreferences.isEnabled) }
-                    }
-                    .padding(10)
+            VStack(alignment: .leading, spacing: 20) {
+                GeneralSettingsSection(L("Local Service")) {
+                    service
                 }
+                GeneralSettingsSection(L("MCP Step Access Title")) {
+                    access
+                }
+                .settingsTarget("mcpAccess")
                 GeneralSettingsSection(L("MCP Write and Audit")) {
                     writeAndAudit
-                        .padding(16)
                 }
+                .settingsTarget("mcpWrite")
+                GeneralSettingsSection(L("MCP Step Agent Title")) {
+                    MCPClientSetupView(serviceEnabled: store.mcpPreferences.isEnabled)
+                }
+                .settingsTarget("mcpClients")
             }
             .padding(.horizontal, 24)
-            .padding(.vertical, 16)
+            .padding(.vertical, 18)
         }
         .accessibilityIdentifier("settings-mcp-scroll")
     }
 
-    private func step<Content: View>(_ number: Int, @ViewBuilder content: () -> Content) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 10) {
-            Image(systemName: "\(number).circle.fill")
-                .font(.system(size: 17))
-                .foregroundStyle(Color.accentColor)
-                .accessibilityHidden(true)
-            content()
-                .frame(maxWidth: .infinity, alignment: .leading)
-        }
-    }
-
     private var service: some View {
-        HStack {
-            Text(L("Enable MCP Service"))
-                .font(.headline)
-            Text(accessMode)
-                .font(.callout)
-                .foregroundStyle(store.mcpPreferences.writeMode == .readOnly ? Color.secondary : .orange)
-                .accessibilityIdentifier("settings-mcp-current-mode")
-            Spacer()
-            if case .listening = controller.status {
-                Image(systemName: "checkmark.circle.fill")
-                    .foregroundStyle(.green)
-                    .accessibilityHidden(true)
-            }
-            Text(controller.status.displayText)
-                .font(.callout)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityIdentifier("settings-mcp-status")
+        GeneralSettingsRow(
+            title: L("Enable MCP Service"),
+            description: L("Turning off MCP stops client access and keeps their configurations.")
+        ) {
             Toggle(L("Enable MCP Service"), isOn: Binding(
                 get: { store.mcpPreferences.isEnabled },
                 set: {
@@ -73,6 +51,24 @@ struct MCPSettingsView: View {
             .toggleStyle(.switch)
             .labelsHidden()
             .accessibilityIdentifier("settings-mcp-enabled")
+        } detail: {
+            HStack(spacing: 6) {
+                if case .listening = controller.status {
+                    Image(systemName: "checkmark.circle.fill")
+                        .foregroundStyle(.green)
+                        .accessibilityHidden(true)
+                }
+                Text(controller.status.displayText)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("settings-mcp-status")
+                Text("·").foregroundStyle(.secondary)
+                Text(accessMode)
+                    .foregroundStyle(store.mcpPreferences.writeMode == .readOnly ? Color.secondary : .orange)
+                    .fixedSize()
+                    .accessibilityIdentifier("settings-mcp-current-mode")
+            }
+            .font(.callout)
         }
     }
 
@@ -82,36 +78,38 @@ struct MCPSettingsView: View {
         return preferences.allowsDelete ? L("MCP Writes and Deletion") : L("Controlled Writes")
     }
 
+    @ViewBuilder
     private var access: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(L("MCP Step Access Title"))
-                .font(.headline)
-            Text(L("MCP Access Description"))
-                .font(.callout)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-            if eventService.isAuthorized {
-                sourceSelection(
-                    title: L("Allow All Calendars"),
-                    sources: eventService.calendars,
-                    selectedIDs: store.mcpPreferences.allowedEventCalendarIDs,
-                    setSelectedIDs: store.setMCPAllowedEventCalendarIDs,
-                    identifier: "calendars"
-                )
-            } else {
-                CalendarAccessRow(service: eventService, kind: .event)
-            }
-            if eventService.remindersAuthorized {
-                sourceSelection(
-                    title: L("Allow All Reminder Lists"),
-                    sources: eventService.reminderCalendars,
-                    selectedIDs: store.mcpPreferences.allowedReminderCalendarIDs,
-                    setSelectedIDs: store.setMCPAllowedReminderCalendarIDs,
-                    identifier: "reminders"
-                )
-            } else {
-                CalendarAccessRow(service: eventService, kind: .reminder)
-            }
+        Text(L("MCP access is independent of your schedule views. All includes future sources."))
+            .font(.callout)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.vertical, 10)
+        Divider()
+        if eventService.isAuthorized {
+            sourceSelection(
+                title: L("Calendars"),
+                sources: eventService.calendars,
+                selectedIDs: store.mcpPreferences.allowedEventCalendarIDs,
+                setSelectedIDs: store.setMCPAllowedEventCalendarIDs,
+                identifier: "calendars"
+            )
+        } else {
+            CalendarAccessRow(service: eventService, kind: .event)
+                .padding(.vertical, 10)
+        }
+        Divider()
+        if eventService.remindersAuthorized {
+            sourceSelection(
+                title: L("Reminder Lists"),
+                sources: eventService.reminderCalendars,
+                selectedIDs: store.mcpPreferences.allowedReminderCalendarIDs,
+                setSelectedIDs: store.setMCPAllowedReminderCalendarIDs,
+                identifier: "reminders"
+            )
+        } else {
+            CalendarAccessRow(service: eventService, kind: .reminder)
+                .padding(.vertical, 10)
         }
     }
 
@@ -122,82 +120,113 @@ struct MCPSettingsView: View {
         setSelectedIDs: @escaping ([String]) -> Void,
         identifier: String
     ) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Toggle(title, isOn: Binding(
+        let sourceIDs = sources.map(\.calendarIdentifier)
+        let visibleSelection = Set(selectedIDs).intersection(sourceIDs)
+        return GeneralSettingsRow(title: title) {
+            Picker(title, selection: Binding(
                 get: { selectedIDs.isEmpty },
                 set: { allowsAll in
-                    setSelectedIDs(allowsAll ? [] : sources.map(\.calendarIdentifier))
+                    guard !sourceIDs.isEmpty else { return }
+                    setSelectedIDs(allowsAll ? [] : sourceIDs)
                 }
-            ))
+            )) {
+                Text(L("All")).tag(true)
+                Text(L("Selected Sources")).tag(false)
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .fixedSize()
             .disabled(sources.isEmpty)
             .accessibilityIdentifier("settings-mcp-all-\(identifier)")
-
+        } detail: {
             if sources.isEmpty {
                 Text(L("MCP No Sources"))
-                    .font(.caption)
+                    .font(.callout)
                     .foregroundStyle(.secondary)
             } else if !selectedIDs.isEmpty {
                 Text(L("MCP Source Selection Hint"))
-                    .font(.caption)
+                    .font(.callout)
                     .foregroundStyle(.secondary)
                 ForEach(sources, id: \.calendarIdentifier) { source in
                     let sourceID: String = source.calendarIdentifier
-                    Toggle(source.title, isOn: Binding(
+                    Toggle(isOn: Binding(
                         get: { selectedIDs.contains(sourceID) },
                         set: { isSelected in
+                            guard isSelected || visibleSelection.count > 1 else { return }
                             let remaining = selectedIDs.filter { $0 != sourceID }
                             setSelectedIDs(isSelected ? remaining + [sourceID] : remaining)
                         }
-                    ))
-                    .disabled(selectedIDs == [sourceID])
-                    .padding(.leading, 16)
+                    )) {
+                        HStack {
+                            Text(source.title)
+                            if let account = source.source?.title {
+                                Text(account).foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                    .toggleStyle(.checkbox)
+                    .disabled(visibleSelection == [sourceID])
                     .accessibilityIdentifier("settings-mcp-source-\(sourceID)")
                 }
             }
         }
-        .toggleStyle(.checkbox)
     }
 
+    @ViewBuilder
     private var writeAndAudit: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Text(L("Agent Write Mode"))
-                Spacer()
-                Picker(L("Agent Write Mode"), selection: Binding(
-                    get: { store.mcpPreferences.writeMode },
-                    set: store.setMCPWriteMode
-                )) {
-                    Text(L("Read Only")).tag(MCPWriteMode.readOnly)
-                    Text(L("Controlled Writes")).tag(MCPWriteMode.readWrite)
-                }
-                .labelsHidden()
-                .pickerStyle(.segmented)
-                .fixedSize()
-                .accessibilityIdentifier("settings-mcp-write-mode")
+        GeneralSettingsRow(
+            title: L("Agent Write Mode"),
+            description: L("Controlled writes apply only to writable sources. Changes require version checks.")
+        ) {
+            Picker(L("Agent Write Mode"), selection: Binding(
+                get: { store.mcpPreferences.writeMode },
+                set: store.setMCPWriteMode
+            )) {
+                Text(L("Read Only")).tag(MCPWriteMode.readOnly)
+                Text(L("Controlled Writes")).tag(MCPWriteMode.readWrite)
             }
-            if store.mcpPreferences.writeMode == .readWrite {
+            .labelsHidden()
+            .pickerStyle(.segmented)
+            .fixedSize()
+            .accessibilityIdentifier("settings-mcp-write-mode")
+        }
+        if store.mcpPreferences.writeMode == .readWrite {
+            Divider()
+            GeneralSettingsRow(
+                title: L("Allow Deleting Events and Reminders"),
+                description: L("Every deletion requires a preview and confirmation.")
+            ) {
                 Toggle(L("Allow Deleting Events and Reminders"), isOn: Binding(
                     get: { store.mcpPreferences.allowsDelete },
-                    set: store.setMCPAllowsDelete
+                    set: { enabled in
+                        if enabled { confirmDeletionAccess = true }
+                        else { store.setMCPAllowsDelete(false) }
+                    }
                 ))
+                .labelsHidden()
+                .toggleStyle(.switch)
                 .accessibilityIdentifier("settings-mcp-allows-delete")
-                Text(L("MCP Delete Warning"))
-                    .font(.caption)
-                    .foregroundStyle(.orange)
-                    .fixedSize(horizontal: false, vertical: true)
+                .alert(L("Allow clients to request deletions?"), isPresented: $confirmDeletionAccess) {
+                    Button(L("Allow Deletion"), role: .destructive) {
+                        store.setMCPAllowsDelete(true)
+                    }
+                    .accessibilityIdentifier("settings-mcp-confirm-delete-access")
+                    Button(L("Cancel"), role: .cancel) {}
+                } message: {
+                    Text(L("MCP Delete Warning"))
+                }
             }
-            Divider()
+        }
+        Divider()
+        GeneralSettingsRow(title: L("Keep MCP Audit Log"), description: L("MCP Audit Log Privacy Note")) {
             Toggle(L("Keep MCP Audit Log"), isOn: Binding(
                 get: { store.mcpPreferences.auditLoggingEnabled },
                 set: store.setMCPAuditLoggingEnabled
             ))
+            .toggleStyle(.switch)
+            .labelsHidden()
             .accessibilityIdentifier("settings-mcp-audit-logging")
-            Text(L("MCP Audit Log Privacy Note"))
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
         }
-        .toggleStyle(.checkbox)
     }
 }
 

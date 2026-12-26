@@ -1,184 +1,257 @@
+import EventKit
 import SwiftUI
 
 struct MenuBarSettingsView: View {
-    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.calendar) private var calendar
     @Environment(\.timeZone) private var timeZone
+    @EnvironmentObject private var navigation: SettingsNavigation
     @ObservedObject var store: SettingsStore
-    var openEventAlerts: () -> Void = {}
-    @State private var availableWidth: CGFloat = .zero
+    private var scene: PreviewScene { navigation.menuBarScene }
+    @State private var editingSeparator = false
+    @State private var customSeparator = ""
+
+    enum PreviewScene: Hashable {
+        case normal, upcoming, focus
+    }
 
     private let clockRenderer = ClockRenderService()
     private let textImageRenderer = MenuBarTextImageRenderer()
+    private var preferences: MenuBarPreferences { store.menuBarPreferences }
 
     var body: some View {
         VStack(spacing: 0) {
-            GroupBox(L("Menu Bar Preview")) {
-                if store.menuBarPreferences.requiresSecondRefresh {
-                    TimelineView(.periodic(from: .now, by: 1)) { context in
-                        previewMenuBarText(at: context.date)
+            preview
+                .padding(.horizontal, 24)
+                .padding(.top, 18)
+                .padding(.bottom, 12)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    displayItems.settingsTarget("menuItems")
+                    extras.settingsTarget("menuExtras")
+                    fontStyleControls.settingsTarget("fontStyle")
+                }
+                .padding(.horizontal, 24)
+                .padding(.vertical, 18)
+            }
+        }
+    }
+
+    private var displayItems: some View {
+        GeneralSettingsSection(L("Display Items")) {
+            SettingsOrderList(order: visibleTokens, name: tokenDisplayName, save: store.reorderTokens) { token in
+                let weatherUnavailable = token == .weather && !preferences.showWeather
+                let enabled = enabledBinding(for: token)
+                Toggle(tokenDisplayName(token), isOn: enabled)
+                    .toggleStyle(.checkbox)
+                    .disabled(weatherUnavailable)
+                    .accessibilityIdentifier("settings-token-\(token.rawValue)")
+                Spacer()
+                if weatherUnavailable {
+                    Button(L("Set up weather…")) {
+                        navigation.open(.weather, from: "order-weather")
                     }
+                    .buttonStyle(.link)
+                    .accessibilityIdentifier("settings-menu-weather")
+                } else if styleOptions(for: token).count > 1 {
+                    stylePicker(for: token)
+                        .frame(width: 184, alignment: .trailing)
+                        .disabled(!enabled.wrappedValue)
+                        .accessibilityLabel(LF("%@ format", tokenDisplayName(token)))
                 } else {
-                    TimelineView(.everyMinute) { context in
-                        previewMenuBarText(at: context.date)
-                    }
+                    Text(L("Shown on holidays")).foregroundStyle(.secondary)
                 }
             }
-            .padding(.horizontal, 30)
-            .padding(.top, 16)
-
-            settingsContent
+            Divider()
+            separatorRow.settingsTarget("separator")
+        }
+        .overlay(alignment: .topTrailing) {
+            Text(L("Drag or use the arrows to reorder")).font(.callout).foregroundStyle(.secondary)
         }
     }
 
-    private var settingsContent: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                Button(action: openEventAlerts) {
-                    HStack(spacing: 6) {
-                        Label(L("Event Alerts"), systemImage: "bell")
-                        Image(systemName: "chevron.right")
-                            .font(.caption)
-                            .accessibilityHidden(true)
+    private var visibleTokens: [DisplayTokenKind] {
+        preferences.tokens.sorted { $0.order < $1.order }.map(\.token)
+            .filter { $0 != .lunar || LocaleFeatureAvailability.showLunarFeatures }
+    }
+
+    private var separatorRow: some View {
+        GeneralSettingsRow(title: L("Separator")) {
+            HStack(spacing: 12) {
+                Picker(L("Separator"), selection: Binding(
+                    get: { preferences.separator },
+                    set: store.setSeparator
+                )) {
+                    Text(L("Space")).tag(" ")
+                    Text(L("No separator")).tag("")
+                    Text(" | ").tag(" | ")
+                    Text(" · ").tag(" · ")
+                    if ![" ", "", " | ", " · "].contains(preferences.separator) {
+                        Text(verbatim: preferences.separator).tag(preferences.separator)
                     }
-                    .frame(minHeight: 24)
-                    .contentShape(Rectangle())
                 }
-                .buttonStyle(.bordered)
+                .labelsHidden()
+                .frame(width: 110, alignment: .trailing)
+                Button(L("Custom…")) {
+                    customSeparator = preferences.separator
+                    editingSeparator = true
+                }
+                .buttonStyle(.link)
+                .popover(isPresented: $editingSeparator) {
+                    VStack(alignment: .leading, spacing: 12) {
+                        TextField(L("Custom separator"), text: $customSeparator)
+                            .textFieldStyle(.roundedBorder)
+                        HStack {
+                            Spacer()
+                            Button(L("Cancel")) { editingSeparator = false }
+                                .keyboardShortcut(.cancelAction)
+                            Button(L("Use separator")) {
+                                store.setSeparator(customSeparator)
+                                editingSeparator = false
+                            }
+                            .keyboardShortcut(.defaultAction)
+                        }
+                    }
+                    .padding(14)
+                    .frame(width: 280)
+                }
+            }
+        }
+    }
+
+    private var extras: some View {
+        GeneralSettingsSection(L("Additional Indicators")) {
+            let title = L("Show tomorrow's make-up workday and holidays within 7 days")
+            GeneralSettingsRow(title: title) {
+                Toggle(title, isOn: Binding(
+                    get: { preferences.showHolidayCountdown },
+                    set: store.setShowHolidayCountdown
+                ))
+                .labelsHidden()
+                .toggleStyle(.switch)
+            } detail: {
+                if preferences.showHolidayCountdown && preferences.workRegionID == nil {
+                    Button(L("Choose a work region…")) {
+                        navigation.open(.region, target: "workRegion", from: "menuExtras")
+                    }
+                    .buttonStyle(.link)
+                }
+            }
+            Divider()
+            GeneralSettingsRow(title: L("Event Alerts")) {
+                Button {
+                    navigation.open(.eventAlerts, target: "indicator", from: "menuAlerts")
+                } label: {
+                    HStack(spacing: 5) {
+                        Text(preferences.showUpcomingIndicator
+                             ? LF("%d minutes before", preferences.upcomingReminderMinutes) : L("Disabled"))
+                        Image(systemName: "chevron.right").font(.caption)
+                    }
+                }
+                .buttonStyle(.link)
+                .accessibilityLabel(L("Event Alerts"))
                 .accessibilityIdentifier("settings-openEventAlerts")
-
-                GroupBox(L("Font Style")) {
-                    fontStyleControls
-                }
-
-                GroupBox(L("Basic Settings")) {
-                    VStack(alignment: .leading, spacing: 12) {
-                        Toggle(L("Show tomorrow's make-up workday and holidays within 7 days"), isOn: Binding(
-                            get: { store.menuBarPreferences.showHolidayCountdown },
-                            set: store.setShowHolidayCountdown
-                        ))
-                        .toggleStyle(.checkbox)
-                        if usesCompactLayout {
-                            Text(L("Separator"))
-
-                            TextField(L("Space"), text: separatorBinding)
-                                .textFieldStyle(.roundedBorder)
-                                .frame(maxWidth: 120, alignment: .leading)
-                        } else {
-                            HStack {
-                                Text(L("Separator"))
-                                Spacer()
-                                TextField(L("Space"), text: separatorBinding)
-                                    .textFieldStyle(.roundedBorder)
-                                    .frame(width: 80)
-                            }
-                        }
-                    }
-                }
-
-                GroupBox(L("Display Items")) {
-                    VStack(alignment: .leading, spacing: 12) {
-                        ForEach(sortedTokens) { token in
-                            let weatherControlsDisabled = token.token == .weather && !store.menuBarPreferences.showWeather
-
-                            if usesCompactLayout {
-                                VStack(alignment: .leading, spacing: 10) {
-                                    Toggle(tokenDisplayName(token.token), isOn: enabledBinding(for: token.token))
-                                        .toggleStyle(.checkbox)
-                                        .disabled(weatherControlsDisabled)
-
-                                    HStack(alignment: .center, spacing: 12) {
-                                        if styleOptions(for: token.token).count > 1 {
-                                            stylePicker(for: token.token)
-                                                .frame(maxWidth: 160, alignment: .leading)
-                                                .disabled(weatherControlsDisabled)
-                                        }
-
-                                        Spacer(minLength: 0)
-
-                                        movementButtons(for: token)
-                                    }
-
-                                    if weatherControlsDisabled {
-                                        Text(L("Enable Weather First"))
-                                            .font(.system(size: 11))
-                                            .foregroundStyle(.secondary)
-                                    }
-                                }
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                            } else {
-                                HStack(spacing: 12) {
-                                    Toggle(tokenDisplayName(token.token), isOn: enabledBinding(for: token.token))
-                                        .toggleStyle(.checkbox)
-                                        .frame(width: 120, alignment: .leading)
-                                        .disabled(weatherControlsDisabled)
-
-                                    if styleOptions(for: token.token).count > 1 {
-                                        stylePicker(for: token.token)
-                                            .frame(width: 120)
-                                            .disabled(weatherControlsDisabled)
-                                    }
-
-                                    if weatherControlsDisabled {
-                                        Text(L("Enable Weather First"))
-                                            .font(.system(size: 11))
-                                            .foregroundStyle(.secondary)
-                                    }
-
-                                    Spacer(minLength: 0)
-
-                                    movementButtons(for: token)
-                                }
-                            }
-                        }
-
-                        pomodoroDisplayItem
-                    }
-                }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 30)
-            .padding(.vertical, 24)
-            .background {
-                GeometryReader { proxy in
-                    Color.clear
-                        .preference(key: MenuBarSettingsContentWidthKey.self, value: proxy.size.width)
+            .settingsTarget("menuAlerts")
+            Divider()
+            GeneralSettingsRow(title: L("Pomodoro"), description: L("Pomodoro Menu Bar Display Hint")) {
+                HStack(spacing: 12) {
+                    Picker(L("Pomodoro display format"), selection: Binding(
+                        get: { store.pomodoroPreferences.menuBarStyle },
+                        set: store.setPomodoroMenuBarStyle
+                    )) {
+                        ForEach(PomodoroMenuBarStyle.allCases) { style in
+                            let prefs = PomodoroPreferences(isEnabled: true, menuBarStyle: style, reminders: .default)
+                            Text(PomodoroMenuBarFormatter.suffix(for: Self.sampleTimer, preferences: prefs) ?? L("Countdown"))
+                                .tag(style)
+                        }
+                    }
+                    .labelsHidden()
+                    .frame(width: 132, alignment: .trailing)
+                    Button(store.pomodoroPreferences.isEnabled ? L("Manage") : L("Go to enable")) {
+                        navigation.open(.pomodoro, from: "menuExtras")
+                    }
+                    .buttonStyle(.link)
                 }
             }
         }
-        .onPreferenceChange(MenuBarSettingsContentWidthKey.self) { availableWidth = $0 }
     }
 
-    private var sortedTokens: [DisplayTokenPreference] {
-        store.menuBarPreferences.tokens.sorted { $0.order < $1.order }
+    private var preview: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                ViewThatFits(in: .horizontal) {
+                    HStack {
+                        Text(L("Menu Bar Preview")).fontWeight(.semibold)
+                        Text(L("Sample")).foregroundStyle(.secondary).font(.callout)
+                    }
+                    Text(L("Sample")).fontWeight(.semibold)
+                }
+                Spacer()
+                Picker(L("Preview scenario"), selection: $navigation.menuBarScene) {
+                    Text(L("Normal")).tag(PreviewScene.normal)
+                    Text(L("Upcoming event")).tag(PreviewScene.upcoming)
+                    Text(L("Focusing")).tag(PreviewScene.focus)
+                }
+                .labelsHidden()
+                .pickerStyle(.segmented)
+                .fixedSize()
+                .accessibilityIdentifier("settings-menu-preview-scene")
+            }
+            if preferences.requiresSecondRefresh {
+                TimelineView(.periodic(from: .now, by: 1)) { context in
+                    previewMenuBarText(at: context.date)
+                }
+            } else {
+                TimelineView(.everyMinute) { context in
+                    previewMenuBarText(at: context.date)
+                }
+            }
+            if scene == .focus && !store.pomodoroPreferences.isEnabled {
+                HStack {
+                    Text(L("Pomodoro is off.")).foregroundStyle(.secondary)
+                    Button(L("Go to enable")) { navigation.open(.pomodoro, from: "menuExtras") }
+                        .buttonStyle(.link)
+                }
+            } else if scene == .upcoming && MenuBarEventSources(preferences)?.calendarIDs == nil {
+                HStack {
+                    Text(L("Turn on the menu bar indicator and include a calendar.")).foregroundStyle(.secondary)
+                    Button(L("Check settings")) {
+                        navigation.open(.eventAlerts, target: "indicator", from: "menuExtras")
+                    }
+                    .buttonStyle(.link)
+                }
+            }
+        }
     }
 
-    private var separatorBinding: Binding<String> {
-        Binding(
-            get: { store.menuBarPreferences.separator },
-            set: { store.setSeparator($0) }
-        )
+    private static let sampleTimer = PomodoroTimerController.State(
+        phase: .focus, remainingSeconds: 18 * 60 + 42,
+        totalSeconds: PomodoroTimerController.focusDuration, completedFocusCount: 1, isPaused: false
+    )
+
+    // A detached sample exercises the same title privacy, timing and indicator rules as the status item.
+    private static let previewStore = EKEventStore()
+
+    func previewIndicator(at now: Date, calendar: Calendar) -> MenuBarEventIndicator? {
+        guard MenuBarEventSources(preferences)?.calendarIDs != nil else { return nil }
+        let event = EKEvent(eventStore: Self.previewStore)
+        event.calendar = EKCalendar(for: .event, eventStore: Self.previewStore)
+        event.calendar.color = .systemBlue
+        event.title = L("Design review")
+        event.startDate = now.addingTimeInterval(4 * 60)
+        event.endDate = event.startDate.addingTimeInterval(30 * 60)
+        event.timeZone = calendar.timeZone
+        return MenuBarEventIndicator.make(items: [.event(event)], now: now, calendar: calendar, preferences: preferences)
     }
 
-    private var pomodoroEnabledBinding: Binding<Bool> {
-        Binding(
-            get: { store.pomodoroPreferences.isEnabled },
-            set: { store.setPomodoroEnabled($0) }
-        )
+    func previewText(at now: Date, calendar: Calendar, timeZone: TimeZone, scene: PreviewScene = .normal) -> String {
+        let indicator = scene == .upcoming ? previewIndicator(at: now, calendar: calendar) : nil
+        return previewText(at: now, calendar: calendar, timeZone: timeZone, scene: scene, indicator: indicator)
     }
 
-    private var pomodoroStyleBinding: Binding<PomodoroMenuBarStyle> {
-        Binding(
-            get: { store.pomodoroPreferences.menuBarStyle },
-            set: { store.setPomodoroMenuBarStyle($0) }
-        )
-    }
-
-    private var usesCompactLayout: Bool {
-        availableWidth > 0 && availableWidth < 500
-    }
-
-    func previewText(at now: Date, calendar: Calendar, timeZone: TimeZone) -> String {
+    private func previewText(
+        at now: Date, calendar: Calendar, timeZone: TimeZone, scene: PreviewScene, indicator: MenuBarEventIndicator?
+    ) -> String {
         let factory = CalendarDayFactory(calendar: calendar, registry: .live)
         let day = try? factory.makeDay(for: now, displayedMonth: now, preferences: store.menuBarPreferences)
 
@@ -198,19 +271,13 @@ struct MenuBarSettingsView: View {
             )
         )
 
-        let pomodoroState = PomodoroTimerController.State(
-            phase: .focus,
-            remainingSeconds: 18 * 60 + 42,
-            totalSeconds: PomodoroTimerController.focusDuration,
-            completedFocusCount: 1,
-            isPaused: false
-        )
-
         let hint = MenuBarViewModel.holidayHintText(
-            at: now, preferences: store.menuBarPreferences, calendar: calendar, registry: .live
+            at: now, preferences: preferences, calendar: calendar, registry: .live
         )
-        let suffix = PomodoroMenuBarFormatter.suffix(for: pomodoroState, preferences: store.pomodoroPreferences)
-        return [baseText, hint, suffix].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: "  ")
+        let suffix = scene == .focus
+            ? PomodoroMenuBarFormatter.suffix(for: Self.sampleTimer, preferences: store.pomodoroPreferences)
+            : nil
+        return [baseText, hint, indicator?.countdownText, suffix].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: "  ")
     }
 
     private static let previewWeatherDescriptor = WeatherDescriptor(
@@ -230,176 +297,66 @@ struct MenuBarSettingsView: View {
     }
 
     private func previewMenuBarText(at date: Date) -> some View {
-        let text = previewText(at: date, calendar: calendar, timeZone: timeZone)
-        let renderResult = textImageRenderer.render(text: text, style: textStyle, indicator: nil)
-
-        return ScrollView(.horizontal) {
-            previewImage(for: renderResult)
-                .padding(.horizontal, 10)
-                .frame(height: 28)
-                .accessibilityLabel(text)
+        let indicator = scene == .upcoming ? previewIndicator(at: date, calendar: calendar) : nil
+        let text = previewText(at: date, calendar: calendar, timeZone: timeZone, scene: scene, indicator: indicator)
+        let rendered = textImageRenderer.render(text: text, style: textStyle, indicator: indicator)
+        return GeometryReader { geometry in
+            ScrollView(.horizontal) {
+                Group {
+                    if text.isEmpty && indicator == nil {
+                        Text(L("No items to display")).foregroundStyle(.secondary)
+                    } else {
+                        Image(nsImage: rendered.image)
+                            .renderingMode(rendered.usesTemplateColor ? .template : .original)
+                            .overlay {
+                                if let dots = rendered.indicatorOverlayImage {
+                                    Image(nsImage: dots).renderingMode(.original)
+                                }
+                            }
+                            .accessibilityLabel([text, indicator?.tooltipText].compactMap { $0 }.joined(separator: " "))
+                    }
+                }
+                .padding(.horizontal, 12)
+                .frame(minWidth: geometry.size.width, minHeight: geometry.size.height)
+            }
         }
-        .frame(height: 28)
-        .background(previewBackgroundColor, in: .rect(cornerRadius: 8))
+        .frame(height: 40)
+        .background(Color(nsColor: .controlBackgroundColor), in: .rect(cornerRadius: 8))
         .overlay {
-            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                .strokeBorder(previewBorderColor, lineWidth: 0.5)
+            RoundedRectangle(cornerRadius: 8).strokeBorder(.separator, lineWidth: 0.5)
         }
-        .shadow(color: previewShadowColor, radius: 2, y: 1)
-    }
-
-    @ViewBuilder
-    private func previewImage(for renderResult: MenuBarTextImageRenderResult) -> some View {
-        let image = Image(nsImage: renderResult.image)
-
-        if renderResult.usesTemplateColor {
-            image
-                .renderingMode(.template)
-                .foregroundStyle(previewTemplateForegroundColor)
-        } else {
-            image
-                .renderingMode(.original)
-        }
-    }
-
-    private var previewBackgroundColor: Color {
-        colorScheme == .dark
-            ? Color(red: 0.16, green: 0.17, blue: 0.20)
-            : Color.white
-    }
-
-    private var previewBorderColor: Color {
-        colorScheme == .dark
-            ? Color.white.opacity(0.08)
-            : Color.black.opacity(0.08)
-    }
-
-    private var previewShadowColor: Color {
-        colorScheme == .dark
-            ? Color.black.opacity(0.18)
-            : Color.black.opacity(0.06)
-    }
-
-    private var previewTemplateForegroundColor: Color {
-        colorScheme == .dark
-            ? Color.white.opacity(0.96)
-            : Color.black.opacity(0.88)
     }
 
     private var fontStyleControls: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            if usesCompactLayout {
-                VStack(alignment: .leading, spacing: 10) {
-                    Toggle(L("Bold"), isOn: boldBinding)
-                        .toggleStyle(.checkbox)
-
-                    textColorControl
-                    fillColorControl
-                    resetStyleButton
-                }
-            } else {
-                HStack(alignment: .center, spacing: 16) {
-                    Toggle(L("Bold"), isOn: boldBinding)
-                        .toggleStyle(.checkbox)
-
-                    textColorControl
-                    fillColorControl
-
-                    Spacer(minLength: 0)
-
-                    resetStyleButton
+        GeneralSettingsSection(L("Font Style")) {
+            GeneralSettingsRow(title: L("Bold")) {
+                Toggle(L("Bold"), isOn: boldBinding).labelsHidden()
+            }
+            Divider()
+            GeneralSettingsRow(title: L("Custom Text Color")) {
+                HStack(spacing: 10) {
+                    if textStyle.foregroundColorHex != nil {
+                        ColorPicker(L("Text Color"), selection: textColorBinding).labelsHidden()
+                    }
+                    Toggle(L("Custom Text Color"), isOn: customTextColorBinding).labelsHidden()
                 }
             }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private var pomodoroDisplayItem: some View {
-        Group {
-            if usesCompactLayout {
-                VStack(alignment: .leading, spacing: 10) {
-                    Toggle(L("Pomodoro"), isOn: pomodoroEnabledBinding)
-                        .toggleStyle(.checkbox)
-
-                    pomodoroStylePicker
-
-                    Text(L("Pomodoro Menu Bar Display Hint"))
-                        .font(.system(size: 11))
-                        .foregroundStyle(.secondary)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            } else {
-                HStack(spacing: 12) {
-                    Toggle(L("Pomodoro"), isOn: pomodoroEnabledBinding)
-                        .toggleStyle(.checkbox)
-                        .frame(width: 120, alignment: .leading)
-
-                    pomodoroStylePicker
-                        .frame(width: 120)
-
-                    Text(L("Pomodoro Menu Bar Display Hint"))
-                        .font(.system(size: 11))
-                        .foregroundStyle(.secondary)
-
-                    Spacer(minLength: 0)
+            Divider()
+            GeneralSettingsRow(title: L("Filled Background")) {
+                HStack(spacing: 10) {
+                    if textStyle.usesFilledBackground {
+                        ColorPicker(L("Fill Color"), selection: fillColorBinding).labelsHidden()
+                    }
+                    Toggle(L("Filled Background"), isOn: filledBackgroundBinding).labelsHidden()
                 }
             }
+            Divider()
+            Button(L("Reset Font Style"), action: store.resetMenuBarTextStyle)
+                .buttonStyle(.link)
+                .disabled(textStyle == .default)
+                .frame(minHeight: 44)
         }
-    }
-
-    private var pomodoroStylePicker: some View {
-        Picker(L("Style"), selection: pomodoroStyleBinding) {
-            ForEach(PomodoroMenuBarStyle.allCases) { style in
-                Text(pomodoroStylePreview(style)).tag(style)
-            }
-        }
-        .labelsHidden()
-        .disabled(!store.pomodoroPreferences.isEnabled)
-    }
-
-    private func pomodoroStylePreview(_ style: PomodoroMenuBarStyle) -> String {
-        let sampleState = PomodoroTimerController.State(
-            phase: .focus,
-            remainingSeconds: 18 * 60 + 42,
-            totalSeconds: PomodoroTimerController.focusDuration,
-            completedFocusCount: 1,
-            isPaused: false
-        )
-        let prefs = PomodoroPreferences(isEnabled: true, menuBarStyle: style, reminders: .default)
-        return PomodoroMenuBarFormatter.suffix(for: sampleState, preferences: prefs) ?? L("Countdown")
-    }
-
-    private var textColorControl: some View {
-        HStack(spacing: 8) {
-            Toggle(L("Custom Text Color"), isOn: customTextColorBinding)
-                .toggleStyle(.checkbox)
-
-            ColorPicker(L("Text Color"), selection: textColorBinding)
-                .labelsHidden()
-                .disabled(textStyle.foregroundColorHex == nil)
-        }
-    }
-
-    private var fillColorControl: some View {
-        HStack(spacing: 8) {
-            Toggle(L("Filled Background"), isOn: filledBackgroundBinding)
-                .toggleStyle(.checkbox)
-
-            ColorPicker(L("Fill Color"), selection: fillColorBinding)
-                .labelsHidden()
-                .disabled(!textStyle.usesFilledBackground)
-        }
-    }
-
-    private var resetStyleButton: some View {
-        Button {
-            store.resetMenuBarTextStyle()
-        } label: {
-            Image(systemName: "arrow.counterclockwise")
-        }
-        .buttonStyle(.borderless)
-        .help(L("Reset Font Style"))
-        .accessibilityLabel(L("Reset Font Style"))
+        .toggleStyle(.switch)
     }
 
     private var boldBinding: Binding<Bool> {
@@ -577,24 +534,10 @@ struct MenuBarSettingsView: View {
             let day = try? factory.makeDay(for: now, displayedMonth: now, preferences: store.menuBarPreferences)
             return day?.badges.first?.text ?? L("Holiday")
         case .weather:
-            return weatherStylePreviewText(style)
-        }
-    }
-
-    private func weatherStylePreviewText(_ style: DisplayTokenStyle) -> String {
-        switch style {
-        case .weatherConditionTemperature:
-            return L("Weather Format Condition Temperature")
-        case .weatherTemperaturePM25:
-            return L("Weather Format Temperature PM25")
-        case .weatherTemperatureAQI:
-            return L("Weather Format Temperature AQI")
-        case .weatherFeelsLike:
-            return L("Weather Format Feels Like")
-        case .weatherTemperature, .short:
-            return L("Weather Format Temperature")
-        default:
-            return L("Weather Format Temperature")
+            var sample = preferences
+            sample.showWeather = true
+            sample.tokens = [DisplayTokenPreference(token: .weather, isEnabled: true, order: 0, style: style)]
+            return MenuBarViewModel.menuBarWeatherText(for: Self.previewWeatherDescriptor, preferences: sample) ?? L("Weather")
         }
     }
 
@@ -615,34 +558,6 @@ struct MenuBarSettingsView: View {
         }
     }
 
-    @ViewBuilder
-    private func movementButtons(for token: DisplayTokenPreference) -> some View {
-        HStack(spacing: 8) {
-            Button {
-                store.moveToken(token.token, by: -1)
-            } label: {
-                Image(systemName: "arrow.up")
-            }
-            .buttonStyle(.borderless)
-            .disabled(token.order == 0)
-
-            Button {
-                store.moveToken(token.token, by: 1)
-            } label: {
-                Image(systemName: "arrow.down")
-            }
-            .buttonStyle(.borderless)
-            .disabled(token.order == sortedTokens.count - 1)
-        }
-    }
-}
-
-private struct MenuBarSettingsContentWidthKey: PreferenceKey {
-    static let defaultValue: CGFloat = .zero
-
-    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
-        value = nextValue()
-    }
 }
 
 private extension Color {

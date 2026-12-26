@@ -180,6 +180,26 @@ final class SettingsStore: ObservableObject {
         persistMenuBarPreferences()
     }
 
+    func reorderTokens(_ tokens: [DisplayTokenKind]) {
+        let current = menuBarPreferences.tokens.sorted { $0.order < $1.order }
+        guard let order = reordered(current.map(\.token), with: tokens) else { return }
+        menuBarPreferences.tokens = order.enumerated().compactMap { index, kind in
+            guard var preference = current.first(where: { $0.token == kind }) else { return nil }
+            preference.order = index
+            return preference
+        }
+        persistMenuBarPreferences()
+    }
+
+    // Leave slots for language-specific items intact when they are not shown.
+    private func reordered<Item: Hashable>(_ current: [Item], with visible: [Item]) -> [Item]? {
+        let items = Set(visible)
+        guard items.count == visible.count, items.isSubset(of: Set(current)) else { return nil }
+        var replacement = visible.makeIterator()
+        let result = current.map { items.contains($0) ? (replacement.next() ?? $0) : $0 }
+        return result == current ? nil : result
+    }
+
     func setSeparator(_ separator: String) {
         var prefs = menuBarPreferences
         prefs.separator = separator
@@ -302,6 +322,30 @@ final class SettingsStore: ObservableObject {
         persistMenuBarPreferences()
     }
 
+    /// Only restore fields the preset controls. Changes made elsewhere survive undo.
+    @discardableResult
+    func undoPanelPreset(_ preset: PanelPreset, previous: MenuBarPreferences) -> Bool {
+        var restored = menuBarPreferences
+        restored.showEvents = previous.showEvents
+        restored.showUpcomingSection = previous.showUpcomingSection
+        restored.showRemindersBoard = previous.showRemindersBoard
+        restored.showWeather = previous.showWeather
+        restored.showAlmanac = previous.showAlmanac
+        restored.panelOrder = previous.panelOrder
+        if preset == .office {
+            restored.showCalendarEvents = previous.showCalendarEvents
+            restored.showReminders = previous.showReminders
+            restored.showUpcomingIndicator = previous.showUpcomingIndicator
+            restored.eventListMode = previous.eventListMode
+        }
+        var expected = restored
+        expected.apply(preset)
+        guard expected == menuBarPreferences else { return false }
+        menuBarPreferences = restored
+        persistMenuBarPreferences()
+        return true
+    }
+
     func applyPanelPreset(_ preset: PanelPreset) {
         menuBarPreferences.apply(preset)
         persistMenuBarPreferences()
@@ -311,6 +355,12 @@ final class SettingsStore: ObservableObject {
         var order = menuBarPreferences.panelOrder
         guard let index = order.firstIndex(of: module), order.indices.contains(index + delta) else { return }
         order.swapAt(index, index + delta)
+        menuBarPreferences.panelOrder = order
+        persistMenuBarPreferences()
+    }
+
+    func reorderPanelModules(_ modules: [PanelModule]) {
+        guard let order = reordered(menuBarPreferences.panelOrder, with: modules) else { return }
         menuBarPreferences.panelOrder = order
         persistMenuBarPreferences()
     }
@@ -372,32 +422,40 @@ final class SettingsStore: ObservableObject {
         persistMenuBarPreferences()
     }
 
-    func setCalendarEnabled(_ enabled: Bool, calendarID: String, allCalendarIDs: [String] = []) {
-        let hasAllCalendarIDs = !allCalendarIDs.isEmpty
-        var ids = menuBarPreferences.enabledCalendarIDs
-
-        if hasAllCalendarIDs && ids.isEmpty {
-            ids = allCalendarIDs
-        }
-
+    // [] means all sources, including future ones. Never turn the last visible
+    // deselection into "all", even if a previously selected account disappeared.
+    private func setSourceEnabled(
+        _ enabled: Bool,
+        calendarID: String,
+        allIDs: [String],
+        selection: WritableKeyPath<MenuBarPreferences, [String]>
+    ) {
+        let saved = menuBarPreferences[keyPath: selection]
+        var ids = saved.isEmpty ? allIDs : saved
         if enabled {
-            if !ids.contains(calendarID) {
-                ids.append(calendarID)
-            }
+            if !ids.contains(calendarID) { ids.append(calendarID) }
         } else {
             ids.removeAll { $0 == calendarID }
         }
-
-        var prefs = menuBarPreferences
-        if hasAllCalendarIDs && Set(ids) == Set(allCalendarIDs) {
-            prefs.enabledCalendarIDs = []
-        } else if hasAllCalendarIDs {
-            prefs.enabledCalendarIDs = allCalendarIDs.filter { ids.contains($0) }
-        } else {
-            prefs.enabledCalendarIDs = ids
+        if !allIDs.isEmpty {
+            let selected = Set(ids)
+            ids = allIDs.filter { selected.contains($0) }
+            guard !ids.isEmpty else { return }
+            if ids.count == allIDs.count { ids = [] }
         }
-        menuBarPreferences = prefs
+        guard ids != saved else { return }
+        menuBarPreferences[keyPath: selection] = ids
         persistMenuBarPreferences()
+    }
+
+    func selectAllSources(_ selection: WritableKeyPath<MenuBarPreferences, [String]>) {
+        guard !menuBarPreferences[keyPath: selection].isEmpty else { return }
+        menuBarPreferences[keyPath: selection] = []
+        persistMenuBarPreferences()
+    }
+
+    func setCalendarEnabled(_ enabled: Bool, calendarID: String, allCalendarIDs: [String] = []) {
+        setSourceEnabled(enabled, calendarID: calendarID, allIDs: allCalendarIDs, selection: \.enabledCalendarIDs)
     }
 
     func setShowReminders(_ enabled: Bool) {
@@ -457,6 +515,9 @@ final class SettingsStore: ObservableObject {
 
     func setMCPWriteMode(_ mode: MCPWriteMode) {
         var preferences = mcpPreferences
+        if mode == .readOnly || preferences.writeMode == .readOnly {
+            preferences.allowsDelete = false
+        }
         preferences.writeMode = mode
         mcpPreferences = preferences
         persistMCPPreferences()
@@ -464,7 +525,7 @@ final class SettingsStore: ObservableObject {
 
     func setMCPAllowsDelete(_ enabled: Bool) {
         var preferences = mcpPreferences
-        preferences.allowsDelete = enabled
+        preferences.allowsDelete = enabled && preferences.writeMode == .readWrite
         mcpPreferences = preferences
         persistMCPPreferences()
     }
@@ -650,87 +711,15 @@ final class SettingsStore: ObservableObject {
     }
 
     func setUpcomingCalendarEnabled(_ enabled: Bool, calendarID: String, allCalendarIDs: [String] = []) {
-        let hasAllCalendarIDs = !allCalendarIDs.isEmpty
-        var ids = menuBarPreferences.upcomingEnabledCalendarIDs
-
-        if hasAllCalendarIDs && ids.isEmpty {
-            ids = allCalendarIDs
-        }
-
-        if enabled {
-            if !ids.contains(calendarID) {
-                ids.append(calendarID)
-            }
-        } else {
-            ids.removeAll { $0 == calendarID }
-        }
-
-        var prefs = menuBarPreferences
-        if hasAllCalendarIDs && Set(ids) == Set(allCalendarIDs) {
-            prefs.upcomingEnabledCalendarIDs = []
-        } else if hasAllCalendarIDs {
-            prefs.upcomingEnabledCalendarIDs = allCalendarIDs.filter { ids.contains($0) }
-        } else {
-            prefs.upcomingEnabledCalendarIDs = ids
-        }
-        menuBarPreferences = prefs
-        persistMenuBarPreferences()
+        setSourceEnabled(enabled, calendarID: calendarID, allIDs: allCalendarIDs, selection: \.upcomingEnabledCalendarIDs)
     }
 
     func setUpcomingReminderCalendarEnabled(_ enabled: Bool, calendarID: String, allCalendarIDs: [String] = []) {
-        let hasAllCalendarIDs = !allCalendarIDs.isEmpty
-        var ids = menuBarPreferences.upcomingEnabledReminderCalendarIDs
-
-        if hasAllCalendarIDs && ids.isEmpty {
-            ids = allCalendarIDs
-        }
-
-        if enabled {
-            if !ids.contains(calendarID) {
-                ids.append(calendarID)
-            }
-        } else {
-            ids.removeAll { $0 == calendarID }
-        }
-
-        var prefs = menuBarPreferences
-        if hasAllCalendarIDs && Set(ids) == Set(allCalendarIDs) {
-            prefs.upcomingEnabledReminderCalendarIDs = []
-        } else if hasAllCalendarIDs {
-            prefs.upcomingEnabledReminderCalendarIDs = allCalendarIDs.filter { ids.contains($0) }
-        } else {
-            prefs.upcomingEnabledReminderCalendarIDs = ids
-        }
-        menuBarPreferences = prefs
-        persistMenuBarPreferences()
+        setSourceEnabled(enabled, calendarID: calendarID, allIDs: allCalendarIDs, selection: \.upcomingEnabledReminderCalendarIDs)
     }
 
     func setReminderCalendarEnabled(_ enabled: Bool, calendarID: String, allCalendarIDs: [String] = []) {
-        let hasAllCalendarIDs = !allCalendarIDs.isEmpty
-        var ids = menuBarPreferences.enabledReminderCalendarIDs
-
-        if hasAllCalendarIDs && ids.isEmpty {
-            ids = allCalendarIDs
-        }
-
-        if enabled {
-            if !ids.contains(calendarID) {
-                ids.append(calendarID)
-            }
-        } else {
-            ids.removeAll { $0 == calendarID }
-        }
-
-        var prefs = menuBarPreferences
-        if hasAllCalendarIDs && Set(ids) == Set(allCalendarIDs) {
-            prefs.enabledReminderCalendarIDs = []
-        } else if hasAllCalendarIDs {
-            prefs.enabledReminderCalendarIDs = allCalendarIDs.filter { ids.contains($0) }
-        } else {
-            prefs.enabledReminderCalendarIDs = ids
-        }
-        menuBarPreferences = prefs
-        persistMenuBarPreferences()
+        setSourceEnabled(enabled, calendarID: calendarID, allIDs: allCalendarIDs, selection: \.enabledReminderCalendarIDs)
     }
 
     /// Controls the reminder list entry in the calendar footer.
@@ -747,31 +736,7 @@ final class SettingsStore: ObservableObject {
         calendarID: String,
         allCalendarIDs: [String] = []
     ) {
-        let hasAllCalendarIDs = !allCalendarIDs.isEmpty
-        var ids = menuBarPreferences.boardEnabledReminderCalendarIDs
-
-        if hasAllCalendarIDs && ids.isEmpty {
-            ids = allCalendarIDs
-        }
-
-        if enabled {
-            if !ids.contains(calendarID) {
-                ids.append(calendarID)
-            }
-        } else {
-            ids.removeAll { $0 == calendarID }
-        }
-
-        var prefs = menuBarPreferences
-        if hasAllCalendarIDs && Set(ids) == Set(allCalendarIDs) {
-            prefs.boardEnabledReminderCalendarIDs = []
-        } else if hasAllCalendarIDs {
-            prefs.boardEnabledReminderCalendarIDs = allCalendarIDs.filter { ids.contains($0) }
-        } else {
-            prefs.boardEnabledReminderCalendarIDs = ids
-        }
-        menuBarPreferences = prefs
-        persistMenuBarPreferences()
+        setSourceEnabled(enabled, calendarID: calendarID, allIDs: allCalendarIDs, selection: \.boardEnabledReminderCalendarIDs)
     }
 
     /// Sets the board grouping mode.
@@ -802,6 +767,14 @@ final class SettingsStore: ObservableObject {
     func setBoardColorMode(_ mode: RemindersBoardColorMode) {
         var prefs = menuBarPreferences
         prefs.boardColorMode = mode
+        menuBarPreferences = prefs
+        persistMenuBarPreferences()
+    }
+
+    func restoreBoardColors(_ colors: BoardColorPreferences, preset: BoardColorPreset) {
+        var prefs = menuBarPreferences
+        prefs.boardColorPreferences = colors
+        prefs.boardColorPreset = preset
         menuBarPreferences = prefs
         persistMenuBarPreferences()
     }

@@ -7,7 +7,7 @@ struct GlobalShortcutSettingsView: View {
         GeneralSettingsSection(L("Global Shortcuts")) {
             ForEach(GlobalShortcutAction.allCases, id: \.self) { action in
                 if action != .togglePopover { Divider() }
-                GeneralSettingsRow(title: action.title, description: action.hint) {
+                GeneralSettingsRow(title: action.title) {
                     Picker(action.title, selection: Binding(
                         get: { controller.shortcuts[action] },
                         set: { controller.setShortcut($0, for: action) }
@@ -21,7 +21,8 @@ struct GlobalShortcutSettingsView: View {
                         }
                     }
                     .labelsHidden()
-                    .frame(width: 160)
+                    .frame(width: 160, alignment: .trailing)
+                    .help(action.hint)
                     .accessibilityIdentifier("global-shortcut-\(action.rawValue)")
                 } detail: {
                     if let shortcut = controller.unavailable[action] {
@@ -30,6 +31,9 @@ struct GlobalShortcutSettingsView: View {
                                 .font(.system(size: 11))
                                 .foregroundStyle(.red)
                                 .fixedSize(horizontal: false, vertical: true)
+                            if let current = controller.shortcuts[action], current != shortcut {
+                                Text(LF("%@ remains active.", current.title)).font(.callout)
+                            }
                             Button(L("Retry")) {
                                 controller.setShortcut(shortcut, for: action)
                             }

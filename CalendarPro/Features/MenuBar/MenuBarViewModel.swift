@@ -149,7 +149,8 @@ final class MenuBarViewModel: ObservableObject {
             .filter { !$0.isEmpty }
             .joined(separator: "  ")
 
-        fetchWeatherIfNeeded(with: prefs, currentDate: currentDate)
+        // A queued preference update may still describe the previous location mode.
+        fetchWeatherIfNeeded(with: settingsStore.menuBarPreferences, currentDate: currentDate)
     }
 
     private func holidayHint(at now: Date, preferences: MenuBarPreferences) -> String? {
@@ -203,7 +204,7 @@ final class MenuBarViewModel: ObservableObject {
     private func fetchWeatherIfNeeded(with prefs: MenuBarPreferences, currentDate: Date) {
         let weatherTokenEnabled = prefs.tokens.contains(where: { $0.token == .weather && $0.isEnabled })
 
-        guard prefs.showWeather && weatherTokenEnabled else {
+        guard prefs.canFetchWeather && weatherTokenEnabled else {
             cancelWeatherFetch()
             weatherNextRefreshDate = .distantPast
             weatherFailureCount = 0
@@ -241,13 +242,14 @@ final class MenuBarViewModel: ObservableObject {
         let requestDate = currentDate
         let service = weatherService
         weatherFetchTask = Task {
+            guard !Task.isCancelled else { return }
             let descriptor = await service.fetchCurrentWeather()
             await MainActor.run { [weak self] in
-                guard let self else { return }
+                guard let self, !Task.isCancelled else { return }
                 self.weatherFetchTask = nil
                 let latestPrefs = self.settingsStore.menuBarPreferences
                 let latestWeatherTokenEnabled = latestPrefs.tokens.contains(where: { $0.token == .weather && $0.isEnabled })
-                guard latestPrefs.showWeather && latestWeatherTokenEnabled else { return }
+                guard latestPrefs.canFetchWeather && latestWeatherTokenEnabled else { return }
                 guard self.weatherService.manualLocation == expectedLocation else { return }
                 guard self.weatherService.providerConfiguration == expectedProviderConfiguration else { return }
 

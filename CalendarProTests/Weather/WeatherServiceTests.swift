@@ -483,6 +483,27 @@ final class WeatherServiceTests: XCTestCase {
         XCTAssertEqual(airQualityRequests.snapshot, 1)
     }
 
+    func testCancelledRefreshDoesNotStartAutomaticLocation() async {
+        struct UnexpectedResolver: WeatherLocationResolving {
+            func resolveCurrentLocation() async -> ResolvedWeatherLocation? {
+                XCTFail("A cancelled refresh must not request system location.")
+                return nil
+            }
+        }
+
+        WeatherMockURLProtocol.requestHandler = { _ in
+            XCTFail("A cancelled refresh must not fall back to IP location.")
+            throw URLError(.cancelled)
+        }
+        let service = WeatherService(session: makeSession(), locationResolver: UnexpectedResolver())
+        let cancelled = Task {
+            withUnsafeCurrentTask { $0?.cancel() }
+            return await service.fetchCurrentWeather()
+        }
+        let result = await cancelled.value
+        XCTAssertEqual(result, .empty)
+    }
+
     func testWeatherServiceCancelsInFlightSnapshotBeforeRetrying() async {
         let firstRequestStarted = expectation(description: "first request started")
         StallingWeatherURLProtocol.mode = .stall

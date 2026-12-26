@@ -40,9 +40,10 @@ final class MCPSettingsUITests: XCTestCase {
         try Data(original.utf8).write(to: url)
         let (app, settings) = try openMCPSettings(suite: suite, home: home)
         let migrate = settings.buttons["settings-mcp-migrate-codex"]
-        let toggle = settings.checkBoxes["settings-mcp-client-codex"]
+        scrollToClients(settings)
+        let action = settings.buttons["settings-mcp-client-codex"]
         XCTAssertTrue(settings.staticTexts["已配置（自定义）"].waitForExistence(timeout: 5))
-        XCTAssertEqual(toggle.value as? Int, 1)
+        XCTAssertEqual(action.label, "移除…")
         migrate.click()
         let cancel = app.buttons["取消"]
         XCTAssertTrue(cancel.waitForExistence(timeout: 3))
@@ -65,7 +66,7 @@ final class MCPSettingsUITests: XCTestCase {
 
         try Data("# different launcher".utf8).write(to: proxy, options: .atomic)
         XCTAssertTrue(settings.staticTexts["自定义启动"].waitForExistence(timeout: 5))
-        XCTAssertFalse(toggle.exists)
+        XCTAssertFalse(action.exists)
         let takeover = settings.buttons["settings-mcp-takeover-codex"]
         XCTAssertTrue(takeover.waitForExistence(timeout: 3))
         takeover.click()
@@ -86,9 +87,10 @@ final class MCPSettingsUITests: XCTestCase {
         }
         try Data("{}".utf8).write(to: url)
         let (app, settings) = try openMCPSettings(suite: suite, home: home)
-        let toggle = settings.checkBoxes["settings-mcp-client-cursor"]
-        XCTAssertTrue(toggle.waitForExistence(timeout: 5))
-        XCTAssertEqual(toggle.value as? Int, 0)
+        scrollToClients(settings)
+        let action = settings.buttons["settings-mcp-client-cursor"]
+        XCTAssertTrue(action.waitForExistence(timeout: 5))
+        XCTAssertEqual(action.label, "添加配置")
         let broken = #"{"mcpServers":{"calendar-pro":{"command":"/Missing.app/Contents/Helpers/CalendarProMCPBridge","args":["keep"]}}}"#
         try Data(broken.utf8).write(to: url, options: .atomic)
         let repair = settings.buttons["settings-mcp-repair-cursor"]
@@ -98,18 +100,18 @@ final class MCPSettingsUITests: XCTestCase {
         let update = app.buttons["更新路径"]
         XCTAssertTrue(update.waitForExistence(timeout: 3))
         update.click()
-        XCTAssertTrue(toggle.waitForExistence(timeout: 5))
-        XCTAssertEqual(toggle.value as? Int, 1)
+        XCTAssertTrue(action.waitForExistence(timeout: 5))
+        XCTAssertEqual(action.label, "移除…")
         let expectedPath = try applicationURL().appending(path: "Contents/Helpers/CalendarProMCPBridge").path
         let updated = try String(contentsOf: url, encoding: .utf8)
         XCTAssertTrue(updated.contains(expectedPath))
         XCTAssertTrue(updated.contains(#""args":["keep"]"#))
-        toggle.click()
+        action.click()
         let cancel = app.buttons["取消"]
         XCTAssertTrue(cancel.waitForExistence(timeout: 3))
         cancel.click()
         XCTAssertEqual(try String(contentsOf: url, encoding: .utf8), updated)
-        XCTAssertEqual(toggle.value as? Int, 1)
+        XCTAssertEqual(action.label, "移除…")
     }
 
     @MainActor
@@ -120,7 +122,7 @@ final class MCPSettingsUITests: XCTestCase {
         let home = FileManager.default.temporaryDirectory.appending(path: suite, directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: home, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: home) }
-        let (_, settings) = try openMCPSettings(suite: suite, home: home)
+        let (app, settings) = try openMCPSettings(suite: suite, home: home)
         let toggle = settings.descendants(matching: .any)["settings-mcp-enabled"]
         XCTAssertTrue(toggle.waitForExistence(timeout: 5))
         if CGPreflightScreenCaptureAccess() {
@@ -137,24 +139,51 @@ final class MCPSettingsUITests: XCTestCase {
         XCTAssertEqual(mode.value as? String, "只读")
         let writeMode = settings.descendants(matching: .any)["settings-mcp-write-mode"]
         XCTAssertTrue(writeMode.exists)
-        XCTAssertFalse(settings.checkBoxes["settings-mcp-allows-delete"].exists)
-        let codex = settings.descendants(matching: .any)["settings-mcp-client-codex"]
-        let cursor = settings.descendants(matching: .any)["settings-mcp-client-cursor"]
+        let deletion = settings.descendants(matching: .any)["settings-mcp-allows-delete"]
+        XCTAssertFalse(deletion.exists)
+        writeMode.radioButtons.element(boundBy: 1).click()
+        XCTAssertTrue(deletion.waitForExistence(timeout: 3))
+        XCTAssertEqual(mode.value as? String, "允许受控写入")
+        if !deletion.isHittable {
+            settings.scrollViews["settings-mcp-scroll"].scroll(byDeltaX: 0, deltaY: -120)
+        }
+        deletion.click()
+        XCTAssertTrue(app.buttons["取消"].waitForExistence(timeout: 3))
+        app.buttons["取消"].click()
+        XCTAssertEqual(deletion.value as? Int, 0)
+        deletion.click()
+        let confirmDeletion = app.buttons["允许删除"]
+        XCTAssertTrue(confirmDeletion.waitForExistence(timeout: 3))
+        confirmDeletion.click()
+        XCTAssertEqual(deletion.value as? Int, 1)
+        writeMode.radioButtons.element(boundBy: 0).click()
+        XCTAssertFalse(deletion.exists)
+        writeMode.radioButtons.element(boundBy: 1).click()
+        XCTAssertTrue(deletion.waitForExistence(timeout: 3))
+        XCTAssertEqual(deletion.value as? Int, 0)
+        XCTAssertEqual(toggle.value as? Int, 0)
+        scrollToClients(settings)
+        let codex = settings.buttons["settings-mcp-client-codex"]
+        let cursor = settings.buttons["settings-mcp-client-cursor"]
         let toml = home.appending(path: ".codex/config.toml")
         XCTAssertTrue(codex.waitForExistence(timeout: 5))
-        XCTAssertEqual(codex.value as? Int, 0)
+        XCTAssertEqual(codex.label, "添加配置")
         XCTAssertFalse(FileManager.default.fileExists(atPath: toml.path))
         func waitForCodex(_ enabled: Bool) {
-            let predicate = NSPredicate(format: "value == %@", NSNumber(value: enabled))
+            let predicate = NSPredicate(format: "label == %@", enabled ? "移除…" : "添加配置")
             let change = XCTNSPredicateExpectation(predicate: predicate, object: codex)
             XCTAssertEqual(XCTWaiter.wait(for: [change], timeout: 5), .completed)
         }
         codex.click()
         waitForCodex(true)
         XCTAssertTrue(try String(contentsOf: toml, encoding: .utf8).contains("[mcp_servers.calendar-pro]"))
-        XCTAssertEqual(cursor.value as? Int, 0)
+        XCTAssertEqual(cursor.label, "添加配置")
         XCTAssertEqual(toggle.value as? Int, 0)
         codex.click()
+        let remove = app.buttons["移除配置"]
+        XCTAssertTrue(remove.waitForExistence(timeout: 3))
+        XCTAssertTrue(try String(contentsOf: toml, encoding: .utf8).contains("calendar-pro"))
+        remove.click()
         waitForCodex(false)
         XCTAssertTrue(settings.links["settings-mcp-undo"].waitForExistence(timeout: 3))
         XCTAssertFalse(try String(contentsOf: toml, encoding: .utf8).contains("calendar-pro"))
@@ -183,17 +212,17 @@ final class MCPSettingsUITests: XCTestCase {
         formats.radioButtons.element(boundBy: 3).click()
         XCTAssertTrue(settings.buttons["复制路径"].waitForExistence(timeout: 3))
         settings.buttons["settings-mcp-manual-done"].click()
-        if !writeMode.isHittable {
-            settings.scrollViews["settings-mcp-scroll"].scroll(byDeltaX: 0, deltaY: -360)
-        }
-        writeMode.radioButtons.element(boundBy: 1).click()
-        XCTAssertTrue(settings.checkBoxes["settings-mcp-allows-delete"].waitForExistence(timeout: 3))
-        XCTAssertEqual(mode.value as? String, "允许受控写入")
-        XCTAssertEqual(toggle.value as? Int, 0)
     }
 }
 
 private extension MCPSettingsUITests {
+    @MainActor
+    func scrollToClients(_ settings: XCUIElement) {
+        let scroll = settings.scrollViews["settings-mcp-scroll"]
+        XCTAssertTrue(scroll.waitForExistence(timeout: 5))
+        scroll.scroll(byDeltaX: 0, deltaY: -780)
+    }
+
     @MainActor
     func openMCPSettings(suite: String, home: URL) throws -> (XCUIApplication, XCUIElement) {
         let url = try applicationURL()

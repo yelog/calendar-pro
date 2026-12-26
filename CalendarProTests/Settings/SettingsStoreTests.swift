@@ -350,6 +350,123 @@ final class SettingsStoreTests: XCTestCase {
         XCTAssertFalse(reloaded.menuBarPreferences.showCalendarEvents)
     }
 
+    func testSourceFiltersKeepLastVisibleSelectionAndResetIndependently() {
+        let defaults = makeIsolatedUserDefaults()
+        let store = makeStore(userDefaults: defaults)
+        let paths: [WritableKeyPath<MenuBarPreferences, [String]>] = [
+            \.enabledCalendarIDs, \.enabledReminderCalendarIDs,
+            \.upcomingEnabledCalendarIDs, \.upcomingEnabledReminderCalendarIDs,
+            \.boardEnabledReminderCalendarIDs
+        ]
+        for id in ["second", "first"] {
+            let available = ["first", "second"]
+            store.setCalendarEnabled(false, calendarID: id, allCalendarIDs: available)
+            store.setReminderCalendarEnabled(false, calendarID: id, allCalendarIDs: available)
+            store.setUpcomingCalendarEnabled(false, calendarID: id, allCalendarIDs: available)
+            store.setUpcomingReminderCalendarEnabled(false, calendarID: id, allCalendarIDs: available)
+            store.setBoardReminderCalendarEnabled(false, calendarID: id, allCalendarIDs: available)
+        }
+        for path in paths {
+            XCTAssertEqual(store.menuBarPreferences[keyPath: path], ["first"])
+        }
+        store.selectAllSources(\.enabledCalendarIDs)
+        let reloaded = makeStore(userDefaults: defaults)
+        XCTAssertTrue(reloaded.menuBarPreferences.enabledCalendarIDs.isEmpty)
+        for path in paths.dropFirst() {
+            XCTAssertEqual(reloaded.menuBarPreferences[keyPath: path], ["first"])
+        }
+    }
+
+    func testPanelUndoKeepsOtherEditsAndRejectsConflictingChanges() {
+        let defaults = makeIsolatedUserDefaults()
+        let store = makeStore(userDefaults: defaults)
+        store.setShowEvents(false)
+        store.setShowUpcomingSection(true)
+        let previous = store.menuBarPreferences
+        store.applyPanelPreset(.office)
+        store.setSeparator(" | ")
+        XCTAssertTrue(store.undoPanelPreset(.office, previous: previous))
+        var expected = previous
+        expected.separator = " | "
+        XCTAssertEqual(makeStore(userDefaults: defaults).menuBarPreferences, expected)
+        store.applyPanelPreset(.minimal)
+        store.setShowWeather(true)
+        XCTAssertFalse(store.undoPanelPreset(.minimal, previous: expected))
+        XCTAssertTrue(store.menuBarPreferences.showWeather)
+    }
+
+    func testReorderingVisibleItemsPreservesHiddenPositionsAndRejectsDuplicates() {
+        let defaults = makeIsolatedUserDefaults()
+        let store = makeStore(userDefaults: defaults)
+        let tokens = store.menuBarPreferences.tokens.sorted { $0.order < $1.order }.map(\.token)
+        var reordered = tokens
+        reordered.swapAt(0, 2)
+        store.reorderTokens([tokens[2], tokens[0]])
+        store.reorderTokens([.date, .date])
+        store.reorderPanelModules([.events, .weather])
+        store.reorderPanelModules([.weather, .weather])
+        let prefs = makeStore(userDefaults: defaults).menuBarPreferences
+        XCTAssertEqual(prefs.panelOrder, [.events, .almanac, .pomodoro, .weather])
+        XCTAssertEqual(prefs.tokens.sorted { $0.order < $1.order }.map(\.token), reordered)
+    }
+
+    func testBoardPresetUndoRestoresCustomColorsWithoutChangingDisplaySettings() {
+        let defaults = makeIsolatedUserDefaults()
+        let store = makeStore(userDefaults: defaults)
+        store.setBoardColorHex("#ABCDEF", for: .overdue)
+        let previous = store.menuBarPreferences
+        store.setBoardColorPreset(.warm)
+        store.setBoardShowCompleted(!previous.boardShowCompleted)
+        store.restoreBoardColors(previous.boardColorPreferences, preset: previous.boardColorPreset)
+        let restored = makeStore(userDefaults: defaults).menuBarPreferences
+        XCTAssertEqual(restored.boardColorPreset, .custom)
+        XCTAssertEqual(restored.boardColorPreferences, previous.boardColorPreferences)
+        XCTAssertEqual(restored.boardShowCompleted, !previous.boardShowCompleted)
+    }
+
+    func testReadOnlyMCPDoesNotRestoreDeletionWhenWriteAccessReturns() {
+        let defaults = makeIsolatedUserDefaults()
+        let store = makeStore(userDefaults: defaults)
+        store.setMCPWriteMode(.readWrite)
+        store.setMCPAllowsDelete(true)
+        XCTAssertTrue(store.mcpPreferences.allowsDelete)
+        store.setMCPWriteMode(.readOnly)
+        XCTAssertFalse(store.mcpPreferences.allowsDelete)
+        store.setMCPAllowsDelete(true)
+        XCTAssertFalse(store.mcpPreferences.allowsDelete)
+        store.setMCPWriteMode(.readWrite)
+        XCTAssertFalse(makeStore(userDefaults: defaults).mcpPreferences.allowsDelete)
+    }
+
+    func testSettingsSearchAndReturnDoNotChangeActiveViewOrEnableServices() {
+        let entries = SettingsSearchResult.entries
+        XCTAssertEqual(Set(entries.map(\.page)), Set(SettingsSidebarItem.allCases))
+        XCTAssertEqual(Set(entries.map(\.target)).count, entries.count)
+        XCTAssertEqual(SettingsSearchResult.matching("总览").first?.target, "overviewView")
+        XCTAssertEqual(SettingsSearchResult.matching("API key").map(\.page), [.weather, .smart])
+        XCTAssertTrue(SettingsSearchResult.matching("    ").isEmpty)
+        let store = makeStore(userDefaults: makeIsolatedUserDefaults())
+        store.setShowUpcomingSection(false)
+        let previous = store.menuBarPreferences
+        let provider = store.smartEntry.provider
+        let navigation = SettingsNavigation(
+            store: store, smartEntry: SmartEntrySettingsSession(store: store.smartEntry),
+            timer: PomodoroTimerController(startsTimer: false)
+        )
+        navigation.select(.eventAlerts)
+        navigation.open(.events, target: "overviewSources", from: "alertSources")
+        XCTAssertEqual(navigation.agendaMode, .overview)
+        XCTAssertEqual(navigation.destination.target, "overviewView")
+        navigation.back()
+        XCTAssertEqual(navigation.destination.page, .eventAlerts)
+        XCTAssertEqual(navigation.destination.target, "alertSources")
+        XCTAssertFalse(navigation.canGoBack)
+        navigation.select(.smart, target: "smartConfig")
+        XCTAssertEqual(navigation.destination.target, "smartProvider")
+        XCTAssertEqual(store.smartEntry.provider, provider)
+        XCTAssertEqual(store.menuBarPreferences, previous)
+    }
+
     func testSetCalendarEnabled() {
         let userDefaults = makeIsolatedUserDefaults()
         let store = makeStore(userDefaults: userDefaults)

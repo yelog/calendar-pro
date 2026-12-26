@@ -5,76 +5,144 @@ extension Notification.Name {
     static let openSmartEntrySettings = Notification.Name("CalendarPro.openSmartEntrySettings")
 }
 
+/// A settings window keeps unfinished service details across pages, but never retains
+/// an unsaved key when the user leaves the custom service editor.
+@MainActor
+final class SmartEntrySettingsSession: ObservableObject {
+    let model: SmartEntryCustomAISettingsModel
+    weak var window: NSWindow?
+
+    init(store: SmartEntrySettingsStore) {
+        store.clearAPIKeyPresenceCache()
+        model = SmartEntryCustomAISettingsModel(store: store)
+    }
+
+    var hasDraft: Bool {
+        // An incomplete URL cannot be normalized, but its edits still need protection.
+        if model.resolvedEndpoint == nil {
+            return model.draft != SmartEntryCustomAIDraft(store: model.store)
+        }
+        return model.hasUnsavedChanges
+    }
+
+    func tryLeave(_ proceed: @escaping @MainActor () -> Void) {
+        guard model.draft.pendingAPIKey.isEmpty else {
+            if let window { confirmLeaving(window, closing: false, proceed: proceed) }
+            return
+        }
+        model.setAPIKey("")
+        stopRequests()
+        proceed()
+    }
+
+    func shouldClose(_ sender: NSWindow) -> Bool {
+        guard hasDraft else {
+            model.reloadFromStore()
+            return true
+        }
+        confirmLeaving(sender, closing: true) { [weak sender] in sender?.close() }
+        return false
+    }
+
+    private func stopRequests() {
+        if model.isTesting { model.testOrCancelConnection() }
+        if model.isModelListLoading { model.loadOrCancelModels() }
+        model.dismissModelList()
+    }
+
+    private func confirmLeaving(_ window: NSWindow, closing: Bool, proceed: @escaping @MainActor () -> Void) {
+        guard window.attachedSheet == nil else { return }
+        stopRequests()
+        let alert = NSAlert()
+        alert.messageText = L("Save changes to Custom AI?")
+        alert.informativeText = closing
+            ? L("Closing Settings will discard unsaved changes to your service configuration.")
+            : L("Leaving this page clears the new key. Other edits stay available until you close Settings.")
+        if !model.canSaveConfiguration {
+            alert.informativeText += " " + L("Complete the service details before saving.")
+        }
+        alert.addButton(withTitle: L("Save Configuration")).isEnabled = model.canSaveConfiguration
+        alert.addButton(withTitle: L("Keep Editing")).keyEquivalent = "\u{1b}"
+        alert.addButton(withTitle: closing ? L("Discard Changes") : L("Discard New Key")).hasDestructiveAction = true
+        alert.beginSheetModal(for: window) { [weak self] response in
+            guard let self else { return }
+            switch response {
+            case .alertFirstButtonReturn:
+                model.saveConfiguration()
+                guard !hasDraft else {
+                    NotificationCenter.default.post(name: .openSmartEntrySettings, object: nil)
+                    return
+                }
+            case .alertThirdButtonReturn:
+                if closing { model.reloadFromStore() } else { model.setAPIKey("") }
+            default:
+                if closing { NotificationCenter.default.post(name: .openSmartEntrySettings, object: nil) }
+                return
+            }
+            proceed()
+        }
+    }
+}
+
 struct SmartEntrySettingsView: View {
     @ObservedObject var store: SmartEntrySettingsStore
-    @StateObject private var model: SmartEntryCustomAISettingsModel
+    private let session: SmartEntrySettingsSession
+    @ObservedObject private var model: SmartEntryCustomAISettingsModel
     @State private var availability = SmartEntryOnDeviceAvailability.modelNotReady
     @State private var revealKey = false
-    @State private var showRequestURLs = true
+    @State private var showRequestURLs = false
     @State private var confirmRemoveKey = false
     @FocusState private var endpointFocused: Bool
     @FocusState private var modelFocused: Bool
 
-    init(store: SmartEntrySettingsStore) {
+    init(store: SmartEntrySettingsStore, session: SmartEntrySettingsSession) {
         self.store = store
-        _model = StateObject(wrappedValue: SmartEntryCustomAISettingsModel(store: store))
+        self.session = session
+        self.model = session.model
     }
 
     var body: some View {
-        GeneralSettingsSection(L("Smart Entry")) {
-            VStack(alignment: .leading, spacing: 10) {
-                Picker(L("Recognition method"), selection: Binding(
-                    get: { store.provider },
-                    set: { store.setProvider($0) }
-                )) {
-                    ForEach(SmartEntryProvider.allCases) { provider in
-                        Text(provider.title).tag(provider)
+        VStack(spacing: 0) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    providerSection.settingsTarget("smartProvider")
+                    if store.provider == .customAI {
+                        GeneralSettingsSection(L("Service Configuration")) {
+                            configuration.padding(.vertical, 14)
+                        }
+                        .settingsTarget("smartConfig")
+                    } else {
+                        recognitionExample
                     }
                 }
-                .labelsHidden()
-                .pickerStyle(.segmented)
-                .accessibilityIdentifier("smart-entry-provider")
-                Text(store.provider.description)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                if store.provider == .onDeviceAI {
-                    Label(
-                        availability.explanation,
-                        systemImage: availability.isAvailable ? "checkmark.circle" : "info.circle"
-                    )
-                    .font(.callout)
-                } else if store.provider == .customAI {
-                    Divider()
-                    configuration
-                }
+                .padding(.horizontal, 24)
+                .padding(.vertical, 18)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(14)
+            .accessibilityIdentifier("settings-smart-scroll")
+            if store.provider == .customAI {
+                Divider()
+                footer
+                    .padding(.horizontal, 24)
+                    .padding(.vertical, 12)
+            }
         }
-        .onAppear {
-            model.reloadFromStore()
-            updateAvailability()
-        }
+        .onAppear { updateAvailability() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             updateAvailability()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didResignKeyNotification, object: session.window)) { _ in
+            revealKey = false
         }
         .onChange(of: store.provider) { _, provider in
             revealKey = false
             confirmRemoveKey = false
-            model.reloadFromStore()
             if provider == .onDeviceAI { updateAvailability() }
         }
         .onChange(of: model.isModelListVisible) { _, visible in
             if visible {
-                DispatchQueue.main.async {
-                    modelFocused = true
-                }
+                DispatchQueue.main.async { modelFocused = true }
             }
-        }
-        .onDisappear {
-            revealKey = false
-            confirmRemoveKey = false
-            model.reloadFromStore()
         }
         .alert(L("Remove API Key?"), isPresented: $confirmRemoveKey) {
             Button(L("Remove Key"), role: .destructive) {
@@ -84,6 +152,63 @@ struct SmartEntrySettingsView: View {
             Button(L("Cancel"), role: .cancel) {}
         } message: {
             Text(L("Smart Entry will no longer use the saved key for this service. Other edited fields will not be saved."))
+        }
+    }
+
+    private var providerSection: some View {
+        GeneralSettingsSection(L("Recognition method")) {
+            Picker(L("Recognition method"), selection: Binding(
+                get: { store.provider },
+                set: { provider in
+                    guard provider != store.provider else { return }
+                    revealKey = false
+                    session.tryLeave { store.setProvider(provider) }
+                }
+            )) {
+                ForEach(SmartEntryProvider.allCases) { provider in
+                    Text(provider.title).tag(provider)
+                }
+            }
+            .labelsHidden()
+            .pickerStyle(.segmented)
+            .padding(.top, 12)
+            .accessibilityIdentifier("smart-entry-provider")
+            VStack(alignment: .leading, spacing: 6) {
+                Text(store.provider.description)
+                    .foregroundStyle(.secondary)
+                if store.provider == .onDeviceAI {
+                    Label(
+                        availability.explanation,
+                        systemImage: availability.isAvailable ? "checkmark.circle" : "info.circle"
+                    )
+                    if !availability.isAvailable {
+                        Button(L("Use Basic Recognition")) { store.setProvider(.basic) }
+                            .buttonStyle(.link)
+                    }
+                }
+                if store.provider != .customAI, session.hasDraft {
+                    Text(L("You have unsaved changes in Custom AI."))
+                }
+            }
+            .font(.callout)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.vertical, 10)
+        }
+    }
+
+    private var recognitionExample: some View {
+        GeneralSettingsSection(L("Recognition Example")) {
+            GeneralSettingsRow(title: L("Product review on December 22 at 3 PM")) {
+                Text(L("Sample Text")).foregroundStyle(.secondary)
+            }
+            Divider()
+            GeneralSettingsRow(
+                title: L("Product Review"),
+                description: L("Review and confirm the draft before creating the event.")
+            ) {
+                Label(L("December 22, 15:00"), systemImage: "calendar")
+                    .monospacedDigit()
+            }
         }
     }
 
@@ -206,7 +331,10 @@ struct SmartEntrySettingsView: View {
             }
 
             Divider()
-            footer
+            Text(L("Testing sends a fictional meeting. Recognition sends the text you confirm and date context. Screenshots and existing calendar items stay on this Mac. Your provider sets fees and retention."))
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -425,12 +553,21 @@ struct SmartEntrySettingsView: View {
     }
 
     private var footer: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(L("Testing sends a fictional meeting. Recognition sends the text you confirm and date context. Screenshots and existing calendar items stay on this Mac. Your provider sets fees and retention."))
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
+        VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 9) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(configurationStatus)
+                        .accessibilityIdentifier("smart-entry-config-status")
+                    if session.hasDraft, store.isCustomServiceConfigured, let endpoint = store.validatedEndpoint {
+                        let active = LF("Using %@ · %@", endpoint.prefix, store.customModel)
+                        Text(active)
+                            .font(.callout)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                            .help(active)
+                    }
+                }
+                .foregroundStyle(.secondary)
                 Spacer(minLength: 0)
                 Button {
                     revealKey = false
@@ -452,7 +589,7 @@ struct SmartEntrySettingsView: View {
                     confirmRemoveKey = false
                     model.saveConfiguration()
                 } label: {
-                    Text(saveButtonTitle)
+                    Text(L("Save Configuration"))
                 }
                 .buttonStyle(.borderedProminent)
                 .disabled(!model.canSaveConfiguration)
@@ -465,12 +602,9 @@ struct SmartEntrySettingsView: View {
         }
     }
 
-    private var saveButtonTitle: String {
-        if model.hasUnsavedChanges { return L("Save Configuration") }
-        if model.resolvedEndpoint != nil, store.validatedEndpoint != nil {
-            return L("Saved")
-        }
-        return L("Save Configuration")
+    private var configurationStatus: String {
+        if session.hasDraft { return L("Not saved") }
+        return store.isCustomServiceConfigured ? L("Saved") : L("Setup required")
     }
 
     private var keyPlaceholder: String {

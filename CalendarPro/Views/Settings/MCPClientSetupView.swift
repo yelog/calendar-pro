@@ -18,7 +18,10 @@ struct MCPClientSetupView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text(L("MCP Step Agent Title")).font(.headline)
+                Text(L("Status reflects the configuration file. Verify the connection in the client."))
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
                 Spacer()
                 Button {
                     failure = nil
@@ -30,12 +33,21 @@ struct MCPClientSetupView: View {
                 .disabled(saving != nil)
                 .accessibilityIdentifier("settings-mcp-refresh")
             }
-            Text(L("MCP Manage Clients Hint"))
-                .font(.callout).foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
+            Divider()
             ForEach(MCPClientConfiguration.managed, id: \.self) { client in
                 if let url = locations.url(for: client) {
                     clientRow(client, url: url)
+                    if let change, change.client == client, failure == nil {
+                        HStack {
+                            Label(LF("MCP Reload Client %@", client.title), systemImage: "checkmark.circle")
+                            Spacer()
+                            Button(L("Undo")) { undo(change) }
+                                .buttonStyle(.link)
+                                .disabled(saving != nil)
+                                .accessibilityIdentifier("settings-mcp-undo")
+                        }
+                        .font(.callout)
+                    }
                     Divider()
                 }
             }
@@ -55,6 +67,7 @@ struct MCPClientSetupView: View {
             .font(.callout)
             feedback
         }
+        .padding(.vertical, 12)
         .sheet(isPresented: $showManual) { MCPClientManualConfigView(configurationURL: locations.url(for:)) }
         .alert(confirmation?.title ?? "", isPresented: Binding(
             get: { confirmation != nil }, set: { if !$0 { confirmation = nil } }
@@ -70,6 +83,7 @@ struct MCPClientSetupView: View {
                 Button(L("MCP Remove Configuration"), role: .destructive) {
                     apply(.remove, to: request.snapshot, confirmed: true)
                 }
+                .accessibilityIdentifier("settings-mcp-confirm-remove")
             }
             Button(L("Cancel"), role: .cancel) {}
         } message: { request in
@@ -96,20 +110,11 @@ struct MCPClientSetupView: View {
                 Label(failure, systemImage: "exclamationmark.triangle")
                     .foregroundStyle(.red)
                     .accessibilityIdentifier("settings-mcp-client-error")
-            } else if let change {
-                HStack {
-                    Label(LF("MCP Reload Client %@", change.client.title), systemImage: "checkmark.circle")
-                    Spacer()
-                    Button(L("Undo")) { undo(change) }
-                        .buttonStyle(.link)
-                        .disabled(saving != nil)
-                        .accessibilityIdentifier("settings-mcp-undo")
-                }
             }
             if rows.values.contains(where: { !$0.bridgeAvailable }) {
                 Label(L("MCP Bridge Missing"), systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
             } else if !serviceEnabled {
-                Text(L("MCP Service Off Clients Hint"))
+                Text(L("Configurations remain in place while MCP is off."))
             } else if change == nil && failure == nil {
                 Text(L("MCP Client Restart Hint"))
             }
@@ -152,17 +157,15 @@ struct MCPClientSetupView: View {
     @ViewBuilder private func actionControl(_ snapshot: MCPClientSnapshot) -> some View {
         let client = snapshot.client
         switch snapshot.status {
-        case .notConfigured, .configured, .configuredCustom, .disabledByClient:
-            let isOn = snapshot.status == .configured || snapshot.status == .configuredCustom
-            Toggle(client.title, isOn: Binding(
-                get: { isOn },
-                set: { enabled in
-                    if enabled { apply(.enable, to: snapshot) } else { remove(snapshot) }
-                }
-            ))
-            .labelsHidden().toggleStyle(.switch)
-            .disabled(!isOn && !snapshot.bridgeAvailable)
+        case .notConfigured, .disabledByClient:
+            Button(snapshot.status == .disabledByClient ? L("Enable") : L("Add Configuration")) {
+                apply(.enable, to: snapshot)
+            }
+            .disabled(!snapshot.bridgeAvailable)
             .accessibilityIdentifier("settings-mcp-client-\(client.rawValue)")
+        case .configured, .configuredCustom:
+            Button(L("Remove…")) { remove(snapshot) }
+                .accessibilityIdentifier("settings-mcp-client-\(client.rawValue)")
         case .customLaunch:
             migrationButton(snapshot)
         case .differentInstallation, .invalidPath:
@@ -202,7 +205,7 @@ struct MCPClientSetupView: View {
                     Button(L("MCP Default Folder")) { setFolder(nil, for: client) }
                 }
             }
-            if snapshot.entry != nil, snapshot.status != .customLaunch {
+            if snapshot.entry != nil, [.disabledByClient, .invalidPath, .differentInstallation].contains(snapshot.status) {
                 Divider()
                 Button(L("MCP Remove Configuration"), role: .destructive) { remove(snapshot) }
             }
@@ -267,11 +270,7 @@ struct MCPClientSetupView: View {
     }
 
     private func remove(_ snapshot: MCPClientSnapshot) {
-        if snapshot.entry?.requiresRemovalConfirmation == true {
-            confirmation = Confirmation(snapshot: snapshot, action: .remove)
-        } else {
-            apply(.remove, to: snapshot)
-        }
+        confirmation = Confirmation(snapshot: snapshot, action: .remove)
     }
 
     private func apply(_ action: MCPClientAction, to snapshot: MCPClientSnapshot, confirmed: Bool = false) {
@@ -318,11 +317,16 @@ struct MCPClientSetupView: View {
             if action == .migrate {
                 return L(snapshot.status == .customLaunch ? "MCP Takeover Title" : "MCP Migration Title")
             }
-            return LF(action == .repair ? "MCP Update Path %@" : "MCP Remove Custom %@", snapshot.client.title)
+            if action == .repair { return LF("MCP Update Path %@", snapshot.client.title) }
+            return LF("Remove the configuration for %@?", snapshot.client.title)
         }
 
         func message(newPath: String) -> String {
-            if action == .remove { return L("MCP Custom Removal Warning") }
+            if action == .remove {
+                let warning = L("Only the calendar-pro entry will be removed. Existing processes can keep running until you restart the client.")
+                guard snapshot.entry?.requiresRemovalConfirmation == true else { return warning }
+                return L("MCP Custom Removal Warning") + "\n\n" + warning
+            }
             if action == .migrate {
                 let source = snapshot.status == .customLaunch
                     ? L("MCP Takeover Warning")

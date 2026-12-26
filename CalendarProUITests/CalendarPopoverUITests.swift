@@ -68,6 +68,7 @@ final class CalendarPopoverUITests: XCTestCase {
         endpoint.click()
         endpoint.typeText("http://127.0.0.1:3425/v1")
         XCTAssertEqual(endpoint.value as? String, "http://127.0.0.1:3425/v1")
+        settings.links["smart-entry-request-urls"].click()
         XCTAssertTrue(settings.descendants(matching: .any)["smart-entry-request-paths"].waitForExistence(timeout: 3))
         let attachment = XCTAttachment(screenshot: settings.screenshot())
         attachment.name = "smart-entry-custom-provider"
@@ -76,7 +77,7 @@ final class CalendarPopoverUITests: XCTestCase {
         let keyField = settings.descendants(matching: .any)["smart-entry-api-key"]
         XCTAssertTrue(keyField.waitForExistence(timeout: 3))
         if !keyField.isHittable {
-            settings.scrollViews["settings-general-scroll"].scroll(byDeltaX: 0, deltaY: -220)
+            settings.scrollViews["settings-smart-scroll"].scroll(byDeltaX: 0, deltaY: -220)
         }
         XCTAssertTrue(keyField.isHittable)
         XCTAssertTrue(keyField.isEnabled)
@@ -92,6 +93,9 @@ final class CalendarPopoverUITests: XCTestCase {
         visibility.click()
         XCTAssertTrue(settings.buttons["smart-entry-load-models"].isEnabled)
         settings.buttons[XCUIIdentifierCloseWindow].click()
+        let discard = app.buttons["放弃更改"]
+        XCTAssertTrue(discard.waitForExistence(timeout: 3))
+        discard.click()
         XCTAssertTrue(app.buttons["smart-entry-analyze"].waitForExistence(timeout: 3))
         XCTAssertEqual(app.buttons["smart-entry-analyze"].label, "配置自定义 AI")
         app.buttons["smart-entry-close"].click()
@@ -315,6 +319,55 @@ final class CalendarPopoverUITests: XCTestCase {
     }
 
     @MainActor
+    func testSettingsPagesAndKeyboardSearch() throws {
+        let suite = "SettingsNavigationUITests-\(UUID())"
+        let app = XCUIApplication(url: try applicationURL())
+        defer {
+            app.terminate()
+            UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite)
+        }
+        try launchApplication(app, environment: ["CALENDAR_PRO_UI_TEST_DEFAULTS_SUITE": suite])
+        XCTAssertTrue(app.buttons["calendar-popover-settings"].waitForExistence(timeout: 5))
+        app.typeKey(",", modifierFlags: .command)
+        let settings = app.windows["设置"]
+        XCTAssertTrue(settings.waitForExistence(timeout: 5))
+        let controls = settings.descendants(matching: .any)
+        for (page, control) in [
+            ("general", "timeZonePicker"), ("panel", "panel-preset-minimal"),
+            ("calendar", "settings-theme-classic"), ("menuBar", "settings-menu-preview-scene"),
+            ("weather", "settings-weather-enabled"), ("region", "work-region-picker"),
+            ("events", "settings-agenda-mode"), ("eventAlerts", "settings-alert-indicator"),
+            ("reminders", "settings-showRemindersBoard"), ("pomodoro", "settings-pomodoro-enabled"),
+            ("smart", "smart-entry-provider"), ("mcp", "settings-mcp-enabled"),
+            ("about", "settings-check-updates")
+        ] {
+            if page != "general" { settings.buttons["settings-\(page)"].click() }
+            XCTAssertTrue(controls[control].waitForExistence(timeout: 4), page)
+            attachScreenshot(of: settings, name: "settings-\(page)")
+        }
+        app.typeKey("f", modifierFlags: .command)
+        app.typeText("overview")
+        XCTAssertTrue(controls["settings-result-overviewView"].waitForExistence(timeout: 3))
+        app.typeKey(.return, modifierFlags: [])
+        XCTAssertTrue(controls["settings-overview-enabled"].waitForExistence(timeout: 3))
+        XCTAssertFalse(controls["settings-day-enabled"].exists)
+        app.typeKey("f", modifierFlags: .command)
+        app.typeText("api key")
+        XCTAssertTrue(controls["settings-result-service"].waitForExistence(timeout: 3))
+        XCTAssertTrue(controls["settings-result-smartConfig"].exists)
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(controls["settings-general"].waitForExistence(timeout: 3))
+        XCTAssertTrue(controls["settings-overview-enabled"].exists)
+        app.typeKey("f", modifierFlags: .command)
+        app.typeText("api key")
+        XCTAssertTrue(controls["settings-result-smartConfig"].waitForExistence(timeout: 3))
+        app.typeKey(.downArrow, modifierFlags: [])
+        app.typeKey(.return, modifierFlags: [])
+        XCTAssertTrue(controls["smart-entry-provider"].waitForExistence(timeout: 3))
+        XCTAssertFalse(controls["smart-entry-endpoint"].exists)
+    }
+
+    @MainActor
     func testEventAlertSettingsSeparateIndicatorAndNotifications() throws {
         let suite = "EventAlertSettingsUITests-\(UUID())"
         let app = XCUIApplication(url: try applicationURL())
@@ -354,6 +407,9 @@ final class CalendarPopoverUITests: XCTestCase {
         XCTAssertFalse(notificationTime.exists)
         indicator.click()
         XCTAssertTrue(emphasis.waitForExistence(timeout: 3))
+        settings.buttons["settings-back"].click()
+        XCTAssertTrue(openAlerts.waitForExistence(timeout: 3))
+        XCTAssertTrue(openAlerts.isHittable)
     }
 
     @MainActor
@@ -381,7 +437,7 @@ final class CalendarPopoverUITests: XCTestCase {
         let section = settings.descendants(matching: .any)["settings-reminders"]
         XCTAssertTrue(section.waitForExistence(timeout: 5))
         section.click()
-        let toggle = settings.checkBoxes["settings-showRemindersBoard"]
+        let toggle = settings.descendants(matching: .any)["settings-showRemindersBoard"]
         XCTAssertTrue(toggle.waitForExistence(timeout: 5))
         toggle.click()
         XCTAssertTrue(entry.waitForExistence(timeout: 3))
@@ -443,17 +499,26 @@ final class CalendarPopoverUITests: XCTestCase {
         let schedule = app.descendants(matching: .any)["calendar-popover-day-events"]
         XCTAssertTrue(schedule.waitForExistence(timeout: 5))
         app.buttons["calendar-popover-settings"].click()
+        let panel = app.windows["设置"].buttons["settings-panel"]
+        XCTAssertTrue(panel.waitForExistence(timeout: 5))
+        panel.click()
         let minimal = app.buttons["panel-preset-minimal"]
         XCTAssertTrue(minimal.waitForExistence(timeout: 5))
-        let scroll = app.windows["设置"].scrollViews["settings-general-scroll"]
-        if minimal.frame.maxY > scroll.frame.maxY {
-            scroll.scroll(byDeltaX: 0, deltaY: -240)
-        }
         XCTAssertTrue(minimal.isHittable, minimal.debugDescription)
         minimal.click()
+        let apply = app.buttons["panel-apply-preset"]
+        XCTAssertTrue(apply.waitForExistence(timeout: 3))
+        XCTAssertTrue(schedule.exists)
+        apply.click()
         XCTAssertTrue(schedule.waitForNonExistence(timeout: 3), minimal.debugDescription)
         XCTAssertFalse(app.buttons["calendar-search"].exists)
+        app.buttons["panel-undo-preset"].click()
+        XCTAssertTrue(schedule.waitForExistence(timeout: 3))
+        minimal.click()
+        apply.click()
+        XCTAssertTrue(schedule.waitForNonExistence(timeout: 3))
         app.buttons["panel-preset-office"].click()
+        apply.click()
         XCTAssertTrue(schedule.waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["calendar-search"].exists)
     }
@@ -564,6 +629,7 @@ final class CalendarPopoverUITests: XCTestCase {
         app.typeKey(",", modifierFlags: .command)
         let settings = app.windows["设置"]
         XCTAssertTrue(settings.waitForExistence(timeout: 5))
+        settings.buttons["settings-weather"].click()
         let picker = settings.popUpButtons["weatherProviderPicker"]
         XCTAssertTrue(picker.waitForExistence(timeout: 5))
         picker.click()
@@ -630,7 +696,7 @@ final class CalendarPopoverUITests: XCTestCase {
 
         let panel = app.windows["Calendar Pro"]
         let settings = app.windows["设置"]
-        let theme = settings.descendants(matching: .any)["settings-theme"]
+        let theme = settings.descendants(matching: .any)["settings-calendar"]
         let classic = settings.buttons["settings-theme-classic"]
         let glass = settings.buttons["settings-theme-liquidGlass"]
         let summary = panel.descendants(matching: .any)["calendar-popover-selected-date-summary"]
@@ -729,9 +795,9 @@ final class CalendarPopoverUITests: XCTestCase {
         let calendar = settings.descendants(matching: .any)["settings-calendar"]
         XCTAssertTrue(calendar.waitForExistence(timeout: 5))
         calendar.click()
-        let fixed = settings.checkBoxes["settings-fixedSixWeeks"]
+        let fixed = settings.descendants(matching: .any)["settings-fixedSixWeeks"]
         XCTAssertTrue(fixed.waitForExistence(timeout: 5))
-        let markers = settings.checkBoxes["settings-showDayMarkers"]
+        let markers = settings.descendants(matching: .any)["settings-showDayMarkers"]
         let sample = settings.descendants(matching: .any).matching(NSPredicate(
             format: "identifier BEGINSWITH %@ AND value CONTAINS %@ AND value CONTAINS %@",
             "calendar-day-", "日程：10", "未完成提醒：7"

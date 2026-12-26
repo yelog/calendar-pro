@@ -304,7 +304,7 @@ struct RootPopoverView: View {
                 // reset on selection changes
             }
             .onReceive(timeRefreshCoordinator.$currentDate) { currentDate in
-                guard settingsStore.menuBarPreferences.showWeather, weather.needsRefresh(at: currentDate) else { return }
+                guard settingsStore.menuBarPreferences.canFetchWeather, weather.needsRefresh(at: currentDate) else { return }
                 refreshWeather(now: currentDate)
             }
             .onReceive(timeRefreshCoordinator.$dayChangeRevision.dropFirst()) { _ in
@@ -654,7 +654,7 @@ struct RootPopoverView: View {
         almanacDescriptor = settingsStore.menuBarPreferences.showAlmanac
             ? almanacService.describe(date: date, calendar: displayCalendar) : nil
 
-        guard settingsStore.menuBarPreferences.showWeather else {
+        guard settingsStore.menuBarPreferences.canFetchWeather else {
             weather.clear()
             return
         }
@@ -677,7 +677,7 @@ struct RootPopoverView: View {
             dismissWeatherDetail()
             return
         }
-        guard settingsStore.menuBarPreferences.showWeather else { return }
+        guard settingsStore.menuBarPreferences.canFetchWeather else { return }
         if weather.canRetry {
             weather.clear()
             refreshInfoStrips()

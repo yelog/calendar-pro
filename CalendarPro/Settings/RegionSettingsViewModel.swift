@@ -76,6 +76,10 @@ final class RegionSettingsViewModel: ObservableObject {
         refreshScheduler != nil || feedClient != nil
     }
 
+    var nextWorkRegionID: String? {
+        store.menuBarPreferences.activeRegionIDs.dropFirst().first
+    }
+
     func refreshHolidayFeed() async {
         guard canRefreshRemoteFeed else {
             refreshStatusMessage = Self.makeRefreshStatus(cacheStore: cacheStore, feedClient: nil)

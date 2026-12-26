@@ -246,7 +246,7 @@ struct CalendarPopoverView: View {
                 onSelectMonth: onSelectMonth,
                 onResetToToday: onResetToToday,
                 showsCalendarWeather: settingsStore.showsCalendarWeather,
-                onToggleCalendarWeather: preferences.showWeather ? {
+                onToggleCalendarWeather: preferences.canFetchWeather ? {
                     settingsStore.setShowsCalendarWeather(!settingsStore.showsCalendarWeather)
                 } : nil
             ) {
@@ -298,7 +298,7 @@ struct CalendarPopoverView: View {
                 showsActivityCounts: pinsMonthCounts || isOptionPressed,
                 showLunar: preferences.showGridLunar,
                 onJumpToDate: onJumpToDate,
-                weatherByDay: preferences.showWeather && settingsStore.showsCalendarWeather ? weather.weatherByDay : [:],
+                weatherByDay: preferences.canFetchWeather && settingsStore.showsCalendarWeather ? weather.weatherByDay : [:],
                 weatherHoverDate: weather.hoveredDate
             )
 
@@ -355,12 +355,17 @@ struct CalendarPopoverView: View {
     private func panelSection(_ module: PanelModule) -> some View {
         switch module {
         case .weather:
-            if preferences.showWeather {
+            if preferences.canFetchWeather {
                 WeatherStripView(
                     model: weather,
                     isDetailPresented: isWeatherDetailPresented,
                     onOpenDetails: onOpenWeatherDetails
                 )
+            } else if preferences.showWeather {
+                Label(L("Select a city in Weather settings to see the forecast."), systemImage: "mappin.and.ellipse")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, minHeight: 35, alignment: .leading)
             }
         case .almanac:
             if shouldShowAlmanacStrip, let almanac {

@@ -351,6 +351,11 @@ struct MenuBarPreferences: Codable, Equatable {
         tokens.contains { $0.token == .time && $0.isEnabled && $0.style == .full }
     }
 
+    // WeatherService treats a nil location as permission to resolve a location automatically.
+    var canFetchWeather: Bool {
+        showWeather && (locationMode == .automatic || manualLocation != nil)
+    }
+
     var hasEnabledEventSources: Bool {
         showCalendarEvents || showReminders
     }

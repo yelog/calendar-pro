@@ -41,6 +41,56 @@ final class EventAlertPlanTests: XCTestCase {
         )
     }
 
+    func testPreviewShowsAdvanceAndAtStartWithoutDuplicatingTheStart() {
+        preferences.showUpcomingIndicator = true
+        preferences.upcomingReminderMinutes = 15
+        preferences.eventAlerts.minutesBefore = 5
+        preferences.eventAlerts.alsoAtStart = true
+        let steps = EventAlertPreview.steps(preferences: preferences, canNotify: true)
+        XCTAssertEqual(steps.map(\.time), ["13:45", "13:55", "14:00"])
+        XCTAssertEqual(steps.map(\.kind), [.indicator, .notification, .startAndNotify])
+
+        preferences.eventAlerts.minutesBefore = 0
+        let atStart = EventAlertPreview.steps(preferences: preferences, canNotify: true)
+        XCTAssertEqual(atStart.map(\.kind), [.indicator, .startAndNotify])
+        XCTAssertEqual(atStart.map(\.time), ["13:45", "14:00"])
+    }
+
+    func testPreviewOmitsDisabledOrUnauthorizedChannels() {
+        preferences.showUpcomingIndicator = true
+        preferences.eventAlerts.minutesBefore = 10
+        preferences.eventAlerts.alsoAtStart = true
+        let denied = EventAlertPreview.steps(preferences: preferences, canNotify: false)
+        XCTAssertEqual(denied.map(\.kind), [.indicator, .start])
+
+        preferences.showUpcomingIndicator = false
+        XCTAssertTrue(EventAlertPreview.steps(preferences: preferences, canNotify: false).isEmpty)
+        let notificationOnly = EventAlertPreview.steps(preferences: preferences, canNotify: true)
+        XCTAssertEqual(notificationOnly.map(\.kind), [.notification, .startAndNotify])
+        preferences.eventAlerts.enabled = false
+        XCTAssertTrue(EventAlertPreview.steps(preferences: preferences, canNotify: true).isEmpty)
+    }
+
+    func testPreviewOrdersEarlierNotificationBeforeMenuBarIndicator() {
+        preferences.showUpcomingIndicator = true
+        preferences.upcomingReminderMinutes = 5
+        preferences.eventAlerts.minutesBefore = 60
+        preferences.eventAlerts.alsoAtStart = false
+        let steps = EventAlertPreview.steps(preferences: preferences, canNotify: true)
+        XCTAssertEqual(steps.map(\.time), ["13:00", "13:55", "14:00"])
+        XCTAssertEqual(steps.map(\.kind), [.notification, .indicator, .start])
+    }
+
+    func testPreviewKeepsBothChannelsWhenTheirLeadTimesMatch() {
+        preferences.showUpcomingIndicator = true
+        preferences.upcomingReminderMinutes = 10
+        preferences.eventAlerts.minutesBefore = 10
+        preferences.eventAlerts.alsoAtStart = false
+        let steps = EventAlertPreview.steps(preferences: preferences, canNotify: true)
+        XCTAssertEqual(steps.map(\.time), ["13:50", "13:50", "14:00"])
+        XCTAssertEqual(steps.map(\.kind), [.indicator, .notification, .start])
+    }
+
     func testDefaultAdvanceUsesAppTimeZoneAndIsIndependentOfMenuBar() throws {
         let event = makeEvent()
         preferences.showUpcomingIndicator = false

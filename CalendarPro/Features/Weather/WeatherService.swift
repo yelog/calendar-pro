@@ -339,7 +339,9 @@ struct WeatherService: Sendable {
             return cachedSnapshot
         }
 
-        let request = inFlightSnapshotRequest.withValue { inFlight in
+        let request = inFlightSnapshotRequest.withValue { inFlight -> WeatherSnapshotRequest? in
+            // A location mode change can cancel a queued refresh before its shared task exists.
+            guard !Task.isCancelled else { return nil }
             if let inFlight {
                 return inFlight
             }
@@ -352,6 +354,7 @@ struct WeatherService: Sendable {
             return newRequest
         }
 
+        guard let request else { return nil }
         let snapshot = await request.task.value
         inFlightSnapshotRequest.withValue { inFlight in
             guard inFlight?.id == request.id else { return }
@@ -361,6 +364,7 @@ struct WeatherService: Sendable {
     }
 
     private func fetchSnapshotFromNetwork() async -> WeatherSnapshot? {
+        guard !Task.isCancelled else { return nil }
         let location: LocationMetadata?
         if let manual = manualLocation {
             location = LocationMetadata(
@@ -372,6 +376,7 @@ struct WeatherService: Sendable {
             location = cachedLocation
         } else {
             location = await resolveLocationFromPreferredSources()
+            guard !Task.isCancelled else { return nil }
             if let location {
                 cachedLocation.value = location
             }
@@ -955,7 +960,7 @@ struct WeatherService: Sendable {
         from url: URL?,
         parser: (Response) -> LocationMetadata?
     ) async -> LocationMetadata? {
-        guard let url else {
+        guard !Task.isCancelled, let url else {
             return nil
         }
 

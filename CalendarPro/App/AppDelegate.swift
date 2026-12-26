@@ -4,7 +4,7 @@ import SwiftUI
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     enum SettingsWindowConfiguration {
-        static let defaultSize = NSSize(width: 840, height: 560)
+        static let defaultSize = NSSize(width: 920, height: 640)
         static let minimumSize = NSSize(width: 760, height: 520)
         static let autosaveName = "CalendarProSettingsWindowFrame"
     }
@@ -37,6 +37,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var connectingSource = false
     private var uiTestWindow: NSWindow?
     private var settingsWindow: NSWindow?
+    private var smartEntrySettingsSession: SmartEntrySettingsSession?
     private weak var smartEntryPanelBehindSettings: NSPanel?
     private var holidayFeedRefreshScheduler: HolidayFeedRefreshScheduler?
     private var uiTestPopoverController: PopoverController?
@@ -141,8 +142,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             return
         }
 
+        let session = SmartEntrySettingsSession(store: settingsStore.smartEntry)
         let hostingController = NSHostingController(
             rootView: SettingsRootView(
+                smartEntrySession: session,
+                pomodoroTimer: statusBarController?.pomodoroTimer ?? uiTestPomodoroTimer,
                 store: settingsStore,
                 eventService: eventService,
                 pomodoroStatsStore: pomodoroStatsStore,
@@ -169,8 +173,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         window.delegate = self
         centerSettingsWindowOnCurrentScreen(window)
 
-        presentSettingsWindow(window)
+        session.window = window
+        smartEntrySettingsSession = session
         settingsWindow = window
+        presentSettingsWindow(window)
     }
 
     /// Temporarily switch to `.regular` activation policy so the settings window
@@ -179,6 +185,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         NSApp.setActivationPolicy(.regular)
         window.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
+    }
+
+    func windowShouldClose(_ sender: NSWindow) -> Bool {
+        guard sender === settingsWindow else { return true }
+        return smartEntrySettingsSession?.shouldClose(sender) ?? true
     }
 
     func windowWillClose(_ notification: Notification) {
@@ -192,6 +203,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             smartEntryPanelBehindSettings = nil
             DispatchQueue.main.async { [weak self] in
                 self?.settingsWindow = nil
+                self?.smartEntrySettingsSession = nil
                 NSApp.setActivationPolicy(.accessory)
             }
         }
