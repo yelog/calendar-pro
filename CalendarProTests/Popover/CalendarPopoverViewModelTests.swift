@@ -248,17 +248,30 @@ final class CalendarPopoverViewModelTests: XCTestCase {
         XCTAssertNotNil(viewModel.lastClosedTime)
     }
 
-    func testReminderListReturnsToCalendarWithoutChangingSelectedDay() {
+    func testReminderListIsIndependentOfCalendarNavigationAndClosesWithPopover() {
         let date = makeDate(year: 2026, month: 12, day: 24)
         let viewModel = CalendarPopoverViewModel(displayedMonth: date)
         viewModel.selectDate(date)
-        viewModel.page = .reminders
-        viewModel.popoverDidClose()
+        viewModel.presentReminderList()
         XCTAssertEqual(viewModel.page, .calendar)
+        XCTAssertTrue(viewModel.isReminderListPresented)
+        viewModel.reminderListData = RemindersBoardData(
+            reminders: [], snapshot: BoardSnapshot(groups: [], incompleteCount: 0)
+        )
+        viewModel.selectEvent(identifier: "reminder")
+        viewModel.presentReminderList()
+        XCTAssertEqual(viewModel.selectedEventIdentifier, "reminder")
+        XCTAssertNotNil(viewModel.reminderListData)
+        viewModel.dismissReminderList()
+        XCTAssertFalse(viewModel.isReminderListPresented)
+        XCTAssertNil(viewModel.reminderListData)
+        XCTAssertNil(viewModel.selectedEventIdentifier)
         XCTAssertEqual(viewModel.selectedDate, date)
 
-        viewModel.page = .reminders
+        viewModel.presentReminderList()
+        viewModel.popoverDidClose()
         viewModel.markPopoverPresented()
+        XCTAssertFalse(viewModel.isReminderListPresented)
         XCTAssertEqual(viewModel.page, .calendar)
         XCTAssertEqual(viewModel.displayedMonth, date)
         XCTAssertEqual(viewModel.selectedDate, date)

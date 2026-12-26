@@ -198,7 +198,7 @@
 		D353BE8F2E7E22FB2F369C4C /* PomodoroStripView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A30293D1CF3534CC7A0A7DE4 /* PomodoroStripView.swift */; };
 		D3B453A15C8D519DF8A5F662 /* EventDetailWindowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 796F0AFD4293983205051B8B /* EventDetailWindowView.swift */; };
 		D3C753C8BEBFB6A3CBC60308 /* CalendarProTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2FC040562C73D09D9DDEF62 /* CalendarProTests.swift */; };
-		D3F90D696AE2C0E168086AED /* VacationGuideWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6AD95536EC1B85279751603B /* VacationGuideWindowController.swift */; };
+		D3F90D696AE2C0E168086AED /* CalendarToolWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6AD95536EC1B85279751603B /* CalendarToolWindowController.swift */; };
 		D533E04BDACBBD2C58955027 /* MCPQueryHandlerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B3B6F27667040E55A8AF11A /* MCPQueryHandlerTests.swift */; };
 		AB6D8F102345C7E9A1B3D5F7 /* MCPWriteHandlerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB5D8F102345C7E9A1B3D5F7 /* MCPWriteHandlerTests.swift */; };
 		AB8D102345C7E9A1B3D5F7A9 /* MCPWriteGuardTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB7D102345C7E9A1B3D5F7A9 /* MCPWriteGuardTests.swift */; };
@@ -344,7 +344,7 @@
 		698657B33C66124621D32F5B /* MenuBarSettingsView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MenuBarSettingsView.swift; sourceTree = "<group>"; };
 		699D831BC47FD34F7C3B1EE8 /* CalendarPro.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = CalendarPro.entitlements; sourceTree = "<group>"; };
 		69C991CB7B70A0D3A3E5857E /* WeatherDetailWindowView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WeatherDetailWindowView.swift; sourceTree = "<group>"; };
-		6AD95536EC1B85279751603B /* VacationGuideWindowController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = VacationGuideWindowController.swift; sourceTree = "<group>"; };
+		6AD95536EC1B85279751603B /* CalendarToolWindowController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CalendarToolWindowController.swift; sourceTree = "<group>"; };
 		6CFC9A4AD14725E438CFBF06 /* MCPToolCatalogTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MCPToolCatalogTests.swift; sourceTree = "<group>"; };
 		6DBA1931A855AEE6F348B2F6 /* SmartEntryTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SmartEntryTests.swift; sourceTree = "<group>"; };
 		6F4ADEADE7245599FA1E72BB /* PomodoroTimerControllerTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PomodoroTimerControllerTests.swift; sourceTree = "<group>"; };
@@ -844,7 +844,7 @@
 				9393BBFAC322241244D54476 /* PopoverSizing.swift */,
 				78E37391018E2BF037ADB641 /* StatusBarController.swift */,
 				0BED8F503EB618BA3E34C6A0 /* UpdateChecker.swift */,
-				6AD95536EC1B85279751603B /* VacationGuideWindowController.swift */,
+				6AD95536EC1B85279751603B /* CalendarToolWindowController.swift */,
 				52060D0DA1339DE9C449D5ED /* WeatherDetailWindowController.swift */,
 				AC29729358EEEC0FE29E6098 /* WeatherDetailWindowSizing.swift */,
 			);
@@ -1489,7 +1489,7 @@
 				C566390DEE33906762876891 /* PopoverSizing.swift in Sources */,
 				3ED904A0E52A20B06C2FF16A /* StatusBarController.swift in Sources */,
 				D7ACFC86839163F7435BC896 /* UpdateChecker.swift in Sources */,
-				D3F90D696AE2C0E168086AED /* VacationGuideWindowController.swift in Sources */,
+				D3F90D696AE2C0E168086AED /* CalendarToolWindowController.swift in Sources */,
 				21D6F7A35904A32373F2CA0B /* WeatherDetailWindowController.swift in Sources */,
 				3C40CBDB6C2FB54C3EB07A21 /* WeatherDetailWindowSizing.swift in Sources */,
 				1AED63122571E822F684396B /* CalendarProApp.swift in Sources */,

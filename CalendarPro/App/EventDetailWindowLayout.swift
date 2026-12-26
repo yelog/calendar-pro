@@ -8,7 +8,8 @@ enum EventDetailWindowLayout {
         panelSize: CGSize,
         anchorFrame: CGRect,
         visibleFrame: CGRect,
-        spacing: CGFloat = 10
+        spacing: CGFloat = 10,
+        anchorTopInset: CGFloat = popoverArrowHeight
     ) -> CGRect {
         let size = CGSize(
             width: min(panelSize.width, visibleFrame.width),
@@ -26,8 +27,8 @@ enum EventDetailWindowLayout {
             preferredOriginX = visibleFrame.maxX - size.width
         }
 
-        // Align top with anchor window content top (excluding popover arrow)
-        let anchorContentTop = anchorFrame.maxY - popoverArrowHeight
+        // Only the menu bar popover has an arrow above its content.
+        let anchorContentTop = anchorFrame.maxY - anchorTopInset
         let preferredOriginY = anchorContentTop - size.height
 
         return CGRect(

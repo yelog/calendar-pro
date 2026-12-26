@@ -98,7 +98,7 @@ final class PopoverController: NSObject, NSPopoverDelegate {
     private let eventService: EventService
     private let interactionMonitor: PopoverInteractionMonitoring
     private let eventDetailPresenter: EventDetailWindowPresenting
-    private let vacationGuidePresenter: VacationGuideWindowPresenting
+    private let toolWindowPresenter: CalendarToolWindowPresenting
     private let weatherDetailPresenter: WeatherDetailWindowPresenting
     private let pomodoroStatisticsPresenter: PomodoroStatisticsWindowPresenting
     private let timeRefreshCoordinator: TimeRefreshCoordinator
@@ -115,7 +115,7 @@ final class PopoverController: NSObject, NSPopoverDelegate {
         popover: PopoverPresenting = NSPopover(),
         interactionMonitor: PopoverInteractionMonitoring = PopoverInteractionMonitor(),
         eventDetailPresenter: EventDetailWindowPresenting? = nil,
-        vacationGuidePresenter: VacationGuideWindowPresenting = VacationGuideWindowController(),
+        toolWindowPresenter: CalendarToolWindowPresenting = CalendarToolWindowController(),
         weatherDetailPresenter: WeatherDetailWindowPresenting? = nil,
         pomodoroStatisticsPresenter: PomodoroStatisticsWindowPresenting? = nil,
         timeRefreshCoordinator: TimeRefreshCoordinator = TimeRefreshCoordinator(),
@@ -129,7 +129,7 @@ final class PopoverController: NSObject, NSPopoverDelegate {
         self.eventService = eventService
         self.interactionMonitor = interactionMonitor
         self.eventDetailPresenter = eventDetailPresenter ?? EventDetailWindowController(settingsStore: settingsStore)
-        self.vacationGuidePresenter = vacationGuidePresenter
+        self.toolWindowPresenter = toolWindowPresenter
         self.weatherDetailPresenter = weatherDetailPresenter ?? WeatherDetailWindowController(settingsStore: settingsStore)
         self.pomodoroStatisticsPresenter = pomodoroStatisticsPresenter ?? PomodoroStatisticsWindowController(settingsStore: settingsStore)
         self.timeRefreshCoordinator = timeRefreshCoordinator
@@ -225,6 +225,12 @@ final class PopoverController: NSObject, NSPopoverDelegate {
                         onClose: onClose
                     )
                 },
+                onPresentReminderList: { [weak self] view in
+                    self?.showReminderList(view)
+                },
+                onDismissReminderList: { [weak self] in
+                    self?.dismissReminderList()
+                },
                 onPresentVacationGuide: { [weak self] month, onLocate in
                     self?.showVacationGuide(forMonth: month, onLocateDate: onLocate)
                 },
@@ -293,7 +299,7 @@ final class PopoverController: NSObject, NSPopoverDelegate {
     func closePopover() {
         guard !isComposerPresented else { return }
         interactionMonitor.stop()
-        closeVacationGuideWindow()
+        closeToolWindow()
         closeWeatherDetailWindow()
         closePomodoroStatisticsWindow()
         popover.performClose(nil)
@@ -302,7 +308,7 @@ final class PopoverController: NSObject, NSPopoverDelegate {
     func popoverShouldClose(_ popover: NSPopover) -> Bool {
         guard !isComposerPresented else { return false }
         closeEventDetailWindow()
-        closeVacationGuideWindow()
+        closeToolWindow()
         closeWeatherDetailWindow()
         closePomodoroStatisticsWindow()
         return true
@@ -323,6 +329,7 @@ final class PopoverController: NSObject, NSPopoverDelegate {
 
     func popoverDidClose(_ notification: Notification) {
         interactionMonitor.stop()
+        closeToolWindow()
         upcomingEventMonitor?.clearJoinFeedback()
         viewModel.pendingCreation = nil
         restoreTransientPopoverBehaviorIfNeeded()
@@ -336,7 +343,7 @@ final class PopoverController: NSObject, NSPopoverDelegate {
         onClose: @escaping () -> Void
     ) {
         guard !isComposerPresented else { return }
-        closeVacationGuideWindow()
+        closeToolWindow()
         closeWeatherDetailWindow()
         closePomodoroStatisticsWindow()
         eventDetailPresenter.show(
@@ -359,12 +366,10 @@ final class PopoverController: NSObject, NSPopoverDelegate {
         onClose: @escaping () -> Void
     ) {
         guard !isComposerPresented else { return }
-        closeVacationGuideWindow()
-        closeWeatherDetailWindow()
-        closePomodoroStatisticsWindow()
+        let anchor = prepareItemWindow()
         eventDetailPresenter.show(
             reminder: reminder,
-            anchoredTo: popover.contentViewController?.view.window,
+            anchoredTo: anchor,
             onToggle: onToggle,
             onEdit: onEdit,
             onDelete: onDelete,
@@ -384,9 +389,7 @@ final class PopoverController: NSObject, NSPopoverDelegate {
         onClose: @escaping () -> Void
     ) {
         guard !isComposerPresented else { return }
-        closeVacationGuideWindow()
-        closeWeatherDetailWindow()
-        closePomodoroStatisticsWindow()
+        let anchor = prepareItemWindow()
         suspendTransientPopoverBehaviorForComposer()
         eventDetailPresenter.showComposer(
             kind: kind,
@@ -395,7 +398,7 @@ final class PopoverController: NSObject, NSPopoverDelegate {
             smartEntry: smartEntry,
             eventCalendars: eventCalendars,
             reminderCalendars: reminderCalendars,
-            anchoredTo: popover.contentViewController?.view.window,
+            anchoredTo: anchor,
             onSaveEvent: onSaveEvent,
             onSaveReminder: onSaveReminder,
             onClose: { [weak self] in
@@ -414,15 +417,13 @@ final class PopoverController: NSObject, NSPopoverDelegate {
         onClose: @escaping () -> Void
     ) {
         guard !isComposerPresented else { return }
-        closeVacationGuideWindow()
-        closeWeatherDetailWindow()
-        closePomodoroStatisticsWindow()
+        let anchor = prepareItemWindow()
         suspendTransientPopoverBehaviorForComposer()
         eventDetailPresenter.showEditor(
             mode: mode,
             eventCalendars: eventCalendars,
             reminderCalendars: reminderCalendars,
-            anchoredTo: popover.contentViewController?.view.window,
+            anchoredTo: anchor,
             onSaveEvent: onSaveEvent,
             onSaveReminder: onSaveReminder,
             onClose: { [weak self] in
@@ -436,8 +437,50 @@ final class PopoverController: NSObject, NSPopoverDelegate {
         eventDetailPresenter.close()
     }
 
-    func closeVacationGuideWindow() {
-        vacationGuidePresenter.close()
+    private func closeToolWindow() {
+        toolWindowPresenter.close()
+    }
+
+    func showReminderList(_ view: ReminderListWindowView) {
+        guard !isComposerPresented else { return }
+        if let window = toolWindowPresenter.reminderListWindow {
+            window.makeKeyAndOrderFront(nil)
+            return
+        }
+        prepareToolWindow()
+        toolWindowPresenter.showReminderList(view, anchoredTo: popoverContentWindow()) { [weak self] in
+            self?.toolWindowDidClose()
+        }
+    }
+
+    private func prepareToolWindow() {
+        closeEventDetailWindow()
+        closeWeatherDetailWindow()
+        closePomodoroStatisticsWindow()
+        // Close first: the previous tool's close handler restores transient behavior.
+        closeToolWindow()
+        // The side panel takes keyboard focus. The outside-click monitor still dismisses both.
+        popover.behavior = .applicationDefined
+    }
+
+    private func toolWindowDidClose() {
+        guard !isComposerPresented else { return }
+        popover.behavior = .transient
+    }
+
+    private func dismissReminderList() {
+        guard !isComposerPresented, toolWindowPresenter.reminderListWindow != nil else { return }
+        closeEventDetailWindow()
+        closeToolWindow()
+        popoverContentWindow()?.makeKey()
+    }
+
+    private func prepareItemWindow() -> NSWindow? {
+        closeWeatherDetailWindow()
+        closePomodoroStatisticsWindow()
+        if let list = toolWindowPresenter.reminderListWindow { return list }
+        closeToolWindow()
+        return popoverContentWindow()
     }
 
     func closeWeatherDetailWindow() {
@@ -450,22 +493,21 @@ final class PopoverController: NSObject, NSPopoverDelegate {
 
     private func showVacationGuide(forMonth month: Date, onLocateDate: @escaping (Date) -> Void) {
         guard !isComposerPresented else { return }
-        closeEventDetailWindow()
-        closeWeatherDetailWindow()
-        closePomodoroStatisticsWindow()
-        vacationGuidePresenter.show(
+        prepareToolWindow()
+        toolWindowPresenter.showVacationGuide(
             referenceMonth: month,
             settingsStore: settingsStore,
             eventService: eventService,
-            anchoredTo: popover.contentViewController?.view.window,
-            onLocateDate: onLocateDate
+            anchoredTo: popoverContentWindow(),
+            onLocateDate: onLocateDate,
+            onClose: { [weak self] in self?.toolWindowDidClose() }
         )
     }
 
     private func showWeatherDetailWindow(overview: WeatherForecastOverview, onClose: @escaping () -> Void) {
         guard !isComposerPresented else { return }
         closeEventDetailWindow()
-        closeVacationGuideWindow()
+        closeToolWindow()
         closePomodoroStatisticsWindow()
         weatherDetailPresenter.show(
             overview: overview,
@@ -477,7 +519,7 @@ final class PopoverController: NSObject, NSPopoverDelegate {
     private func showPomodoroStatisticsWindow(onClose: @escaping () -> Void) {
         guard !isComposerPresented else { return }
         closeEventDetailWindow()
-        closeVacationGuideWindow()
+        closeToolWindow()
         closeWeatherDetailWindow()
         pomodoroStatisticsPresenter.show(
             statsStore: pomodoroStatsStore,
@@ -502,6 +544,10 @@ final class PopoverController: NSObject, NSPopoverDelegate {
     private func restoreTransientPopoverBehaviorIfNeeded() {
         guard isComposerPresented else { return }
         isComposerPresented = false
-        popover.behavior = .transient
+        if let list = toolWindowPresenter.reminderListWindow {
+            list.makeKey()
+        } else {
+            popover.behavior = .transient
+        }
     }
 }

@@ -16189,17 +16189,6 @@
         }
       }
     },
-    "连接系统提醒事项，按日期、列表或优先级管理待办。" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Connect Reminders to manage tasks by date, list, or priority."
-          }
-        }
-      }
-    },
     "返回日历" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -16207,6 +16196,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Back to Calendar"
+          }
+        }
+      }
+    },
+    "连接系统提醒事项，按日期、列表或优先级管理待办。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect Reminders to manage tasks by date, list, or priority."
           }
         }
       }

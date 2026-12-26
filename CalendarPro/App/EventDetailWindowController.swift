@@ -475,7 +475,8 @@ final class EventDetailWindowController: NSObject, EventDetailWindowPresenting, 
         return EventDetailWindowLayout.defaultFrame(
             panelSize: panelSize,
             anchorFrame: anchorFrame,
-            visibleFrame: visibleFrame
+            visibleFrame: visibleFrame,
+            anchorTopInset: anchorTopInset(for: anchorWindow)
         )
     }
 
@@ -486,11 +487,15 @@ final class EventDetailWindowController: NSObject, EventDetailWindowPresenting, 
             ?? CGRect(x: 100, y: 100, width: 1200, height: 800)
     }
 
+    private func anchorTopInset(for window: NSWindow?) -> CGFloat {
+        window is CalendarToolWindowController.ToolPanel ? 0 : EventDetailWindowLayout.popoverArrowHeight
+    }
+
     private func availableHeight(anchoredTo anchorWindow: NSWindow?) -> CGFloat {
         let visibleFrame = visibleFrame(anchoredTo: anchorWindow)
 
         if let anchorFrame = anchorWindow?.frame {
-            let anchorContentTop = anchorFrame.maxY - EventDetailWindowLayout.popoverArrowHeight
+            let anchorContentTop = anchorFrame.maxY - anchorTopInset(for: anchorWindow)
             return anchorContentTop - visibleFrame.minY
         }
 

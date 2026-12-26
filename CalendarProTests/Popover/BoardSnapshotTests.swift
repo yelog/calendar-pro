@@ -251,7 +251,7 @@ final class BoardSnapshotTests: XCTestCase {
     }
 
     @MainActor
-    func testReminderListScrollsInsideCompactPopover() async throws {
+    func testReminderListScrollsBelowFixedHeaderInsideToolWindow() async throws {
         let reminders = [
             makeReminder(title: "归还图书", due: makeDate(10, 15, hour: 17)),
             makeReminder(title: "英语口语练习", due: makeDate(10, 16, hour: 21)),
@@ -261,16 +261,13 @@ final class BoardSnapshotTests: XCTestCase {
         }
         let data = RemindersBoardData(reminders: reminders, snapshot: makeSnapshot(reminders, groupingMode: .date))
         let list = RemindersBoardSection(
-            presentationGeneration: 1, data: data, groupingMode: .date, colorPreferences: .classic,
+            data: data, groupingMode: .date, colorPreferences: .classic,
             showCompleted: false, selectedEventIdentifier: nil, onToggleReminder: { _ in },
             onOpenReminder: { _ in }, onCreateReminder: {}, onChangeGrouping: { _ in },
-            onChangeShowCompleted: { _ in }, accessService: nil, onBack: {}
+            onChangeShowCompleted: { _ in }, accessService: nil, onClose: {}
         )
-        .padding(.horizontal, PopoverSurfaceMetrics.outerPadding)
-        .padding(.vertical, 12)
-        .background(Color(nsColor: .windowBackgroundColor))
         .environment(\.colorScheme, .dark)
-        let size = CGSize(width: PopoverSurfaceMetrics.calendarWidth(compact: true), height: 480)
+        let size = CGSize(width: 460, height: 560)
         let panel = NSPanel(
             contentRect: CGRect(origin: .zero, size: size), styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered, defer: false

@@ -39,10 +39,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var settingsWindow: NSWindow?
     private weak var smartEntryPanelBehindSettings: NSPanel?
     private var holidayFeedRefreshScheduler: HolidayFeedRefreshScheduler?
-    private lazy var uiTestEventDetailWindowController = EventDetailWindowController(settingsStore: settingsStore)
-    private let uiTestVacationGuideWindowController = VacationGuideWindowController()
-    private lazy var uiTestWeatherDetailWindowController = WeatherDetailWindowController(settingsStore: settingsStore)
-    private lazy var uiTestPomodoroStatisticsWindowController = PomodoroStatisticsWindowController(settingsStore: settingsStore)
+    private var uiTestPopoverController: PopoverController?
     private lazy var uiTestPopoverViewModel = CalendarPopoverViewModel(
         now: { [weak self] in self?.uiTestTimeRefreshCoordinator.currentDate ?? Date() },
         calendarProvider: { [weak self] in self?.settingsStore.displayCalendar ?? .autoupdatingCurrent }
@@ -255,113 +252,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     private func presentUITestWindow() {
         uiTestTimeRefreshCoordinator.start()
-        let hostingController = NSHostingController(
-            rootView: RootPopoverView(
-                settingsStore: settingsStore,
-                eventService: eventService,
-                viewModel: uiTestPopoverViewModel,
-                timeRefreshCoordinator: uiTestTimeRefreshCoordinator,
-                pomodoroTimer: uiTestPomodoroTimer,
-                pomodoroStatsStore: pomodoroStatsStore,
-                upcomingEventMonitor: nil,
-                onPresentEventDetailWindow: { [weak self] event, onEdit, onDelete, onClose in
-                    self?.uiTestVacationGuideWindowController.close()
-                    self?.uiTestWeatherDetailWindowController.close()
-                    self?.uiTestEventDetailWindowController.show(
-                        event: event,
-                        anchoredTo: self?.uiTestWindow,
-                        onEdit: onEdit,
-                        onDelete: onDelete,
-                        onClose: onClose
-                    )
-                },
-                onPresentReminderDetailWindow: { [weak self] reminder, onToggle, onEdit, onDelete, onClose in
-                    self?.uiTestVacationGuideWindowController.close()
-                    self?.uiTestWeatherDetailWindowController.close()
-                    self?.uiTestEventDetailWindowController.show(
-                        reminder: reminder,
-                        anchoredTo: self?.uiTestWindow,
-                        onToggle: onToggle,
-                        onEdit: onEdit,
-                        onDelete: onDelete,
-                        onClose: onClose
-                    )
-                },
-                onPresentItemComposer: { [weak self] kind, selectedDate, initialTimeRange, smartEntry, eventCalendars, reminderCalendars, onSaveEvent, onSaveReminder, onClose in
-                    self?.uiTestVacationGuideWindowController.close()
-                    self?.uiTestWeatherDetailWindowController.close()
-                    self?.uiTestEventDetailWindowController.showComposer(
-                        kind: kind,
-                        selectedDate: selectedDate,
-                        initialTimeRange: initialTimeRange,
-                        smartEntry: smartEntry,
-                        eventCalendars: eventCalendars,
-                        reminderCalendars: reminderCalendars,
-                        anchoredTo: self?.uiTestWindow,
-                        onSaveEvent: onSaveEvent,
-                        onSaveReminder: onSaveReminder,
-                        onClose: onClose
-                    )
-                },
-                onPresentItemEditor: { [weak self] mode, eventCalendars, reminderCalendars, onSaveEvent, onSaveReminder, onClose in
-                    self?.uiTestVacationGuideWindowController.close()
-                    self?.uiTestWeatherDetailWindowController.close()
-                    self?.uiTestEventDetailWindowController.showEditor(
-                        mode: mode,
-                        eventCalendars: eventCalendars,
-                        reminderCalendars: reminderCalendars,
-                        anchoredTo: self?.uiTestWindow,
-                        onSaveEvent: onSaveEvent,
-                        onSaveReminder: onSaveReminder,
-                        onClose: onClose
-                    )
-                },
-                onPresentVacationGuide: { [weak self] month, onLocate in
-                    guard let self else { return }
-                    self.uiTestEventDetailWindowController.close()
-                    self.uiTestWeatherDetailWindowController.close()
-                    self.uiTestVacationGuideWindowController.show(
-                        referenceMonth: month,
-                        settingsStore: self.settingsStore,
-                        eventService: self.eventService,
-                        anchoredTo: self.uiTestWindow
-                    ) { date in
-                        onLocate(date)
-                    }
-                },
-                onPresentWeatherDetailWindow: { [weak self] overview, onClose in
-                    guard let self else { return }
-                    self.uiTestEventDetailWindowController.close()
-                    self.uiTestVacationGuideWindowController.close()
-                    self.uiTestWeatherDetailWindowController.show(
-                        overview: overview,
-                        anchoredTo: self.uiTestWindow,
-                        onClose: onClose
-                    )
-                },
-                onPresentPomodoroStatisticsWindow: { [weak self] onClose in
-                    self?.uiTestPomodoroStatisticsWindowController.show(
-                        statsStore: self?.pomodoroStatsStore ?? PomodoroStatsStore(),
-                        anchoredTo: self?.uiTestWindow,
-                        onClose: onClose
-                    )
-                },
-                onDismissEventDetailWindow: { [weak self] in
-                    self?.uiTestEventDetailWindowController.close()
-                },
-                onDismissWeatherDetailWindow: { [weak self] in
-                    self?.uiTestWeatherDetailWindowController.close()
-                },
-                onDismissPomodoroStatisticsWindow: { [weak self] in
-                    self?.uiTestPomodoroStatisticsWindowController.close()
-                },
-                onQuit: { NSApp.terminate(nil) }
-            )
-            .environment(\.smartEntryPasteSource, .sample(ProcessInfo.processInfo.environment["CALENDAR_PRO_UI_TEST_PASTE"]))
+        // Use production window routing (including list → detail/editor) in the test host.
+        let popover = NSPopover()
+        uiTestPopoverController = PopoverController(
+            settingsStore: settingsStore,
+            eventService: eventService,
+            popover: popover,
+            timeRefreshCoordinator: uiTestTimeRefreshCoordinator,
+            pomodoroTimer: uiTestPomodoroTimer,
+            pomodoroStatsStore: pomodoroStatsStore,
+            viewModel: uiTestPopoverViewModel
         )
-        if #available(macOS 13.0, *) {
-            hostingController.sizingOptions = NSHostingSizingOptions.preferredContentSize
+        guard let hostingController = popover.contentViewController as? PopoverSizingHostingController else {
+            preconditionFailure("Missing calendar content controller")
         }
+        hostingController.rootView = AnyView(hostingController.rootView
+            .environment(\.smartEntryPasteSource, .sample(ProcessInfo.processInfo.environment["CALENDAR_PRO_UI_TEST_PASTE"])))
         let window = NSWindow(
             contentRect: NSRect(
                 x: 0, y: 0,

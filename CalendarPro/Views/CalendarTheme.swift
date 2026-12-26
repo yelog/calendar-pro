@@ -46,6 +46,12 @@ extension View {
         background { ThemeBackground(shape: Rectangle(), classic: classic, material: nil) }
     }
 
+    func calendarToolPanel() -> some View {
+        padding(PopoverSurfaceMetrics.outerPadding)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .themePanelBackground { CalendarToolSurface() }
+    }
+
     func themePanelBackground(material: Material = .thickMaterial, @ViewBuilder classic: () -> some View) -> some View {
         background {
             ThemeBackground(
@@ -54,6 +60,17 @@ extension View {
                 material: material
             )
         }
+    }
+}
+
+private struct CalendarToolSurface: View {
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: PopoverSurfaceMetrics.cornerRadius, style: .continuous)
+        shape.fill(PopoverSurfaceMetrics.floatingPanelBaseFill(for: colorScheme))
+            .overlay(shape.fill(PopoverSurfaceMetrics.floatingPanelTintOverlay(accent: .accentColor, for: colorScheme)))
+            .overlay(shape.stroke(PopoverSurfaceMetrics.floatingPanelBorderColor(for: colorScheme), lineWidth: 1))
     }
 }
 

@@ -139,7 +139,12 @@ struct CalendarGridView: View {
 
     var body: some View {
         VStack(spacing: 6) {
-            grid
+            // A single click should select the day even when the reminder list is key.
+            if #available(macOS 15, *) {
+                grid.allowsWindowActivationEvents(true)
+            } else {
+                grid
+            }
             ForEach(month.summaries, id: \.start) { summary in
                 CalendarHolidaySummaryView(summary: summary, onJumpToDate: onJumpToDate)
             }

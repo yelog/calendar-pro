@@ -43,6 +43,8 @@ struct RootPopoverView: View {
         @escaping (ReminderCreationRequest) throws -> Void,
         @escaping () -> Void
     ) -> Void
+    let onPresentReminderList: (ReminderListWindowView) -> Void
+    let onDismissReminderList: () -> Void
     let onPresentVacationGuide: (Date, @escaping (Date) -> Void) -> Void
     let onPresentWeatherDetailWindow: (WeatherForecastOverview, @escaping () -> Void) -> Void
     let onPresentPomodoroStatisticsWindow: (@escaping () -> Void) -> Void
@@ -51,14 +53,11 @@ struct RootPopoverView: View {
     let onDismissPomodoroStatisticsWindow: () -> Void
     let onQuit: () -> Void
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var itemsForSelectedDate: [CalendarItem] = []
     @State private var dayMarkerResult: (request: DayMarkerRequest, activities: [Date: CalendarDayActivity])?
-    @State private var calendarHeight: CGFloat?
     @State private var creationError: String?
     @State private var isLoadingEvents: Bool = false
     @State private var eventsRequestID = UUID()
-    @State private var boardData: RemindersBoardData?
     @State private var boardRequestID = UUID()
     @State private var upcomingItems: [CalendarItem] = []
     @State private var isLoadingUpcomingPast: Bool = false
@@ -226,7 +225,7 @@ struct RootPopoverView: View {
                 refreshInfoStrips()
                 loadBoard()
             }
-            .onChange(of: viewModel.page) { _, _ in
+            .onChange(of: viewModel.isReminderListPresented) { _, _ in
                 loadBoard()
             }
             .onAppear {
@@ -250,7 +249,7 @@ struct RootPopoverView: View {
                 resetUpcomingPaginationAndLoadFirstPage()
             }
             .onChange(of: eventService.remindersAuthorized) { _, isAuthorized in
-                if !isAuthorized && viewModel.page == .reminders {
+                if !isAuthorized && viewModel.isReminderListPresented {
                     dismissEventDetail()
                 }
                 refreshEventsForCurrentSelection()
@@ -258,8 +257,8 @@ struct RootPopoverView: View {
                 resetUpcomingPaginationAndLoadFirstPage()
             }
             .onChange(of: settingsStore.menuBarPreferences) { old, new in
-                if !new.showRemindersBoard && viewModel.page == .reminders {
-                    returnToCalendar()
+                if !new.showRemindersBoard && viewModel.isReminderListPresented {
+                    onDismissReminderList()
                 }
                 // Changing the list's grouping or colors must not reset the calendar's loaded pages.
                 if old.effectiveEventListMode != new.effectiveEventListMode
@@ -347,25 +346,7 @@ struct RootPopoverView: View {
             .frame(width: PopoverSurfaceMetrics.calendarWidth(compact: settingsStore.menuBarPreferences.compactPopover))
             .themePopoverBackground(classic: .clear)
         } else {
-            let showingList = viewModel.page == .reminders
-            // Keep the calendar mounted so its scroll position and day view survive a round trip.
-            // Only the calendar determines the size, even while a long list is loading.
             popoverContent
-                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
-                    if !showingList && height > 0 { calendarHeight = height }
-                }
-                .frame(height: showingList ? calendarHeight : nil)
-                .disabled(showingList)
-                .allowsHitTesting(!showingList)
-                .accessibilityHidden(showingList)
-                .opacity(showingList ? 0 : 1)
-                .overlay {
-                    if showingList {
-                        reminderList
-                            .transition(.opacity)
-                    }
-                }
-                .animation(reduceMotion ? nil : .easeInOut(duration: 0.15), value: showingList)
         }
     }
 
@@ -374,35 +355,24 @@ struct RootPopoverView: View {
         viewModel.page = .calendar
     }
 
-    private var reminderList: some View {
-        let preferences = settingsStore.menuBarPreferences
-        let enabledIDs = preferences.boardEnabledReminderCalendarIDs
-        let canCreate = eventService.writableReminderCalendars.contains {
-            enabledIDs.isEmpty || enabledIDs.contains($0.calendarIdentifier)
+    private func handleOpenReminderList() {
+        if !viewModel.isReminderListPresented {
+            dismissWeatherDetail()
+            if eventService.remindersAuthorized {
+                eventService.fetchReminderCalendars()
+            }
         }
-        return RemindersBoardSection(
-            presentationGeneration: viewModel.popoverPresentationGeneration,
-            data: boardData,
-            groupingMode: preferences.boardGroupingMode,
-            colorPreferences: preferences.boardColorPreferences,
-            showCompleted: preferences.boardShowCompleted,
-            selectedEventIdentifier: viewModel.selectedEventIdentifier,
+        onPresentReminderList(ReminderListWindowView(
+            settingsStore: settingsStore,
+            eventService: eventService,
+            viewModel: viewModel,
             onToggleReminder: handleToggleReminder,
             onOpenReminder: handleOpenReminder,
-            onCreateReminder: canCreate ? {
+            onCreateReminder: { enabledIDs in
                 handleCreateItem(kind: .reminder, preferredReminderCalendarIDs: enabledIDs)
-            } : nil,
-            onChangeGrouping: settingsStore.setBoardGroupingMode,
-            onChangeShowCompleted: settingsStore.setBoardShowCompleted,
-            accessService: eventService.remindersAuthorized ? nil : eventService,
-            onBack: returnToCalendar
-        )
-        .padding(.horizontal, PopoverSurfaceMetrics.outerPadding)
-        .padding(.vertical, 12)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .themePopoverBackground()
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("calendar-popover-reminders-list")
+            },
+            onClose: onDismissReminderList
+        ))
     }
 
     private var popoverContent: some View {
@@ -472,7 +442,6 @@ struct RootPopoverView: View {
             showVacationGuideButton: showVacationGuideButton,
             isVacationGuideEnabled: isVacationGuideEnabled,
             vacationGuideDisabledReason: vacationGuideDisabledReason,
-            isReminderListPresented: viewModel.page == .reminders,
             canCreateEvent: canCreateEvent,
             canCreateReminder: canCreateReminder,
             onPreviousMonth: {
@@ -499,12 +468,12 @@ struct RootPopoverView: View {
             onSelectDate: handleDateSelection,
             onJumpToDate: jumpToDate,
             onSelectEvent: { event in
+                onDismissReminderList()
                 handleEventSelection(event)
             },
-            onToggleReminder: { reminder in
-                handleToggleReminder(reminder)
-            },
+            onToggleReminder: handleToggleReminder,
             onOpenReminder: { reminder in
+                onDismissReminderList()
                 handleOpenReminder(reminder)
             },
             onCreateItem: { kind in
@@ -517,16 +486,9 @@ struct RootPopoverView: View {
                 }
             },
             onSmartEntry: { input in handleCreateItem(smartInput: input) },
-            onOpenReminderList: {
-                dismissEventDetail()
-                dismissWeatherDetail()
-                dismissPomodoroStatistics()
-                if eventService.remindersAuthorized {
-                    eventService.fetchReminderCalendars()
-                }
-                viewModel.page = .reminders
-            },
+            onOpenReminderList: handleOpenReminderList,
             onSearch: {
+                onDismissReminderList()
                 dismissEventDetail()
                 viewModel.page = .search
             },
@@ -1122,6 +1084,8 @@ struct RootPopoverView: View {
         upcomingPastCursor = nil
     }
 
+    private var boardData: RemindersBoardData? { viewModel.reminderListData }
+
     private var selectedReminderIsOnBoard: Bool {
         guard let identifier = viewModel.selectedEventIdentifier,
               settingsStore.menuBarPreferences.showRemindersBoard, eventService.remindersAuthorized else { return false }
@@ -1221,7 +1185,7 @@ struct RootPopoverView: View {
             showCompleted: preferences.boardShowCompleted,
             retentionSeconds: preferences.boardCompletedRetentionSeconds
         )
-        boardData = RemindersBoardData(reminders: reminders, snapshot: snapshot)
+        viewModel.reminderListData = RemindersBoardData(reminders: reminders, snapshot: snapshot)
     }
 
     private func loadBoard() {
@@ -1230,8 +1194,8 @@ struct RootPopoverView: View {
         boardRequestID = requestID
         boardRetentionRefreshTask?.cancel()
 
-        guard viewModel.page == .reminders, preferences.showRemindersBoard, eventService.remindersAuthorized else {
-            boardData = nil
+        guard viewModel.isReminderListPresented, preferences.showRemindersBoard, eventService.remindersAuthorized else {
+            if boardData != nil { viewModel.reminderListData = nil }
             return
         }
 
@@ -1251,7 +1215,7 @@ struct RootPopoverView: View {
             )
             await MainActor.run {
                 let currentPreferences = settingsStore.menuBarPreferences
-                guard boardRequestID == requestID, viewModel.page == .reminders,
+                guard boardRequestID == requestID, viewModel.isReminderListPresented,
                       eventService.remindersAuthorized, currentPreferences.showRemindersBoard,
                       currentPreferences.boardEnabledReminderCalendarIDs == enabledCalendarIDs,
                       currentPreferences.boardShowCompleted == includeCompleted,
@@ -1401,6 +1365,8 @@ struct RootPopoverView: View {
         }
         let initialKind = kind ?? (initialTimeRange != nil || canCreateEvent ? .event : .reminder)
 
+        // Only the list's own add action supplies its source selection (including an empty one).
+        if preferredReminderCalendarIDs == nil { onDismissReminderList() }
         dismissEventDetail()
         if eventService.isAuthorized {
             eventService.fetchCalendars()

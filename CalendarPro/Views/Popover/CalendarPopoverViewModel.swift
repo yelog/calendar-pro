@@ -5,7 +5,6 @@ final class CalendarPopoverViewModel: ObservableObject {
     enum Page {
         case calendar
         case search
-        case reminders
     }
 
     enum SelectionMode {
@@ -15,6 +14,9 @@ final class CalendarPopoverViewModel: ObservableObject {
     }
 
     @Published var page: Page = .calendar
+    // The calendar and the list have separate hosting controllers but share selection and updates.
+    @Published private(set) var isReminderListPresented = false
+    @Published var reminderListData: RemindersBoardData?
     @Published private(set) var displayedMonth: Date
     @Published private(set) var selectedDate: Date?
     @Published private(set) var selectedEventIdentifier: String?
@@ -145,12 +147,26 @@ final class CalendarPopoverViewModel: ObservableObject {
         selectionMode = .calendar
     }
 
+    func presentReminderList() {
+        guard !isReminderListPresented else { return }
+        clearSelectedEvent()
+        isReminderListPresented = true
+    }
+
+    func dismissReminderList() {
+        guard isReminderListPresented else { return }
+        isReminderListPresented = false
+        reminderListData = nil
+        clearSelectedEvent()
+    }
+
     func markPopoverPresented() {
         page = .calendar
         popoverPresentationGeneration += 1
     }
 
     func popoverDidClose() {
+        dismissReminderList()
         page = .calendar
         lastClosedTime = now()
     }

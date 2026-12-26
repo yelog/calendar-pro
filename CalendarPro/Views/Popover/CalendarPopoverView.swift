@@ -91,7 +91,6 @@ struct CalendarPopoverView: View {
     let showVacationGuideButton: Bool
     let isVacationGuideEnabled: Bool
     let vacationGuideDisabledReason: String?
-    let isReminderListPresented: Bool
     let canCreateEvent: Bool
     let canCreateReminder: Bool
     let onPreviousMonth: () -> Void
@@ -139,18 +138,14 @@ struct CalendarPopoverView: View {
         mainPanel
             .frame(width: PopoverSurfaceMetrics.calendarWidth(compact: preferences.compactPopover))
             .themePopoverBackground()
-            .focusable(!isReminderListPresented)
+            .focusable()
             .focused($calendarFocused)
             // The selected day shows keyboard navigation. Keep focus rings for individual controls.
             .focusEffectDisabled(calendarFocused)
             .onChange(of: presentationGeneration, initial: true) { _, _ in
-                calendarFocused = !isReminderListPresented
+                calendarFocused = true
                 pinsMonthCounts = false
                 isOptionPressed = visibleMarkers != .none && NSEvent.modifierFlags.contains(.option)
-            }
-            .onChange(of: isReminderListPresented) { _, presented in
-                calendarFocused = !presented
-                isOptionPressed = !presented && visibleMarkers != .none && NSEvent.modifierFlags.contains(.option)
             }
             .onChange(of: selectionMode == .calendar && visibleMarkers == .none) { _, noMarkers in
                 guard noMarkers else { return }
@@ -158,18 +153,18 @@ struct CalendarPopoverView: View {
                 isOptionPressed = false
             }
             .onDrop(of: [.image], isTargeted: nil) { providers in
-                guard !isReminderListPresented, selectionMode == .calendar else { return false }
+                guard selectionMode == .calendar else { return false }
                 onSmartEntry(.drop(providers))
                 return true
             }
             .onKeyPress(keys: [.leftArrow, .rightArrow, .upArrow, .downArrow, .escape, "n", "N"]) { press in
-                guard !isReminderListPresented, let action = keyboardAction(for: press) else { return .ignored }
+                guard let action = keyboardAction(for: press) else { return .ignored }
                 // SwiftUI may dispatch key presses while updating the focus tree.
                 Task { @MainActor in action() }
                 return .handled
             }
             .background {
-                if !isReminderListPresented && selectionMode == .calendar && calendarFocused {
+                if selectionMode == .calendar && calendarFocused {
                     CalendarPasteMonitor {
                         guard let input = smartEntryPasteSource.read() else { return false }
                         Task { @MainActor in onSmartEntry(input) }
@@ -177,7 +172,7 @@ struct CalendarPopoverView: View {
                     }
                     .frame(width: 0, height: 0)
                 }
-                if !isReminderListPresented && visibleMarkers != .none {
+                if visibleMarkers != .none {
                     OptionKeyMonitor(isPressed: $isOptionPressed)
                         .frame(width: 0, height: 0)
                 }

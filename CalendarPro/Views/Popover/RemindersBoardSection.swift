@@ -1,8 +1,42 @@
 import EventKit
 import SwiftUI
 
+struct ReminderListWindowView: View {
+    @ObservedObject var settingsStore: SettingsStore
+    @ObservedObject var eventService: EventService
+    @ObservedObject var viewModel: CalendarPopoverViewModel
+    let onToggleReminder: (EKReminder) -> Void
+    let onOpenReminder: (EKReminder) -> Void
+    let onCreateReminder: ([String]) -> Void
+    let onClose: () -> Void
+
+    var body: some View {
+        let preferences = settingsStore.menuBarPreferences
+        let enabledIDs = preferences.boardEnabledReminderCalendarIDs
+        let canCreate = eventService.writableReminderCalendars.contains {
+            enabledIDs.isEmpty || enabledIDs.contains($0.calendarIdentifier)
+        }
+        RemindersBoardSection(
+            data: viewModel.reminderListData,
+            groupingMode: preferences.boardGroupingMode,
+            colorPreferences: preferences.boardColorPreferences,
+            showCompleted: preferences.boardShowCompleted,
+            selectedEventIdentifier: viewModel.selectedEventIdentifier,
+            onToggleReminder: onToggleReminder,
+            onOpenReminder: onOpenReminder,
+            onCreateReminder: canCreate ? { onCreateReminder(enabledIDs) } : nil,
+            onChangeGrouping: settingsStore.setBoardGroupingMode,
+            onChangeShowCompleted: settingsStore.setBoardShowCompleted,
+            accessService: eventService.remindersAuthorized ? nil : eventService,
+            onClose: onClose
+        )
+        .environment(\.hideCalendarTitles, preferences.hideMeetingTitles)
+        .appTimeContext(settingsStore)
+        .calendarTheme(settingsStore)
+    }
+}
+
 struct RemindersBoardSection: View {
-    let presentationGeneration: Int
     let data: RemindersBoardData?
     let groupingMode: RemindersBoardGroupingMode
     let colorPreferences: BoardColorPreferences
@@ -14,16 +48,15 @@ struct RemindersBoardSection: View {
     let onChangeGrouping: (RemindersBoardGroupingMode) -> Void
     let onChangeShowCompleted: (Bool) -> Void
     let accessService: EventService?
-    let onBack: () -> Void
+    let onClose: () -> Void
 
     @Environment(\.usesLiquidGlass) private var usesLiquidGlass
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @FocusState private var backFocused: Bool
     @State private var filter: RemindersBoardFilter = .all
     @State private var collapsedGroups: Set<String> = []
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 9) {
+        VStack(alignment: .leading, spacing: 14) {
             header
             if let accessService {
                 CalendarAccessRow(
@@ -41,46 +74,21 @@ struct RemindersBoardSection: View {
                 }
             }
         }
-        .onChange(of: presentationGeneration) {
-            filter = .all
-            collapsedGroups.removeAll()
-        }
+        .calendarToolPanel()
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("calendar-popover-reminders-list")
         .onChange(of: filter) { collapsedGroups.removeAll() }
         .onChange(of: groupingMode) { collapsedGroups.removeAll() }
-        .task(id: presentationGeneration) {
-            await Task.yield()
-            guard !Task.isCancelled else { return }
-            backFocused = true
-        }
     }
 
     private var header: some View {
-        HStack(spacing: 6) {
-            Button(action: onBack) {
-                HStack(spacing: 3) {
-                    Image(systemName: "chevron.left")
-                    Text(L("日历"))
-                }
-                .font(.system(size: 13, weight: .medium))
-                .foregroundStyle(usesLiquidGlass ? Color.primary : Color.accentColor)
-                .padding(.horizontal, usesLiquidGlass ? 9 : 0)
-                .frame(minHeight: 28)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(BoardButtonStyle())
-            .themePopoverControl()
-            .keyboardShortcut(.cancelAction)
-            .focused($backFocused)
-            .accessibilityLabel(L("返回日历"))
-            .accessibilityIdentifier("reminders-board-back")
-            .frame(maxWidth: .infinity, alignment: .leading)
-
-            VStack(spacing: 2) {
+        HStack(alignment: .top, spacing: 12) {
+            VStack(alignment: .leading, spacing: 6) {
                 Text(L("提醒清单"))
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(.system(size: 18, weight: .bold, design: .rounded))
                 if accessService == nil {
                     Text(data.map { LF("%d incomplete", $0.snapshot.incompleteCount(for: filter)) } ?? L("Loading"))
-                        .font(.system(size: 11))
+                        .font(.system(size: 11, weight: .medium, design: .rounded))
                         .monospacedDigit()
                         .foregroundStyle(.secondary)
                 }
@@ -90,14 +98,15 @@ struct RemindersBoardSection: View {
             .accessibilityAddTraits(.isHeader)
             .accessibilityIdentifier("calendar-popover-reminders-board-header")
 
-            HStack(spacing: 0) {
-                if accessService == nil {
-                    actions
-                        .padding(.horizontal, usesLiquidGlass ? 3 : 0)
-                        .themePopoverControl()
-                }
+            Spacer(minLength: 0)
+            if accessService == nil {
+                actions
+                    .padding(.horizontal, usesLiquidGlass ? 3 : 0)
+                    .themePopoverControl()
             }
-            .frame(maxWidth: .infinity, alignment: .trailing)
+            PanelCloseButton(action: onClose)
+                .keyboardShortcut(.cancelAction)
+                .accessibilityIdentifier("reminders-board-close")
         }
         .themeGlassGroup()
     }
@@ -218,7 +227,6 @@ struct RemindersBoardSection: View {
         .accessibilityIdentifier("reminders-board-scroll")
         .id(filter)
         .id(groupingMode)
-        .id(presentationGeneration)
     }
 
     private func groupHeader(_ group: BoardSnapshotGroup) -> some View {
