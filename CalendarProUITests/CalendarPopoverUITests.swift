@@ -147,7 +147,7 @@ final class CalendarPopoverUITests: XCTestCase {
     }
 
     @MainActor
-    func testReminderListSharesPopoverAndRestoresCalendar() throws {
+    func testReminderListOpensBesideCalendarAndSharesPlannerPlacement() throws {
         let suite = "ReminderListUITests-\(UUID())"
         let environment = [
             "CALENDAR_PRO_UI_TEST_DEFAULTS_SUITE": suite,
@@ -174,11 +174,13 @@ final class CalendarPopoverUITests: XCTestCase {
         let summary = elements["calendar-popover-selected-date-summary"]
         let overview = elements["calendar-popover-overview-events"]
         let entry = panel.buttons["calendar-popover-reminders-list-button"]
-        let list = elements["calendar-popover-reminders-list"]
-        let back = panel.buttons["reminders-board-back"]
+        let list = app.descendants(matching: .any)["calendar-popover-reminders-list"]
+        let close = app.buttons["reminders-board-close"]
+        let planner = app.descendants(matching: .any)["vacation-guide-content"]
         XCTAssertTrue(entry.waitForExistence(timeout: 5))
         XCTAssertEqual(entry.label, "提醒清单")
         XCTAssertFalse(list.exists)
+        app.activate()
         elements["calendar-day-2026-12-24"].click()
         XCTAssertTrue(summary.label.contains("12月24日"), summary.label)
         XCTAssertTrue(overview.exists)
@@ -188,28 +190,52 @@ final class CalendarPopoverUITests: XCTestCase {
         attachScreenshot(app, name: "reminder-list-footer")
 
         entry.click()
-        XCTAssertTrue(back.waitForExistence(timeout: 5))
-        XCTAssertEqual(back.label, "返回日历")
-        XCTAssertTrue(list.exists)
-        XCTAssertFalse(summary.exists)
-        XCTAssertFalse(entry.exists)
-        XCTAssertEqual(panel.frame.width, size.width, accuracy: 1)
-        XCTAssertEqual(panel.frame.height, size.height, accuracy: 1)
-        attachScreenshot(app, name: "reminder-list")
-        app.typeKey(.rightArrow, modifierFlags: [])
-        app.typeKey(.escape, modifierFlags: [])
-        XCTAssertTrue(entry.waitForExistence(timeout: 5))
+        guard list.waitForExistence(timeout: 5) else { return XCTFail("Missing reminder list window") }
+        guard !elements["calendar-popover-reminders-list"].exists else {
+            return XCTFail("The reminder list replaced the calendar instead of opening a separate window")
+        }
+        XCTAssertTrue(close.exists)
+        XCTAssertTrue(entry.isHittable)
         XCTAssertTrue(overview.exists)
         XCTAssertEqual(summary.label, selection)
-
-        entry.click()
-        XCTAssertTrue(back.waitForExistence(timeout: 5))
-        back.click()
-        XCTAssertTrue(entry.waitForExistence(timeout: 5))
+        XCTAssertEqual(panel.frame.width, size.width, accuracy: 1)
+        XCTAssertEqual(panel.frame.height, size.height, accuracy: 1)
+        let listFrame = list.frame
+        XCTAssertEqual(listFrame.width, 460, accuracy: 1)
+        let screenshot = XCTAttachment(screenshot: list.screenshot())
+        screenshot.name = "reminder-list"
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+        app.typeKey(.rightArrow, modifierFlags: [])
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(list.waitForNonExistence(timeout: 3))
         XCTAssertEqual(summary.label, selection)
 
         entry.click()
-        XCTAssertTrue(back.waitForExistence(timeout: 5))
+        XCTAssertTrue(close.waitForExistence(timeout: 5))
+        entry.click()
+        XCTAssertEqual(app.buttons.matching(identifier: "reminders-board-close").count, 1)
+        let day = elements["calendar-day-2026-12-23"]
+        XCTAssertTrue(day.isHittable)
+        day.click()
+        XCTAssertTrue(day.wait(for: \.isSelected, toEqual: true, timeout: 3), summary.label)
+        XCTAssertTrue(summary.label.contains("12月23日"), summary.label)
+        XCTAssertTrue(list.exists)
+        close.click()
+        XCTAssertTrue(list.waitForNonExistence(timeout: 3))
+        XCTAssertTrue(summary.label.contains("12月23日"), summary.label)
+
+        entry.click()
+        XCTAssertTrue(close.waitForExistence(timeout: 5))
+        panel.buttons["vacation-guide-button"].click()
+        XCTAssertTrue(planner.waitForExistence(timeout: 5))
+        XCTAssertTrue(list.waitForNonExistence(timeout: 3))
+        XCTAssertEqual(planner.frame.minX, listFrame.minX, accuracy: 1)
+        XCTAssertEqual(planner.frame.minY, listFrame.minY, accuracy: 1)
+        XCTAssertEqual(planner.frame.width, listFrame.width, accuracy: 1)
+        entry.click()
+        XCTAssertTrue(list.waitForExistence(timeout: 5))
+        XCTAssertTrue(planner.waitForNonExistence(timeout: 3))
         app.terminate()
         try launchApplication(app, environment: environment, preferences: preferences)
         XCTAssertTrue(entry.waitForExistence(timeout: 5))
@@ -447,9 +473,11 @@ final class CalendarPopoverUITests: XCTestCase {
             XCTAssertEqual(summary.label, selection)
             XCTAssertEqual(panel.frame.width, 340, accuracy: 1)
             panel.buttons["calendar-popover-reminders-list-button"].click()
-            let back = panel.buttons["reminders-board-back"]
-            XCTAssertTrue(back.waitForExistence(timeout: 5))
-            back.click()
+            let close = app.buttons["reminders-board-close"]
+            XCTAssertTrue(close.waitForExistence(timeout: 5))
+            XCTAssertFalse(panel.buttons["reminders-board-close"].exists)
+            close.click()
+            XCTAssertTrue(close.waitForNonExistence(timeout: 3))
             XCTAssertEqual(summary.label, selection)
 
             app.terminate()

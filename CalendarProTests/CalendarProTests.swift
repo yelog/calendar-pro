@@ -117,6 +117,61 @@ final class PopoverControllerTests: XCTestCase {
         XCTAssertEqual(presenter.closeCallCount, 1)
     }
 
+    func testReminderListAnchorsChildWindowsAndClosesWithPopoverAfterEditing() throws {
+        let popover = FakePopover()
+        let monitor = FakePopoverInteractionMonitor()
+        let details = FakeEventDetailWindowPresenter()
+        let tools = CalendarToolWindowController()
+        let viewModel = CalendarPopoverViewModel()
+        let controller = makeController(
+            name: #function, popover: popover, interactionMonitor: monitor,
+            eventDetailPresenter: details, toolWindowPresenter: tools, viewModel: viewModel
+        )
+        controller.toggle(relativeTo: NSButton())
+        let list = ReminderListWindowView(
+            settingsStore: SettingsStore(userDefaults: try XCTUnwrap(UserDefaults(suiteName: #function))),
+            eventService: EventService(), viewModel: viewModel,
+            onToggleReminder: { _ in }, onOpenReminder: { _ in }, onCreateReminder: { _ in }, onClose: {}
+        )
+        controller.showReminderList(list)
+        defer { tools.close() }
+        let window = try XCTUnwrap(tools.reminderListWindow)
+        let content = try XCTUnwrap(window.contentViewController)
+        controller.showReminderList(list)
+        XCTAssertTrue(tools.reminderListWindow?.contentViewController === content)
+        XCTAssertTrue(viewModel.isReminderListPresented)
+        XCTAssertEqual(popover.behavior, .applicationDefined)
+
+        let reminder = EKReminder(eventStore: EKEventStore())
+        controller.showReminderDetailWindow(
+            for: reminder, onToggle: { _ in }, onEdit: { _ in }, onDelete: { _ in }, onClose: {}
+        )
+        XCTAssertTrue(details.lastAnchorWindow === window)
+        controller.showItemEditor(
+            mode: .editReminder(reminder), eventCalendars: [], reminderCalendars: [],
+            onSaveEvent: { _ in }, onSaveReminder: { _ in }, onClose: {}
+        )
+        XCTAssertTrue(details.lastAnchorWindow === window)
+        monitor.triggerInteraction()
+        XCTAssertTrue(controller.isShown)
+        XCTAssertTrue(controller.isComposerPresented)
+        details.lastOnClose?()
+        XCTAssertEqual(popover.behavior, .applicationDefined)
+        XCTAssertTrue(tools.reminderListWindow === window)
+        controller.showItemComposer(
+            kind: .reminder, selectedDate: Date(), initialTimeRange: nil,
+            eventCalendars: [], reminderCalendars: [], onSaveEvent: { _ in }, onSaveReminder: { _ in }, onClose: {}
+        )
+        XCTAssertTrue(details.lastAnchorWindow === window)
+        details.lastOnClose?()
+        monitor.triggerInteraction()
+        XCTAssertFalse(controller.isShown)
+        XCTAssertNil(tools.reminderListWindow)
+        XCTAssertNil(window.contentViewController)
+        XCTAssertFalse(viewModel.isReminderListPresented)
+        XCTAssertEqual(popover.behavior, .transient)
+    }
+
     func testShowingComposerSuspendsTransientPopoverUntilComposerCloses() {
         let popover = FakePopover()
         let presenter = FakeEventDetailWindowPresenter()
@@ -294,6 +349,7 @@ final class PopoverControllerTests: XCTestCase {
         popover: PopoverPresenting,
         interactionMonitor: PopoverInteractionMonitoring,
         eventDetailPresenter: EventDetailWindowPresenting = FakeEventDetailWindowPresenter(),
+        toolWindowPresenter: CalendarToolWindowPresenting = CalendarToolWindowController(),
         timeRefreshCoordinator: TimeRefreshCoordinator = TimeRefreshCoordinator(),
         viewModel: CalendarPopoverViewModel? = nil
     ) -> PopoverController {
@@ -307,6 +363,7 @@ final class PopoverControllerTests: XCTestCase {
             popover: popover,
             interactionMonitor: interactionMonitor,
             eventDetailPresenter: eventDetailPresenter,
+            toolWindowPresenter: toolWindowPresenter,
             timeRefreshCoordinator: timeRefreshCoordinator,
             viewModel: viewModel ?? CalendarPopoverViewModel()
         )
@@ -483,6 +540,7 @@ private final class FakeEventDetailWindowPresenter: EventDetailWindowPresenting 
         onClose: @escaping () -> Void
     ) {
         showCallCount += 1
+        lastAnchorWindow = anchorWindow
         lastOnClose = onClose
     }
 
