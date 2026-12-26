@@ -2,536 +2,147 @@ import SwiftUI
 
 struct WeatherStripView: View {
     @Environment(\.calendar) private var calendar
-    private let descriptor: WeatherDescriptor?
-    let isLoading: Bool
-    let requestedDate: Date
-    let isDetailPresented: Bool
-    let isDetailLoading: Bool
-    let onOpenDetails: (() -> Void)?
-
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.usesLiquidGlass) private var usesLiquidGlass
+    @State private var isHovered = false
 
-    init(
-        weather: WeatherDescriptor?,
-        isLoading: Bool = false,
-        requestedDate: Date = Date(),
-        isDetailPresented: Bool = false,
-        isDetailLoading: Bool = false,
-        onOpenDetails: (() -> Void)? = nil
-    ) {
-        self.descriptor = weather
-        self.isLoading = isLoading
-        self.requestedDate = requestedDate
-        self.isDetailPresented = isDetailPresented
-        self.isDetailLoading = isDetailLoading
-        self.onOpenDetails = onOpenDetails
-    }
+    let model: WeatherCalendarModel
+    let isDetailPresented: Bool
+    let onOpenDetails: () -> Void
 
     var body: some View {
-        HStack(alignment: .center, spacing: 10) {
-            if isLoading {
-                loadingSummarySection
-                    .layoutPriority(1)
-
-                ProgressView()
-                    .controlSize(.small)
-                    .frame(width: 16, height: 16)
-            } else {
-                summarySection
-                    .layoutPriority(1)
-
-                if !compactMetricItems.isEmpty {
-                    metricsGrid
+        Button(action: onOpenDetails) {
+            HStack(spacing: 6) {
+                if model.isLoading && model.selectedWeather == nil {
+                    ProgressView()
+                        .controlSize(.small)
+                        .frame(width: 18)
+                } else {
+                    let symbol = model.selectedWeather?.iconSystemName ?? "cloud"
+                    Image(systemName: symbol)
+                        .font(.system(size: 15, weight: .medium))
+                        .foregroundStyle(WeatherVisualStyle(iconSystemName: symbol).primary(for: colorScheme))
+                        .frame(width: 18)
                 }
 
-                if canOpenDetails {
-                    detailAffordance
+                ViewThatFits(in: .horizontal) {
+                    summary(compact: false)
+                    summary(compact: true)
+                }
+                if isActionEnabled {
+                    HStack(spacing: 4) {
+                        Image(systemName: offersRetry ? "arrow.clockwise" : "sidebar.left")
+                        Text(offersRetry ? L("Retry") : isDetailPresented ? L("Hide forecast") : L("Multi-day forecast"))
+                    }
+                    .font(.system(size: 11.5, weight: .medium))
+                    .foregroundStyle(Color.accentColor)
+                    .fixedSize()
                 }
             }
-        }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 8)
-        .frame(maxWidth: .infinity, minHeight: 58, alignment: .leading)
-        .background {
-            if !usesLiquidGlass {
-                let shape = RoundedRectangle(cornerRadius: 8, style: .continuous)
-                shape.fill(visualStyle.backgroundGradient(for: colorScheme))
-                shape.strokeBorder(visualStyle.border(for: colorScheme), lineWidth: 0.7)
+            .font(.system(size: 12))
+            .monospacedDigit()
+            .lineLimit(1)
+            .padding(.horizontal, 9)
+            .frame(maxWidth: .infinity, minHeight: 35, alignment: .leading)
+            .background {
+                if !usesLiquidGlass {
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .fill(Color.accentColor.opacity(isHovered && isActionEnabled ? 0.14 : 0.07))
+                }
             }
+            .contentShape(Rectangle())
         }
-        .themePopoverControl(interactive: canOpenDetails, in: .rect(cornerRadius: PopoverSurfaceMetrics.cornerRadius))
-        .help(stripHelpText)
-        .contentShape(Rectangle())
-        .onTapGesture {
-            guard canOpenDetails else { return }
-            onOpenDetails?()
-        }
-        .accessibilityAddTraits(canOpenDetails ? .isButton : [])
-        .accessibilityLabel(accessibilityLabel)
+        .buttonStyle(.plain)
+        .disabled(!isActionEnabled)
+        .themePopoverControl(interactive: isActionEnabled, in: .rect(cornerRadius: PopoverSurfaceMetrics.cornerRadius))
+        .onHover { isHovered = $0 }
+        .accessibilityLabel(Text(verbatim: summaryText))
+        .accessibilityHint(Text(verbatim: actionHint))
+        .accessibilityIdentifier("calendar-weather-strip")
+        .help([summaryText, actionHint].filter { !$0.isEmpty }.joined(separator: "\n"))
     }
 
-    private var weather: WeatherDescriptor {
-        descriptor ?? .empty
-    }
-
-    private var visualStyle: WeatherVisualStyle {
-        WeatherVisualStyle(iconSystemName: weather.iconSystemName)
-    }
-
-    private var summarySection: some View {
-        HStack(spacing: 9) {
-            Image(systemName: weather.iconSystemName)
-                .font(.system(size: 16, weight: .semibold))
-                .foregroundStyle(visualStyle.primary(for: colorScheme))
-                .frame(width: 32, height: 32)
-                .background {
-                    Circle()
-                        .fill(visualStyle.iconBackgroundGradient(for: colorScheme))
-                }
-                .overlay {
-                    Circle()
-                        .strokeBorder(visualStyle.border(for: colorScheme), lineWidth: 0.6)
-                }
-
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 6) {
-                    Text(displayTemperatureText)
-                        .font(.system(size: 17, weight: .bold, design: .rounded))
-                        .lineLimit(1)
-                        .fixedSize(horizontal: true, vertical: false)
-
-                    Text(weather.description)
-                        .font(.system(size: 11.5, weight: .semibold, design: .rounded))
-                        .foregroundStyle(bodySecondaryColor)
-                        .lineLimit(1)
-                        .truncationMode(.tail)
-                }
-
-                Text(detailText)
-                    .font(.system(size: 10.5, weight: .semibold, design: .rounded))
-                    .foregroundStyle(bodySecondaryColor)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
+    private func summary(compact: Bool) -> some View {
+        HStack(spacing: 5) {
+            if !locationName.isEmpty {
+                Text(verbatim: locationName)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private var loadingSummarySection: some View {
-        HStack(spacing: 9) {
-            Image(systemName: "cloud")
-                .font(.system(size: 15))
-                .foregroundStyle(visualStyle.primary(for: colorScheme))
-                .frame(width: 28, height: 28)
-                .background {
-                    Circle()
-                        .fill(visualStyle.iconBackgroundGradient(for: colorScheme))
-                }
-                .overlay {
-                    Circle()
-                        .strokeBorder(visualStyle.border(for: colorScheme), lineWidth: 0.6)
-                }
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text(L("Weather"))
-                    .font(.system(size: 12, weight: .semibold, design: .rounded))
-                    .lineLimit(1)
-
-                Text(verbatim: "\(L("Loading")) · \(loadingDetailText)")
-                    .font(.system(size: 10, weight: .regular, design: .rounded))
-                    .foregroundStyle(bodySecondaryColor)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
+            Text(verbatim: condition)
+                .fontWeight(.semibold)
+                .layoutPriority(1)
+            if let temperature {
+                Text(verbatim: temperature)
+                    .fontWeight(.semibold)
+                    .fixedSize()
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private var metricsGrid: some View {
-        LazyVGrid(columns: compactMetricColumns, alignment: .leading, spacing: 5) {
-            ForEach(compactMetricItems) { item in
-                WeatherCompactMetricView(
-                    item: item,
-                    labelColor: bodySecondaryColor,
-                    iconColor: visualStyle.secondary(for: colorScheme)
-                )
+            if let secondary = secondaryText(compact: compact) {
+                Text(verbatim: secondary)
+                    .font(.system(size: 11.5))
+                    .foregroundStyle(.secondary)
+                    .fixedSize()
             }
-        }
-        .frame(width: 134, alignment: .leading)
-    }
-
-    @ViewBuilder
-    private var detailAffordance: some View {
-        if isDetailLoading {
-            ProgressView()
-                .controlSize(.small)
-                .frame(width: 16, height: 18)
-        } else {
-            Image(systemName: "sidebar.left")
-                .font(.system(size: 10, weight: .semibold))
-                .foregroundStyle(isDetailPresented ? Color.accentColor : bodySecondaryColor)
-                .frame(width: 14, height: 18)
-                .accessibilityHidden(true)
+            Spacer(minLength: 0)
         }
     }
 
-    private var compactMetricColumns: [GridItem] {
-        [
-            GridItem(.flexible(minimum: 58), spacing: 6),
-            GridItem(.flexible(minimum: 58), spacing: 6)
-        ]
-    }
+    private var offersRetry: Bool { !isDetailPresented && model.canRetry }
+    private var isActionEnabled: Bool { isDetailPresented || model.overview.hasContent || offersRetry }
 
-    private var bodySecondaryColor: Color {
-        if usesLiquidGlass { return .primary.opacity(0.72) }
-        return colorScheme == .dark
-            ? Color.white.opacity(0.62)
-            : Color.primary.opacity(0.52)
-    }
-
-    private var stripHelpText: String {
-        if isLoading {
-            return "\(L("Weather")) \(L("Loading"))"
-        }
-
-        guard canOpenDetails else {
-            return L("Weather data attribution")
-        }
-
+    private var actionHint: String {
+        guard isActionEnabled else { return "" }
+        if offersRetry { return L("Retry") }
         return isDetailPresented ? L("Close Weather Details") : L("Open Weather Details")
     }
 
-    private var accessibilityLabel: String {
-        if isLoading {
-            return "\(L("Weather")) \(L("Loading"))"
+    private var locationName: String {
+        model.selectedWeather?.locationName ?? model.overview.current.locationName
+    }
+
+    private var isHistorical: Bool {
+        calendar.compare(model.selectedDate, to: model.today, toGranularity: .day) == .orderedAscending
+    }
+
+    private var condition: String {
+        guard let weather = model.selectedWeather else {
+            if model.isLoading { return "\(L("Weather")) \(L("Loading"))" }
+            if model.canRetry { return L("Weather unavailable") }
+            return isHistorical ? L("No historical weather") : L("No forecast for this day")
         }
+        if isHistorical { return "\(L("Historical")) \(weather.description)" }
+        return weather.isCurrentConditions ? LF("Now %@", weather.description) : weather.description
+    }
 
-        let metricsText = compactMetricItems
-            .map { [$0.title, $0.value, $0.detail].compactMap { $0 }.joined(separator: " ") }
-            .joined(separator: ", ")
+    private var temperature: String? {
+        guard let weather = model.selectedWeather else { return nil }
+        return weather.temperatureRangeText ?? weather.temperatureText
+    }
 
-        return [L("Weather"), weather.temperatureText, weather.description, detailText, metricsText]
+    private func secondaryText(compact: Bool) -> String? {
+        guard let weather = model.selectedWeather else { return nil }
+        if weather.isCurrentConditions {
+            let today = model.overview.dailyForecasts.first { forecast in
+                guard let date = forecast.forecastDate else { return false }
+                return calendar.isDate(date, inSameDayAs: model.today)
+            }
+            return today?.temperatureRangeText.map { "\(L("Today Nav")) \($0)" }
+        }
+        guard let amount = weather.precipitation, amount >= 0.05,
+              let text = weather.precipitationText else { return nil }
+        if compact { return text }
+        let label = isHistorical ? L("Precipitation") : L("Expected precipitation")
+        return "\(label) \(text)"
+    }
+
+    private var summaryText: String {
+        let date = model.selectedDate.formatted(Date.FormatStyle(
+            date: .abbreviated, time: .omitted, locale: AppLocalization.locale,
+            calendar: calendar, timeZone: calendar.timeZone
+        ))
+        return [date, locationName, condition, temperature, secondaryText(compact: false)]
+            .compactMap { $0 }
             .filter { !$0.isEmpty }
             .joined(separator: ", ")
     }
-
-    private var loadingDetailText: String {
-        if calendar.isDate(requestedDate, inSameDayAs: Date()) {
-            return L("Current conditions")
-        }
-
-        return LF("Forecast for %@", formattedCompactForecastDate(requestedDate))
-    }
-
-    private var compactMetricItems: [WeatherMetricItem] {
-        let candidates: [WeatherMetricItem?]
-
-        if weather.isCurrentConditions {
-            candidates = [
-                apparentTemperatureMetric,
-                precipitationMetric,
-                windMetric,
-                humidityMetric,
-                airQualityMetric,
-                cloudCoverMetric
-            ]
-        } else {
-            candidates = [
-                precipitationMetric,
-                windMetric,
-                uvMetric,
-                airQualityMetric,
-                windGustMetric
-            ]
-        }
-
-        return Array(candidates.compactMap { $0 }.prefix(4))
-    }
-
-    private var canOpenDetails: Bool {
-        !isLoading && weather.hasContent && onOpenDetails != nil
-    }
-
-    private var displayTemperatureText: String {
-        guard !weather.isCurrentConditions else {
-            return weather.temperatureText
-        }
-
-        return compactForecastTemperatureText(weather.temperatureText)
-    }
-
-    private var apparentTemperatureMetric: WeatherMetricItem? {
-        guard let apparentTemperature = weather.apparentTemperature else {
-            return nil
-        }
-
-        return WeatherMetricItem(
-            id: "apparent",
-            title: L("Feels like"),
-            value: formattedTemperature(apparentTemperature),
-            detail: nil,
-            systemImage: "thermometer"
-        )
-    }
-
-    private var windMetric: WeatherMetricItem? {
-        guard let windSpeed = weather.windSpeed else {
-            return nil
-        }
-
-        return WeatherMetricItem(
-            id: "wind",
-            title: L("Wind"),
-            value: formattedWindSpeed(windSpeed),
-            detail: formattedWindDirection(weather.windDirection),
-            systemImage: "wind"
-        )
-    }
-
-    private var humidityMetric: WeatherMetricItem? {
-        guard let humidity = weather.humidity else {
-            return nil
-        }
-
-        return WeatherMetricItem(
-            id: "humidity",
-            title: L("Humidity"),
-            value: "\(humidity)%",
-            detail: nil,
-            systemImage: "humidity"
-        )
-    }
-
-    private var precipitationMetric: WeatherMetricItem? {
-        if let probability = weather.precipitationProbability {
-            return WeatherMetricItem(
-                id: "precipitation",
-                title: L("Precipitation"),
-                value: "\(probability)%",
-                detail: weather.precipitation.map(formattedPrecipitation),
-                systemImage: "umbrella.fill"
-            )
-        }
-
-        guard let precipitation = weather.precipitation else {
-            return nil
-        }
-
-        return WeatherMetricItem(
-            id: "precipitation",
-            title: L("Precipitation"),
-            value: formattedPrecipitation(precipitation),
-            detail: nil,
-            systemImage: "umbrella.fill"
-        )
-    }
-
-    private var airQualityMetric: WeatherMetricItem? {
-        airQualityIndexMetric ?? pm25Metric
-    }
-
-    private var airQualityIndexMetric: WeatherMetricItem? {
-        if let airQualityIndex = weather.airQualityIndex {
-            return WeatherMetricItem(
-                id: "air-quality",
-                title: L("AQI"),
-                value: "\(airQualityIndex)",
-                detail: airQualityLevelText(for: airQualityIndex),
-                systemImage: "aqi.medium"
-            )
-        }
-
-        return nil
-    }
-
-    private var pm25Metric: WeatherMetricItem? {
-        guard let pm25 = weather.pm25 else {
-            return nil
-        }
-
-        return WeatherMetricItem(
-            id: "pm25",
-            title: "PM2.5",
-            value: formattedPM25(pm25),
-            detail: "ug/m3",
-            systemImage: "aqi.medium"
-        )
-    }
-
-    private var cloudCoverMetric: WeatherMetricItem? {
-        guard let cloudCover = weather.cloudCover else {
-            return nil
-        }
-
-        return WeatherMetricItem(
-            id: "cloud-cover",
-            title: L("Cloud cover"),
-            value: "\(cloudCover)%",
-            detail: nil,
-            systemImage: "cloud.fill"
-        )
-    }
-
-    private var uvMetric: WeatherMetricItem? {
-        guard let uvIndex = weather.uvIndex else {
-            return nil
-        }
-
-        return WeatherMetricItem(
-            id: "uv",
-            title: L("UV"),
-            value: "\(Int(round(uvIndex)))",
-            detail: uvLevelText(for: uvIndex),
-            systemImage: "sun.max.fill"
-        )
-    }
-
-    private var windGustMetric: WeatherMetricItem? {
-        guard let windGusts = weather.windGusts else {
-            return nil
-        }
-
-        return WeatherMetricItem(
-            id: "gusts",
-            title: L("Gusts"),
-            value: formattedWindSpeed(windGusts),
-            detail: nil,
-            systemImage: "wind"
-        )
-    }
-
-    private var detailText: String {
-        if weather.isCurrentConditions {
-            return weather.locationName
-        }
-
-        guard let forecastDate = weather.forecastDate else {
-            return weather.locationName
-        }
-
-        let dateText = formattedCompactForecastDate(forecastDate)
-        guard !weather.locationName.isEmpty else {
-            return dateText
-        }
-
-        return "\(dateText) · \(weather.locationName)"
-    }
-
-    private func formattedTemperature(_ value: Double) -> String {
-        "\(Int(round(value)))°"
-    }
-
-    private func formattedWindSpeed(_ value: Double) -> String {
-        "\(Int(round(value))) km/h"
-    }
-
-    private func formattedPrecipitation(_ value: Double) -> String {
-        if value < 0.05 {
-            return "0 mm"
-        }
-
-        if value < 10 {
-            return String(format: "%.1f mm", value)
-        }
-
-        return "\(Int(round(value))) mm"
-    }
-
-    private func formattedPM25(_ value: Double) -> String {
-        "\(Int(round(value)))"
-    }
-
-    private func compactForecastTemperatureText(_ value: String) -> String {
-        let parts = value
-            .components(separatedBy: " / ")
-            .map { $0.replacingOccurrences(of: "°", with: "") }
-
-        guard parts.count == 2,
-              let high = parts.first,
-              let low = parts.last,
-              !high.isEmpty,
-              !low.isEmpty else {
-            return value
-        }
-
-        return "\(high)/\(low)°"
-    }
-
-    private func formattedWindDirection(_ degrees: Double?) -> String? {
-        guard let degrees else {
-            return nil
-        }
-
-        let normalized = (degrees.truncatingRemainder(dividingBy: 360) + 360)
-            .truncatingRemainder(dividingBy: 360)
-        let index = Int((normalized / 45).rounded()) % windDirectionLabels.count
-        return windDirectionLabels[index]
-    }
-
-    private var windDirectionLabels: [String] {
-        [
-            L("Wind Direction N"),
-            L("Wind Direction NE"),
-            L("Wind Direction E"),
-            L("Wind Direction SE"),
-            L("Wind Direction S"),
-            L("Wind Direction SW"),
-            L("Wind Direction W"),
-            L("Wind Direction NW")
-        ]
-    }
-
-    private func airQualityLevelText(for value: Int) -> String {
-        switch value {
-        case ...50:
-            return L("AQI Level Good")
-        case 51...100:
-            return L("AQI Level Moderate")
-        case 101...150:
-            return L("AQI Level Unhealthy Sensitive")
-        case 151...200:
-            return L("AQI Level Unhealthy")
-        case 201...300:
-            return L("AQI Level Very Unhealthy")
-        default:
-            return L("AQI Level Hazardous")
-        }
-    }
-
-    private func uvLevelText(for value: Double) -> String {
-        switch Int(round(value)) {
-        case ...2:
-            return L("UV Level Low")
-        case 3...5:
-            return L("UV Level Moderate")
-        case 6...7:
-            return L("UV Level High")
-        case 8...10:
-            return L("UV Level Very High")
-        default:
-            return L("UV Level Extreme")
-        }
-    }
-
-    private func formattedCompactForecastDate(_ date: Date) -> String {
-        let formatter = DateFormatter()
-        formatter.calendar = calendar
-        formatter.timeZone = calendar.timeZone
-        formatter.locale = AppLocalization.locale
-        formatter.dateFormat = "M/d"
-        return formatter.string(from: date)
-    }
-}
-
-private struct WeatherMetricItem: Identifiable {
-    let id: String
-    let title: String
-    let value: String
-    let detail: String?
-    let systemImage: String
 }
 
 struct WeatherVisualStyle {
@@ -582,103 +193,5 @@ struct WeatherVisualStyle {
         case .neutral:
             return colorScheme == .dark ? Color.white.opacity(0.88) : Color.accentColor
         }
-    }
-
-    func secondary(for colorScheme: ColorScheme) -> Color {
-        primary(for: colorScheme).opacity(colorScheme == .dark ? 0.72 : 0.78)
-    }
-
-    func border(for colorScheme: ColorScheme) -> Color {
-        primary(for: colorScheme).opacity(colorScheme == .dark ? 0.22 : 0.20)
-    }
-
-    func backgroundGradient(for colorScheme: ColorScheme) -> LinearGradient {
-        LinearGradient(
-            colors: backgroundColors(for: colorScheme),
-            startPoint: .topLeading,
-            endPoint: .bottomTrailing
-        )
-    }
-
-    func heroGradient(for colorScheme: ColorScheme) -> LinearGradient {
-        LinearGradient(
-            colors: heroColors(for: colorScheme),
-            startPoint: .topLeading,
-            endPoint: .bottomTrailing
-        )
-    }
-
-    func iconBackgroundGradient(for colorScheme: ColorScheme) -> LinearGradient {
-        let primary = primary(for: colorScheme)
-        return LinearGradient(
-            colors: [
-                primary.opacity(colorScheme == .dark ? 0.24 : 0.17),
-                primary.opacity(colorScheme == .dark ? 0.09 : 0.07)
-            ],
-            startPoint: .topLeading,
-            endPoint: .bottomTrailing
-        )
-    }
-
-    private func backgroundColors(for colorScheme: ColorScheme) -> [Color] {
-        let primary = primary(for: colorScheme)
-        if colorScheme == .dark {
-            return [primary.opacity(0.16), Color.white.opacity(0.045)]
-        }
-
-        return [primary.opacity(0.105), Color(nsColor: .controlBackgroundColor).opacity(0.58)]
-    }
-
-    private func heroColors(for colorScheme: ColorScheme) -> [Color] {
-        let primary = primary(for: colorScheme)
-        if colorScheme == .dark {
-            return [primary.opacity(0.26), Color.white.opacity(0.055), primary.opacity(0.10)]
-        }
-
-        return [primary.opacity(0.18), Color.white.opacity(0.72), primary.opacity(0.08)]
-    }
-}
-
-private struct WeatherCompactMetricView: View {
-    let item: WeatherMetricItem
-    let labelColor: Color
-    let iconColor: Color
-
-    var body: some View {
-        HStack(alignment: .center, spacing: 4) {
-            Image(systemName: item.systemImage)
-                .font(.system(size: 8.5, weight: .medium))
-                .foregroundStyle(iconColor)
-                .frame(width: 10)
-
-            VStack(alignment: .leading, spacing: 1) {
-                Text(item.title)
-                    .font(.system(size: 7.5, weight: .semibold, design: .rounded))
-                    .foregroundStyle(labelColor)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.65)
-
-                Text(compactValueText)
-                    .font(.system(size: 10, weight: .bold, design: .rounded))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.72)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .frame(maxWidth: .infinity, minHeight: 20, alignment: .leading)
-        .help(helpText)
-    }
-
-    private var compactValueText: String {
-        guard item.id == "air-quality" || item.id == "uv",
-              let detail = item.detail else {
-            return item.value
-        }
-
-        return "\(item.value) \(detail)"
-    }
-
-    private var helpText: String {
-        [item.title, item.value, item.detail].compactMap { $0 }.joined(separator: " ")
     }
 }

@@ -968,6 +968,28 @@ final class SettingsStoreTests: XCTestCase {
         XCTAssertEqual(makeStore(userDefaults: defaults).dayMarkerFilter, .reminders)
     }
 
+    func testCalendarWeatherIsOptInAndPersistsIndependentlyOfWeatherModuleAndLunarSetting() {
+        let defaults = makeIsolatedUserDefaults()
+        let store = makeStore(userDefaults: defaults)
+        XCTAssertFalse(store.showsCalendarWeather)
+
+        store.setShowWeather(true)
+        store.setShowGridLunar(false)
+        let preferences = store.menuBarPreferences
+        store.setShowsCalendarWeather(true)
+        XCTAssertEqual(store.menuBarPreferences, preferences)
+        store.setShowWeather(false)
+
+        let reloaded = makeStore(userDefaults: defaults)
+        XCTAssertTrue(reloaded.showsCalendarWeather)
+        XCTAssertFalse(reloaded.menuBarPreferences.showWeather)
+        reloaded.setShowWeather(true)
+        XCTAssertTrue(reloaded.showsCalendarWeather)
+        reloaded.resetCalendarDisplay()
+        XCTAssertFalse(makeStore(userDefaults: defaults).showsCalendarWeather)
+        XCTAssertTrue(reloaded.menuBarPreferences.showWeather)
+    }
+
     func testCalendarDisplayPersistsAndResetsWithoutChangingPrivacyOrPanelLayout() {
         let defaults = makeIsolatedUserDefaults()
         let store = makeStore(userDefaults: defaults)

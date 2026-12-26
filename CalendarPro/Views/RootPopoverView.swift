@@ -3,7 +3,12 @@ import SwiftUI
 import EventKit
 import AppKit
 
+extension EnvironmentValues {
+    @Entry var sampleWeather: WeatherForecastOverview?
+}
+
 struct RootPopoverView: View {
+    @Environment(\.sampleWeather) private var sampleWeather
     @ObservedObject var settingsStore: SettingsStore
     @ObservedObject var eventService: EventService
     @ObservedObject var viewModel: CalendarPopoverViewModel
@@ -46,7 +51,7 @@ struct RootPopoverView: View {
     let onPresentReminderList: (ReminderListWindowView) -> Void
     let onDismissReminderList: () -> Void
     let onPresentVacationGuide: (Date, @escaping (Date) -> Void) -> Void
-    let onPresentWeatherDetailWindow: (WeatherForecastOverview, @escaping () -> Void) -> Void
+    let onPresentWeatherDetailWindow: (WeatherCalendarModel, @escaping (Date) -> Void, @escaping () -> Void) -> Void
     let onPresentPomodoroStatisticsWindow: (@escaping () -> Void) -> Void
     let onDismissEventDetailWindow: () -> Void
     let onDismissWeatherDetailWindow: () -> Void
@@ -82,22 +87,12 @@ struct RootPopoverView: View {
     @State private var isUpcomingPastResumingWindow = false
     @State private var isUpcomingFutureResumingWindow = false
     @State private var almanacDescriptor: AlmanacDescriptor?
-    @State private var weatherDescriptor: WeatherDescriptor?
-    @State private var isLoadingWeather: Bool = false
-    @State private var weatherService = WeatherService(locationResolver: CoreLocationWeatherLocationResolver())
-    @State private var weatherTask: Task<Void, Never>?
-    @State private var weatherDetailTask: Task<Void, Never>?
-    @State private var weatherRequestID = UUID()
-    @State private var weatherDetailRequestID = UUID()
+    @State private var weather = WeatherCalendarModel()
     @State private var boardRetentionRefreshTask: Task<Void, Never>?
-    @State private var lastWeatherRefreshTime: Date?
-    @State private var lastWeatherRequestedDate: Date?
-    @State private var isLoadingWeatherDetails = false
     @State private var isWeatherDetailPresented = false
     @State private var isPomodoroStatisticsPresented = false
 
     private let almanacService = AlmanacService()
-    private let weatherAutoRefreshInterval: TimeInterval = 15 * 60
 
     /// Count-based paging constants: page size, query window span and the
     /// per-page window loop cap. Page one takes 10 items from today's
@@ -243,6 +238,7 @@ struct RootPopoverView: View {
                 // generation on every show; the reused content view never
                 // re-fires onAppear, so resets hang off this change
                 resetUpcomingPaginationAndLoadFirstPage()
+                refreshInfoStrips()
             }
             .onChange(of: eventService.isAuthorized) { _, _ in
                 refreshEventsForCurrentSelection(selectingTodayIfNeeded: true)
@@ -273,9 +269,10 @@ struct RootPopoverView: View {
                     refreshEventsForCurrentSelection(selectingTodayIfNeeded: true)
                     resetUpcomingPaginationAndLoadFirstPage()
                 }
-                if old.showAlmanac != new.showAlmanac || old.showWeather != new.showWeather
-                    || old.locationMode != new.locationMode || old.manualLocation != new.manualLocation
-                    || settingsStore.weatherProviderConfiguration(for: old) != settingsStore.weatherProviderConfiguration(for: new) {
+                let sourceChanged = old.locationMode != new.locationMode || old.manualLocation != new.manualLocation
+                    || settingsStore.weatherProviderConfiguration(for: old) != settingsStore.weatherProviderConfiguration(for: new)
+                if sourceChanged || !new.showWeather { dismissWeatherDetail() }
+                if sourceChanged || old.showAlmanac != new.showAlmanac || old.showWeather != new.showWeather {
                     refreshInfoStrips()
                 }
                 if old.showRemindersBoard != new.showRemindersBoard
@@ -298,16 +295,17 @@ struct RootPopoverView: View {
             .onReceive(viewModel.$selectedDate.dropFirst()) { newDate in
                 if let date = newDate {
                     loadEvents(for: date)
-                    refreshInfoStrips()
                 } else {
                     clearLoadedEvents()
                 }
+                // @Published delivers the new selection before the property is updated.
+                refreshInfoStrips(for: newDate ?? timeRefreshCoordinator.currentDate)
                 // Upcoming content is date-independent; paging does not
                 // reset on selection changes
             }
             .onReceive(timeRefreshCoordinator.$currentDate) { currentDate in
-                guard shouldAutoRefreshWeather(at: currentDate) else { return }
-                refreshWeather(for: viewModel.selectedDate ?? currentDate)
+                guard settingsStore.menuBarPreferences.showWeather, weather.needsRefresh(at: currentDate) else { return }
+                refreshWeather(now: currentDate)
             }
             .onReceive(timeRefreshCoordinator.$dayChangeRevision.dropFirst()) { _ in
                 viewModel.syncCurrentDaySelectionIfNeeded(calendar: displayCalendar)
@@ -320,7 +318,7 @@ struct RootPopoverView: View {
                 loadBoard()
             }
             .onDisappear {
-                cancelWeatherLoad()
+                weather.cancelLoad()
                 dismissWeatherDetail()
                 dismissPomodoroStatistics()
             }
@@ -379,6 +377,7 @@ struct RootPopoverView: View {
         let preferences = settingsStore.menuBarPreferences
         let month = displayedMonth
         let markerRequest = dayMarkerRequest(for: month.days)
+        let forecastRequest = forecastEventRequest()
         let dayActivities = dayMarkerResult?.request == markerRequest ? dayMarkerResult?.activities : nil
         let showsDayMarkerSummary = markerRequest.map { request in
             guard let selectedDate = viewModel.selectedDate else { return false }
@@ -432,11 +431,8 @@ struct RootPopoverView: View {
             selectedDateSummary: selectedDateSummary,
             almanac: almanacDescriptor,
             showAlmanac: settingsStore.menuBarPreferences.showAlmanac,
-            weather: weatherDescriptor,
-            isLoadingWeather: isLoadingWeather,
-            showWeather: settingsStore.menuBarPreferences.showWeather,
+            weather: weather,
             isWeatherDetailPresented: isWeatherDetailPresented,
-            isLoadingWeatherDetails: isLoadingWeatherDetails,
             pomodoroState: pomodoroTimer.state,
             pomodoroPreferences: settingsStore.pomodoroPreferences,
             showVacationGuideButton: showVacationGuideButton,
@@ -490,6 +486,7 @@ struct RootPopoverView: View {
             onSearch: {
                 onDismissReminderList()
                 dismissEventDetail()
+                dismissWeatherDetail()
                 viewModel.page = .search
             },
             onMoveDay: { offset in
@@ -542,6 +539,39 @@ struct RootPopoverView: View {
             guard !Task.isCancelled else { return }
             dayMarkerResult = (markerRequest, activities)
         }
+        .task(id: forecastRequest) {
+            weather.eventCounts = nil
+            guard let request = forecastRequest else { return }
+            // Reuse a complete month when available. A forecast can also cross the
+            // visible grid boundary, or be open while month markers are disabled.
+            if let result = dayMarkerResult, result.request.events == request.events,
+               result.request.calendar == request.calendar, result.request.revision == request.revision,
+               result.request.range.start <= request.range.start, result.request.range.end >= request.range.end {
+                weather.setEventCounts(from: result.activities)
+                return
+            }
+            let activities = await eventService.scheduledDayActivities(
+                in: request.range, eventIDs: request.events, reminderIDs: nil, calendar: request.calendar
+            )
+            guard !Task.isCancelled, eventService.isAuthorized else { return }
+            weather.setEventCounts(from: activities)
+        }
+    }
+
+    private func forecastEventRequest() -> DayMarkerRequest? {
+        guard isWeatherDetailPresented, eventService.isAuthorized,
+              let events = CalendarSearchScope(settingsStore.menuBarPreferences).calendars,
+              !eventService.calendars.isEmpty,
+              Set(events).isSubset(of: eventService.calendars.map(\.calendarIdentifier)),
+              let first = weather.weatherByDay.keys.min(), let last = weather.weatherByDay.keys.max(),
+              let end = displayCalendar.dateInterval(of: .day, for: last)?.end else { return nil }
+        return DayMarkerRequest(
+            range: DateInterval(start: first, end: end),
+            calendar: CalendarItemDateResolver.snapshot(displayCalendar),
+            events: events,
+            reminders: nil,
+            revision: eventService.storeChangeRevision
+        )
     }
 
     private struct DayMarkerRequest: Equatable {
@@ -617,99 +647,50 @@ struct RootPopoverView: View {
         viewModel.selectDate(timeRefreshCoordinator.currentDate, followsCurrentDay: true)
     }
 
-    private func refreshInfoStrips() {
-        let date = viewModel.selectedDate ?? timeRefreshCoordinator.currentDate
+    private func refreshInfoStrips(for selection: Date? = nil) {
+        let now = timeRefreshCoordinator.currentDate
+        let date = selection ?? viewModel.selectedDate ?? now
+        almanacDescriptor = settingsStore.menuBarPreferences.showAlmanac
+            ? almanacService.describe(date: date, calendar: displayCalendar) : nil
 
-        if settingsStore.menuBarPreferences.showAlmanac {
-            almanacDescriptor = almanacService.describe(date: date, calendar: displayCalendar)
-        } else {
-            almanacDescriptor = nil
-        }
-
-        refreshWeather(for: date)
-    }
-
-    private func refreshWeather(for date: Date) {
         guard settingsStore.menuBarPreferences.showWeather else {
-            clearWeather()
+            weather.clear()
             return
         }
-
-        let expectedLocation = preferredWeatherLocation
-        let expectedProviderConfiguration = settingsStore.weatherProviderConfiguration()
-        if weatherService.manualLocation != expectedLocation
-            || weatherService.providerConfiguration != expectedProviderConfiguration {
-            dismissWeatherDetail()
-            cancelWeatherLoad()
-            weatherService = WeatherService(
-                manualLocation: expectedLocation,
-                providerConfiguration: expectedProviderConfiguration,
-                locationResolver: CoreLocationWeatherLocationResolver()
-            )
-        }
-
-        cancelWeatherLoad()
-        weatherDescriptor = nil
-        isLoadingWeather = true
-        lastWeatherRefreshTime = timeRefreshCoordinator.currentDate
-        lastWeatherRequestedDate = date
-
-        let requestID = UUID()
-        weatherRequestID = requestID
-        let requestedDate = date
-        let requestedCalendar = displayCalendar
-        let service = weatherService
-
-        weatherTask = Task {
-            let descriptor = await service.describe(date: requestedDate, calendar: requestedCalendar)
-            guard !Task.isCancelled else { return }
-
-            await MainActor.run {
-                guard weatherRequestID == requestID else { return }
-                guard settingsStore.menuBarPreferences.showWeather else {
-                    clearWeather()
-                    return
-                }
-                guard weatherService.manualLocation == expectedLocation else { return }
-                guard weatherService.providerConfiguration == expectedProviderConfiguration else { return }
-
-                let currentSelectedDate = viewModel.selectedDate ?? timeRefreshCoordinator.currentDate
-                guard requestedCalendar.isDate(currentSelectedDate, inSameDayAs: requestedDate) else { return }
-
-                weatherDescriptor = descriptor.hasContent ? descriptor : nil
-                isLoadingWeather = false
-                weatherTask = nil
-            }
-        }
+        weather.select(date, calendar: displayCalendar)
+        refreshWeather(now: now)
     }
 
-    private func clearWeather() {
-        cancelWeatherLoad()
-        dismissWeatherDetail()
-        weatherDescriptor = nil
-        lastWeatherRefreshTime = nil
-        lastWeatherRequestedDate = nil
-    }
-
-    private func cancelWeatherLoad() {
-        weatherTask?.cancel()
-        weatherTask = nil
-        weatherService.cancelInFlightSnapshot()
-        weatherRequestID = UUID()
-        isLoadingWeather = false
+    private func refreshWeather(now: Date) {
+        weather.refresh(
+            now: now,
+            calendar: CalendarItemDateResolver.snapshot(displayCalendar),
+            location: preferredWeatherLocation,
+            provider: settingsStore.weatherProviderConfiguration(),
+            sample: sampleWeather
+        )
     }
 
     private func handleOpenWeatherDetails() {
-        guard settingsStore.menuBarPreferences.showWeather else { return }
-        guard weatherDescriptor?.hasContent == true else { return }
-
         if isWeatherDetailPresented {
             dismissWeatherDetail()
             return
         }
+        guard settingsStore.menuBarPreferences.showWeather else { return }
+        if weather.canRetry {
+            weather.clear()
+            refreshInfoStrips()
+            return
+        }
+        guard weather.overview.hasContent else { return }
 
         dismissEventDetail()
-        loadWeatherDetails()
+        isWeatherDetailPresented = true
+        onPresentWeatherDetailWindow(weather, jumpToDate) {
+            isWeatherDetailPresented = false
+            weather.hoveredDate = nil
+            weather.eventCounts = nil
+        }
     }
 
     private func handleOpenPomodoroStatistics() {
@@ -731,48 +712,8 @@ struct RootPopoverView: View {
         onDismissPomodoroStatisticsWindow()
     }
 
-    private func loadWeatherDetails() {
-        guard !isLoadingWeatherDetails else { return }
-
-        let expectedLocation = preferredWeatherLocation
-        let expectedProviderConfiguration = settingsStore.weatherProviderConfiguration()
-        let requestID = UUID()
-        let requestedCalendar = displayCalendar
-        let service = weatherService
-
-        weatherDetailRequestID = requestID
-        isLoadingWeatherDetails = true
-        weatherDetailTask?.cancel()
-        weatherDetailTask = Task {
-            let overview = await service.forecastOverview(days: 10, calendar: requestedCalendar)
-            guard !Task.isCancelled else { return }
-
-            await MainActor.run {
-                guard weatherDetailRequestID == requestID else { return }
-                guard settingsStore.menuBarPreferences.showWeather else {
-                    dismissWeatherDetail()
-                    return
-                }
-                guard weatherService.manualLocation == expectedLocation else { return }
-                guard weatherService.providerConfiguration == expectedProviderConfiguration else { return }
-
-                isLoadingWeatherDetails = false
-                weatherDetailTask = nil
-
-                guard overview.hasContent else { return }
-                isWeatherDetailPresented = true
-                onPresentWeatherDetailWindow(overview) {
-                    isWeatherDetailPresented = false
-                }
-            }
-        }
-    }
-
     private func dismissWeatherDetail() {
-        weatherDetailTask?.cancel()
-        weatherDetailTask = nil
-        weatherDetailRequestID = UUID()
-        isLoadingWeatherDetails = false
+        guard isWeatherDetailPresented else { return }
         isWeatherDetailPresented = false
         onDismissWeatherDetailWindow()
     }
@@ -1453,20 +1394,6 @@ struct RootPopoverView: View {
         settingsStore.menuBarPreferences.needsReminders
             && eventService.remindersAuthorized
             && !eventService.writableReminderCalendars.isEmpty
-    }
-
-    private func shouldAutoRefreshWeather(at currentDate: Date) -> Bool {
-        guard settingsStore.menuBarPreferences.showWeather else { return false }
-        guard weatherTask == nil else { return false }
-
-        if let selectedDate = viewModel.selectedDate,
-           let lastRequestedDate = lastWeatherRequestedDate,
-           !displayCalendar.isDate(selectedDate, inSameDayAs: lastRequestedDate) {
-            return false
-        }
-
-        guard let lastWeatherRefreshTime else { return true }
-        return currentDate.timeIntervalSince(lastWeatherRefreshTime) >= weatherAutoRefreshInterval
     }
 
     private static func weekendColumnIndices(for calendar: Calendar) -> Set<Int> {

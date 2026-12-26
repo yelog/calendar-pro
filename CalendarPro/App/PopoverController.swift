@@ -234,8 +234,8 @@ final class PopoverController: NSObject, NSPopoverDelegate {
                 onPresentVacationGuide: { [weak self] month, onLocate in
                     self?.showVacationGuide(forMonth: month, onLocateDate: onLocate)
                 },
-                onPresentWeatherDetailWindow: { [weak self] overview, onClose in
-                    self?.showWeatherDetailWindow(overview: overview, onClose: onClose)
+                onPresentWeatherDetailWindow: { [weak self] model, onSelectDate, onClose in
+                    self?.showWeatherDetailWindow(model: model, onSelectDate: onSelectDate, onClose: onClose)
                 },
                 onPresentPomodoroStatisticsWindow: { [weak self] onClose in
                     self?.showPomodoroStatisticsWindow(onClose: onClose)
@@ -510,15 +510,21 @@ final class PopoverController: NSObject, NSPopoverDelegate {
         )
     }
 
-    private func showWeatherDetailWindow(overview: WeatherForecastOverview, onClose: @escaping () -> Void) {
-        guard !isComposerPresented else { return }
-        closeEventDetailWindow()
-        closeToolWindow()
-        closePomodoroStatisticsWindow()
+    private func showWeatherDetailWindow(
+        model: WeatherCalendarModel,
+        onSelectDate: @escaping (Date) -> Void,
+        onClose: @escaping () -> Void
+    ) {
+        guard !isComposerPresented else { onClose(); return }
+        prepareToolWindow()
         weatherDetailPresenter.show(
-            overview: overview,
-            anchoredTo: popover.contentViewController?.view.window,
-            onClose: onClose
+            model: model,
+            anchoredTo: popoverContentWindow(),
+            onSelectDate: onSelectDate,
+            onClose: { [weak self] in
+                self?.toolWindowDidClose()
+                onClose()
+            }
         )
     }
 

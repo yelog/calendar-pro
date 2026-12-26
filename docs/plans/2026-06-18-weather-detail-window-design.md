@@ -1,5 +1,7 @@
 # Weather Detail Window Design
 
+The [calendar integration update](2026-12-26-calendar-weather-design.md) supersedes the four-metric strip, fixed ten-day list, and on-demand overview described below.
+
 ## Requirement Analysis
 
 The current weather strip is too sparse for the amount of horizontal space it owns. It shows the icon, temperature, condition, location, and one quick metric, leaving the center of the card visually empty. The previous click-to-expand behavior also expands inside the calendar popover, which competes with the month grid, Pomodoro strip, and event list.

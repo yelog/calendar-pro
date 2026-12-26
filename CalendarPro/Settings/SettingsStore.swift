@@ -26,6 +26,7 @@ final class SettingsStore: ObservableObject {
     @Published private(set) var timeZoneIdentifier: String?
     @Published private(set) var showDayTimeline: Bool
     @Published private(set) var dayMarkerFilter: CalendarDayMarkerVisibility
+    @Published private(set) var showsCalendarWeather: Bool
     @Published var mcpPreferences: MCPPreferences
     @Published private(set) var holidayDataRevision: Int = 0
     @Published private(set) var launchAtLoginStatus: LaunchAtLoginStatus = .disabled
@@ -46,6 +47,7 @@ final class SettingsStore: ObservableObject {
     private let timeZoneIdentifierKey = "appTimeZoneIdentifier"
     private let showDayTimelineKey = "showDayTimeline"
     private let dayMarkerFilterKey = "dayMarkerFilter"
+    private let showsCalendarWeatherKey = "showsCalendarWeather"
     private let mcpPreferencesKey = "mcpPreferences"
 
     init(
@@ -64,6 +66,7 @@ final class SettingsStore: ObservableObject {
         showDayTimeline = userDefaults.bool(forKey: showDayTimelineKey)
         dayMarkerFilter = userDefaults.string(forKey: dayMarkerFilterKey)
             .flatMap(CalendarDayMarkerVisibility.init(rawValue:)) ?? .all
+        showsCalendarWeather = userDefaults.bool(forKey: showsCalendarWeatherKey)
 
         if let data = userDefaults.data(forKey: mcpPreferencesKey),
            let decoded = try? decoder.decode(MCPPreferences.self, from: data) {
@@ -439,6 +442,12 @@ final class SettingsStore: ObservableObject {
         userDefaults.set(filter.rawValue, forKey: dayMarkerFilterKey)
     }
 
+    func setShowsCalendarWeather(_ enabled: Bool) {
+        guard showsCalendarWeather != enabled else { return }
+        showsCalendarWeather = enabled
+        userDefaults.set(enabled, forKey: showsCalendarWeatherKey)
+    }
+
     func setMCPEnabled(_ enabled: Bool) {
         var preferences = mcpPreferences
         preferences.isEnabled = enabled
@@ -498,6 +507,7 @@ final class SettingsStore: ObservableObject {
         menuBarPreferences = prefs
         persistMenuBarPreferences()
         setDayMarkerFilter(.all)
+        setShowsCalendarWeather(false)
     }
 
     func setShowAlmanac(_ enabled: Bool) {

@@ -4,8 +4,9 @@ import SwiftUI
 @MainActor
 protocol WeatherDetailWindowPresenting: AnyObject {
     func show(
-        overview: WeatherForecastOverview,
+        model: WeatherCalendarModel,
         anchoredTo anchorWindow: NSWindow?,
+        onSelectDate: @escaping (Date) -> Void,
         onClose: @escaping () -> Void
     )
 
@@ -24,14 +25,16 @@ final class WeatherDetailWindowController: NSObject, NSWindowDelegate, WeatherDe
     }
 
     func show(
-        overview: WeatherForecastOverview,
+        model: WeatherCalendarModel,
         anchoredTo anchorWindow: NSWindow?,
+        onSelectDate: @escaping (Date) -> Void,
         onClose: @escaping () -> Void
     ) {
         let panel = makePanelIfNeeded()
         self.onClose = onClose
         let view = WeatherDetailWindowView(
-            overview: overview,
+            model: model,
+            onSelectDate: onSelectDate,
             onClose: { [weak self] in
                 self?.close()
             },

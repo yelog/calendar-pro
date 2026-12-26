@@ -66,6 +66,15 @@ enum CalendarGridSubtitleStyle {
         }
     }
 
+    func visibleSubtitle(_ subtitle: String?, for day: CalendarDay, hasWeather: Bool) -> String? {
+        guard let subtitle else { return nil }
+        if self == .regular, subtitle == day.lunarText {
+            if hasWeather { return nil }
+            if subtitle.count > 3 { return String(subtitle.suffix(2)) }
+        }
+        return subtitle
+    }
+
     fileprivate var fontWeight: Font.Weight {
         switch self {
         case .regular: .regular
@@ -134,6 +143,8 @@ struct CalendarGridView: View {
     var showsActivityCounts = false
     var showLunar = true
     let onJumpToDate: (Date) -> Void
+    var weatherByDay: [Date: WeatherDescriptor] = [:]
+    var weatherHoverDate: Date?
 
     @Environment(\.calendar) private var calendar
 
@@ -154,26 +165,37 @@ struct CalendarGridView: View {
     private var grid: some View {
         let columns = Array(repeating: GridItem(.flexible(), spacing: 0), count: 7)
         let markerColumns = visibleMarkers.columns(for: dayActivities)
+        let showsLunar = showLunar && LocaleFeatureAvailability.showLunarFeatures
+        let hoverDay = weatherHoverDate.map { calendar.startOfDay(for: $0) }
+        // Keep day markers on one baseline, even when only some dates have a forecast.
+        let markersBelowSubtitle = showsLunar || (!weatherByDay.isEmpty && month.days.contains {
+            weatherByDay[calendar.startOfDay(for: $0.date)]?.hasContent == true
+        })
         return LazyVGrid(columns: columns, spacing: 4) {
             ForEach(Array(weekdaySymbols.enumerated()), id: \.offset) { index, symbol in
                 CalendarGridWeekday(symbol: symbol, highlighted: highlightWeekends && weekendIndices.contains(index))
             }
             ForEach(Array(month.days.enumerated()), id: \.element.id) { index, day in
+                let dayStart = calendar.startOfDay(for: day.date)
+                let weather = weatherByDay[dayStart]
                 CalendarDayCellView(
                     day: day,
                     highlight: CalendarDayHighlight(days: month.days, index: index),
-                    activity: dayActivities[calendar.startOfDay(for: day.date)] ?? .zero,
+                    activity: dayActivities[dayStart] ?? .zero,
                     availableMarkers: availableMarkers,
                     visibleMarkers: markerColumns,
                     showsActivityCounts: showsActivityCounts && visibleMarkers != .none,
-                    showLunar: showLunar && LocaleFeatureAvailability.showLunarFeatures
+                    markersBelowSubtitle: markersBelowSubtitle,
+                    subtitle: CalendarDayDisplayMetadata.gridSubtitle(for: day, showsLunar: showsLunar),
+                    weather: weather?.hasContent == true ? weather : nil,
+                    isForecastHovered: hoverDay == dayStart
                 ) { onSelectDate(day.date) }
             }
         }
     }
 }
 
-private func calendarDateID(_ date: Date, calendar: Calendar) -> String {
+func calendarDateID(_ date: Date, calendar: Calendar) -> String {
     var gregorian = Calendar(identifier: .gregorian)
     gregorian.timeZone = calendar.timeZone
     let c = gregorian.dateComponents([.year, .month, .day], from: date)
@@ -393,7 +415,10 @@ private struct CalendarDayCellView: View {
     let availableMarkers: CalendarDayMarkerVisibility
     let visibleMarkers: CalendarDayMarkerVisibility
     let showsActivityCounts: Bool
-    let showLunar: Bool
+    let markersBelowSubtitle: Bool
+    let subtitle: String?
+    let weather: WeatherDescriptor?
+    let isForecastHovered: Bool
     let select: () -> Void
 
     var body: some View {
@@ -406,19 +431,19 @@ private struct CalendarDayCellView: View {
                 numberOpacity: isAdjacentMonth && highlight != nil ? 0.75 : 1
             )
             .opacity(ordinaryContentOpacity)
-            if !showLunar && !showsActivityCounts { marker.frame(height: 5) }
+            if !markersBelowSubtitle && !showsActivityCounts { marker.frame(height: 5) }
             Group {
                 if showsActivityCounts {
                     DayActivityMarkerView(activity: activity, visibility: visibleMarkers, showsCounts: true)
                         .opacity(ordinaryContentOpacity)
                 } else {
-                    CalendarGridDaySubtitle(day: day, subtitle: subtitle, isDimmed: dimsOrdinaryContent)
+                    CalendarGridDaySubtitle(day: day, subtitle: subtitle, isDimmed: dimsOrdinaryContent, weather: weather)
                 }
             }
             .padding(.horizontal, 2.5)
             .frame(maxWidth: .infinity)
             .frame(height: 13)
-            if showLunar && !showsActivityCounts { marker.frame(height: 7) }
+            if markersBelowSubtitle && !showsActivityCounts { marker.frame(height: 7) }
         }
         // Reserve the same space for the border on every day so selection never moves the content.
         .frame(height: 44, alignment: .top)
@@ -433,7 +458,7 @@ private struct CalendarDayCellView: View {
             }
             if selection != .none {
                 cell.strokeBorder(CalendarGridPalette.selectionBorder, lineWidth: 1.5)
-            } else if isHovered {
+            } else if isHovered || isForecastHovered {
                 cell.fill(Color.primary.opacity(0.07))
             }
         }
@@ -476,10 +501,6 @@ private struct CalendarDayCellView: View {
         }
     }
 
-    private var subtitle: String? {
-        CalendarDayDisplayMetadata.gridSubtitle(for: day, showsLunar: showLunar)
-    }
-
     private var accessibilityText: String {
         var parts = [day.solarText]
         if let subtitle, !subtitle.isEmpty { parts.append(subtitle) }
@@ -489,6 +510,9 @@ private struct CalendarDayCellView: View {
         parts.append(contentsOf: day.supplementalBadges.map(\.text).filter { $0 != subtitle })
         if day.isToday { parts.append(L("Today Nav")) }
         if let badge { parts.append(badge) }
+        if let weather {
+            parts.append(contentsOf: [L("Weather"), weather.description, weather.temperatureRangeText ?? weather.temperatureText])
+        }
         if !activity.isEmpty {
             if availableMarkers.showsEvents {
                 parts.append(LF("Events: %d", activity.eventCount))
@@ -551,29 +575,48 @@ struct CalendarGridDayNumber: View {
 
 struct CalendarGridDaySubtitle: View {
     @Environment(\.usesLiquidGlass) private var usesLiquidGlass
+    @Environment(\.colorScheme) private var colorScheme
     let day: CalendarDay
     let subtitle: String?
     let isDimmed: Bool
+    var weather: WeatherDescriptor?
 
     var body: some View {
         let style = CalendarGridSubtitleStyle(day: day, subtitle: subtitle)
-        // A long regional holiday name is still available in the tooltip and date detail.
-        ViewThatFits(in: .horizontal) {
-            Text(visibleSubtitle(style: style))
+        if let text = style.visibleSubtitle(subtitle, for: day, hasWeather: weather != nil) {
+            let label = Text(text)
                 .font(.system(size: 11, weight: style.fontWeight))
                 .fixedSize()
                 .foregroundStyle(style.color(isDimmed: isDimmed, usesLiquidGlass: usesLiquidGlass))
                 .opacity(style == .regular && isDimmed ? 0.55 : 1)
+            // Prioritize a holiday or solar term. Long names remain available in the tooltip.
+            ViewThatFits(in: .horizontal) {
+                if let weather {
+                    HStack(spacing: 2) {
+                        weatherIcon(weather, size: 9)
+                        label
+                    }
+                    .fixedSize()
+                }
+                label
+                if let weather {
+                    weatherIcon(weather, size: 11)
+                } else {
+                    Color.clear
+                }
+            }
+        } else if let weather {
+            weatherIcon(weather, size: 11)
+        } else {
             Color.clear
         }
     }
 
-    private func visibleSubtitle(style: CalendarGridSubtitleStyle) -> String {
-        guard let subtitle else { return "" }
-        if style == .regular, subtitle == day.lunarText, subtitle.count > 3 {
-            return String(subtitle.suffix(2))
-        }
-        return subtitle
+    private func weatherIcon(_ weather: WeatherDescriptor, size: CGFloat) -> some View {
+        Image(systemName: weather.iconSystemName)
+            .font(.system(size: size, weight: .medium))
+            .foregroundStyle(WeatherVisualStyle(iconSystemName: weather.iconSystemName).primary(for: colorScheme))
+            .accessibilityHidden(true)
     }
 }
 

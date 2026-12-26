@@ -8,6 +8,8 @@ struct MonthHeaderView<Actions: View>: View {
     let onSelectYear: () -> Void
     let onSelectMonth: () -> Void
     let onResetToToday: () -> Void
+    var showsCalendarWeather = false
+    var onToggleCalendarWeather: (() -> Void)?
     @ViewBuilder var actions: () -> Actions
 
     private func title(_ template: String) -> String {
@@ -33,6 +35,11 @@ struct MonthHeaderView<Actions: View>: View {
             .font(.system(size: 17, weight: .semibold))
             .lineLimit(1)
             .minimumScaleFactor(0.86)
+            .layoutPriority(1)
+            if let onToggleCalendarWeather {
+                weatherButton(action: onToggleCalendarWeather)
+                    .padding(.leading, 4)
+            }
             Spacer(minLength: 2)
             MonthNavigationButtons(
                 onPreviousMonth: onPreviousMonth,
@@ -51,8 +58,47 @@ struct MonthHeaderView<Actions: View>: View {
     }
 
     private var monthButton: some View {
-        Button(action: onSelectMonth) { Text(title(LocaleFeatureAvailability.isChineseLocale ? "M" : "MMMM")).frame(height: 28) }
-            .accessibilityIdentifier("calendar-popover-month")
+        Button(action: onSelectMonth) {
+            ViewThatFits(in: .horizontal) {
+                if LocaleFeatureAvailability.isChineseLocale {
+                    Text(title("M"))
+                } else {
+                    Text(title("MMMM")).fixedSize()
+                    Text(title("MMM"))
+                }
+            }
+            .frame(height: 28)
+        }
+        .accessibilityIdentifier("calendar-popover-month")
+    }
+
+    private func weatherButton(action: @escaping () -> Void) -> some View {
+        let hint = showsCalendarWeather ? L("Hide weather on calendar") : L("Show weather on calendar")
+        let icon = Image(systemName: showsCalendarWeather ? "cloud.fill" : "cloud")
+        return Button(action: action) {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 4) {
+                    icon
+                    Text(L("Weather"))
+                }
+                .fixedSize()
+                icon
+            }
+            .font(.system(size: 11, weight: .medium))
+            .foregroundStyle(showsCalendarWeather ? CalendarGridPalette.today : Color.secondary)
+            .padding(.horizontal, 6)
+            .frame(height: 23)
+            .background(
+                showsCalendarWeather ? Color.accentColor.opacity(0.14) : Color.primary.opacity(0.06),
+                in: RoundedRectangle(cornerRadius: 6)
+            )
+            .frame(height: 28)
+            .contentShape(Rectangle())
+        }
+        .help(hint)
+        .accessibilityLabel(hint)
+        .accessibilityAddTraits(showsCalendarWeather ? [.isSelected] : [])
+        .accessibilityIdentifier("calendar-weather-toggle")
     }
 }
 

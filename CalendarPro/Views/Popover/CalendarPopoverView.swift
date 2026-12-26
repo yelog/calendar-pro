@@ -81,11 +81,8 @@ struct CalendarPopoverView: View {
     let selectedDateSummary: SelectedDateSummary
     let almanac: AlmanacDescriptor?
     let showAlmanac: Bool
-    let weather: WeatherDescriptor?
-    let isLoadingWeather: Bool
-    let showWeather: Bool
+    let weather: WeatherCalendarModel
     let isWeatherDetailPresented: Bool
-    let isLoadingWeatherDetails: Bool
     let pomodoroState: PomodoroTimerController.State
     let pomodoroPreferences: PomodoroPreferences
     let showVacationGuideButton: Bool
@@ -246,7 +243,11 @@ struct CalendarPopoverView: View {
                 onNextMonth: onNextMonth,
                 onSelectYear: onSelectYear,
                 onSelectMonth: onSelectMonth,
-                onResetToToday: onResetToToday
+                onResetToToday: onResetToToday,
+                showsCalendarWeather: settingsStore.showsCalendarWeather,
+                onToggleCalendarWeather: preferences.showWeather ? {
+                    settingsStore.setShowsCalendarWeather(!settingsStore.showsCalendarWeather)
+                } : nil
             ) {
                 if canSearch || canCreateEvent || canCreateReminder {
                     if !usesLiquidGlass {
@@ -295,7 +296,9 @@ struct CalendarPopoverView: View {
                 visibleMarkers: visibleMarkers,
                 showsActivityCounts: pinsMonthCounts || isOptionPressed,
                 showLunar: preferences.showGridLunar,
-                onJumpToDate: onJumpToDate
+                onJumpToDate: onJumpToDate,
+                weatherByDay: preferences.showWeather && settingsStore.showsCalendarWeather ? weather.weatherByDay : [:],
+                weatherHoverDate: weather.hoveredDate
             )
 
             if let upcomingEventMonitor {
@@ -351,13 +354,10 @@ struct CalendarPopoverView: View {
     private func panelSection(_ module: PanelModule) -> some View {
         switch module {
         case .weather:
-            if shouldShowWeatherStrip {
+            if preferences.showWeather {
                 WeatherStripView(
-                    weather: weather,
-                    isLoading: isLoadingWeather,
-                    requestedDate: selectedDate ?? timeRefreshCoordinator.currentDate,
+                    model: weather,
                     isDetailPresented: isWeatherDetailPresented,
-                    isDetailLoading: isLoadingWeatherDetails,
                     onOpenDetails: onOpenWeatherDetails
                 )
             }
@@ -621,10 +621,6 @@ struct CalendarPopoverView: View {
             }
             .accessibilityIdentifier("calendar-popover-add-item-button")
         }
-    }
-
-    private var shouldShowWeatherStrip: Bool {
-        showWeather && (isLoadingWeather || (weather?.hasContent ?? false))
     }
 
     private var shouldShowAlmanacStrip: Bool {

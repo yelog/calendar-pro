@@ -250,6 +250,34 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         return Date()
     }
 
+    private var uiTestWeather: WeatherForecastOverview? {
+        guard ProcessInfo.processInfo.environment["CALENDAR_PRO_UI_TEST_WEATHER"] == "1" else { return nil }
+        let now = uiTestTimeRefreshCoordinator.currentDate
+        let calendar = settingsStore.displayCalendar
+        let today = calendar.startOfDay(for: now)
+        let days = [
+            (0, 7, 13), (0, 7, 15), (2, 10, 17), (61, 17, 21), (2, 17, 23),
+            (2, 13, 23), (2, 10, 18), (3, 8, 13), (3, 8, 14), (3, 9, 18)
+        ]
+        return WeatherForecastOverview(
+            current: WeatherDescriptor(
+                locationName: "深圳", temperatureText: "11°", apparentTemperature: 7, forecastDate: nil,
+                weatherCode: 3, isDaytime: true, isCurrentConditions: true, humidity: 45, windSpeed: 35, airQualityIndex: 92
+            ),
+            dailyForecasts: days.enumerated().map { offset, values in
+                let (code, low, high) = values
+                return WeatherDescriptor(
+                    locationName: "深圳", temperatureText: "\(high)° / \(low)°", apparentTemperature: nil,
+                    forecastDate: calendar.date(byAdding: .day, value: offset, to: today),
+                    weatherCode: code, isDaytime: true, isCurrentConditions: false,
+                    precipitation: code == 61 ? 0.3 : 0, windSpeed: 3, uvIndex: code == 61 ? 1 : 4,
+                    minTemperature: Double(low), maxTemperature: Double(high)
+                )
+            },
+            fetchedAt: now
+        )
+    }
+
     private func presentUITestWindow() {
         uiTestTimeRefreshCoordinator.start()
         // Use production window routing (including list → detail/editor) in the test host.
@@ -267,6 +295,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             preconditionFailure("Missing calendar content controller")
         }
         hostingController.rootView = AnyView(hostingController.rootView
+            .environment(\.sampleWeather, uiTestWeather)
             .environment(\.smartEntryPasteSource, .sample(ProcessInfo.processInfo.environment["CALENDAR_PRO_UI_TEST_PASTE"])))
         let window = NSWindow(
             contentRect: NSRect(

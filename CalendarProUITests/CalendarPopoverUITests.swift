@@ -417,6 +417,73 @@ final class CalendarPopoverUITests: XCTestCase {
     }
 
     @MainActor
+    func testWeatherCalendarAndForecastShareSelection() throws {
+        let suite = "WeatherCalendarUITests-\(UUID())"
+        let app = XCUIApplication(url: try applicationURL())
+        defer {
+            app.terminate()
+            UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite)
+        }
+        var preferences = holidayPreferences(activeRegionIDs: ["mainland-cn"])
+        preferences["showWeather"] = true
+        preferences["compactPopover"] = true
+        try launchApplication(app, environment: [
+            "CALENDAR_PRO_UI_TEST_DEFAULTS_SUITE": suite,
+            "CALENDAR_PRO_UI_TEST_NOW": "2026-12-26T04:00:00Z",
+            "CALENDAR_PRO_UI_TEST_WEATHER": "1"
+        ], initialZone: "Asia/Shanghai", preferences: preferences)
+
+        let panel = app.windows["Calendar Pro"]
+        let elements = panel.descendants(matching: .any)
+        let summary = elements["calendar-popover-selected-date-summary"]
+        let toggle = panel.buttons["calendar-weather-toggle"]
+        let strip = panel.buttons["calendar-weather-strip"]
+        let rainDay = elements["calendar-day-2026-12-29"]
+        XCTAssertTrue(toggle.waitForExistence(timeout: 5))
+        XCTAssertTrue(strip.waitForExistence(timeout: 5))
+        XCTAssertTrue(strip.wait(for: \.isEnabled, toEqual: true, timeout: 5))
+        XCTAssertLessThanOrEqual(strip.frame.height, 36)
+        XCTAssertTrue(strip.label.contains("现在") && strip.label.contains("11°"), strip.label)
+        XCTAssertFalse(toggle.isSelected)
+        XCTAssertFalse(try dayText("2026-12-29", in: app).contains("17°–21°"))
+        toggle.click()
+        XCTAssertTrue(toggle.wait(for: \.isSelected, toEqual: true, timeout: 3))
+        XCTAssertTrue(try dayText("2026-12-29", in: app).contains("17°–21°"))
+        attachScreenshot(of: panel, name: "weather-calendar-today")
+
+        strip.click()
+        let rainRow = app.buttons["weather-forecast-2026-12-29"]
+        XCTAssertTrue(rainRow.waitForExistence(timeout: 5))
+        rainDay.click()
+        XCTAssertTrue(rainRow.wait(for: \.isSelected, toEqual: true, timeout: 3))
+        XCTAssertTrue(summary.label.contains("12月29日"), summary.label)
+        XCTAssertTrue(strip.label.contains("小雨") && strip.label.contains("17°–21°"), strip.label)
+        XCTAssertFalse(strip.label.contains("现在"), strip.label)
+        let detail = app.dialogs.containing(.button, identifier: "weather-detail-close").firstMatch
+        XCTAssertTrue(detail.waitForExistence(timeout: 3))
+        attachScreenshot(of: detail, name: "weather-forecast-selection")
+        attachScreenshot(of: panel, name: "weather-calendar-compact")
+
+        app.buttons["weather-forecast-2027-01-01"].click()
+        // January 1 is already visible in December's last week.
+        let january15 = elements["calendar-day-2027-01-15"]
+        XCTAssertTrue(january15.waitForExistence(timeout: 3))
+        let newYear = elements["calendar-day-2027-01-01"]
+        XCTAssertTrue(newYear.isSelected)
+        XCTAssertTrue(summary.label.contains("1月1日"), summary.label)
+        XCTAssertTrue(strip.label.contains("10°–18°"), strip.label)
+        app.buttons["weather-detail-close"].click()
+        XCTAssertTrue(detail.waitForNonExistence(timeout: 3))
+        XCTAssertTrue(newYear.isSelected)
+
+        january15.click()
+        XCTAssertTrue(january15.wait(for: \.isSelected, toEqual: true, timeout: 3))
+        XCTAssertTrue(strip.label.contains("暂无当日预报"), strip.label)
+        XCTAssertFalse(strip.label.contains("°"), strip.label)
+        XCTAssertTrue(strip.isEnabled)
+    }
+
+    @MainActor
     func testWeatherProviderPickerListsEveryProvider() throws {
         let suiteName = "CalendarPopoverWeatherProviderUITests-\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))

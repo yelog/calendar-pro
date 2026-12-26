@@ -59,6 +59,8 @@ struct WeatherDescriptor: Equatable, Sendable {
     let airQualityIndex: Int?
     let pm25: Double?
     let uvIndex: Double?
+    let minTemperature: Double?
+    let maxTemperature: Double?
 
     init(
         locationName: String,
@@ -77,7 +79,9 @@ struct WeatherDescriptor: Equatable, Sendable {
         cloudCover: Int? = nil,
         airQualityIndex: Int? = nil,
         pm25: Double? = nil,
-        uvIndex: Double? = nil
+        uvIndex: Double? = nil,
+        minTemperature: Double? = nil,
+        maxTemperature: Double? = nil
     ) {
         self.locationName = locationName
         self.temperatureText = temperatureText
@@ -96,6 +100,8 @@ struct WeatherDescriptor: Equatable, Sendable {
         self.airQualityIndex = airQualityIndex
         self.pm25 = pm25
         self.uvIndex = uvIndex
+        self.minTemperature = minTemperature
+        self.maxTemperature = maxTemperature
     }
 
     var hasContent: Bool {
@@ -108,6 +114,18 @@ struct WeatherDescriptor: Equatable, Sendable {
 
     var description: String {
         WMOWeatherCode.description(for: weatherCode)
+    }
+
+    var temperatureRangeText: String? {
+        guard let minTemperature, let maxTemperature else { return nil }
+        return "\(Int(minTemperature.rounded()))°–\(Int(maxTemperature.rounded()))°"
+    }
+
+    var precipitationText: String? {
+        guard let precipitation else { return nil }
+        if precipitation < 0.05 { return "0 mm" }
+        if precipitation < 10 { return String(format: "%.1f mm", precipitation) }
+        return "\(Int(precipitation.rounded())) mm"
     }
 
     static let empty = WeatherDescriptor(
@@ -124,6 +142,8 @@ struct WeatherDescriptor: Equatable, Sendable {
 struct WeatherForecastOverview: Equatable, Sendable {
     let current: WeatherDescriptor
     let dailyForecasts: [WeatherDescriptor]
+    var history: [WeatherDescriptor] = []
+    var fetchedAt: Date?
 
     var hasContent: Bool {
         current.hasContent || dailyForecasts.contains(where: \.hasContent)
@@ -264,23 +284,26 @@ struct WeatherService: Sendable {
             return .empty
         }
 
-        let startOfToday = calendar.startOfDay(for: now())
-        let forecasts = snapshot.dailyForecasts
-            .filter { forecast in
-                calendar.startOfDay(for: forecast.date) >= startOfToday
+        let today = calendar.startOfDay(for: now())
+        var forecasts: [WeatherDescriptor] = []
+        var history: [WeatherDescriptor] = []
+        for forecast in snapshot.dailyForecasts {
+            let day = forecast.day(in: calendar)
+            if day < today {
+                history.append(makeForecastDescriptor(from: snapshot, forecast: forecast, calendar: calendar))
+            } else if forecasts.count < days {
+                let descriptor = day == today
+                    ? makeTodayForecastDescriptor(from: snapshot, forecast: forecast, calendar: calendar)
+                    : makeForecastDescriptor(from: snapshot, forecast: forecast, calendar: calendar)
+                forecasts.append(descriptor)
             }
-            .prefix(days)
-            .map { forecast in
-                if calendar.isDate(forecast.date, inSameDayAs: now()) {
-                    return makeTodayForecastDescriptor(from: snapshot, forecast: forecast, calendar: calendar)
-                }
-
-                return makeForecastDescriptor(from: snapshot, forecast: forecast, calendar: calendar)
-            }
+        }
 
         return WeatherForecastOverview(
             current: makeCurrentDescriptor(from: snapshot),
-            dailyForecasts: Array(forecasts)
+            dailyForecasts: forecasts,
+            history: history,
+            fetchedAt: snapshot.fetchedAt
         )
     }
 
@@ -293,7 +316,8 @@ struct WeatherService: Sendable {
             return makeCurrentDescriptor(from: snapshot)
         }
 
-        guard let forecast = snapshot.dailyForecasts.first(where: { calendar.isDate($0.date, inSameDayAs: date) }) else {
+        let day = calendar.startOfDay(for: date)
+        guard let forecast = snapshot.dailyForecasts.first(where: { $0.day(in: calendar) == day }) else {
             return .empty
         }
 
@@ -561,7 +585,7 @@ struct WeatherService: Sendable {
         forecast: DailyWeatherForecast,
         calendar: Calendar
     ) -> WeatherDescriptor {
-        let weatherCode = supportedWeatherCode(from: snapshot, forecast: forecast, calendar: calendar)
+        let weatherCode = supportedWeatherCode(from: snapshot, forecast: forecast)
 
         return makeForecastDescriptor(
             from: snapshot,
@@ -577,8 +601,11 @@ struct WeatherService: Sendable {
         calendar: Calendar
     ) -> WeatherDescriptor {
         let currentTime = now()
+        // Hourly and daily timestamps share the provider parser's time zone.
+        // Only rebase the day when assigning the result to a calendar cell.
+        let sourceCalendar = CalendarItemDateResolver.systemCalendar
         let remainingHourlyForecasts = snapshot.hourlyForecasts.filter { hourly in
-            hourly.date >= currentTime && calendar.isDate(hourly.date, inSameDayAs: forecast.date)
+            hourly.date >= currentTime && sourceCalendar.isDate(hourly.date, inSameDayAs: forecast.date)
         }
 
         guard !remainingHourlyForecasts.isEmpty else {
@@ -614,15 +641,15 @@ struct WeatherService: Sendable {
 
     private func supportedWeatherCode(
         from snapshot: WeatherSnapshot,
-        forecast: DailyWeatherForecast,
-        calendar: Calendar
+        forecast: DailyWeatherForecast
     ) -> Int {
         guard Self.isThunderstormCode(forecast.weatherCode), !snapshot.hourlyForecasts.isEmpty else {
             return forecast.weatherCode
         }
 
+        let sourceCalendar = CalendarItemDateResolver.systemCalendar
         let dayHourlyForecasts = snapshot.hourlyForecasts.filter { hourly in
-            calendar.isDate(hourly.date, inSameDayAs: forecast.date)
+            sourceCalendar.isDate(hourly.date, inSameDayAs: forecast.date)
         }
         let thunderstormHourlyForecasts = dayHourlyForecasts.filter { Self.isThunderstormCode($0.weatherCode) }
         let hasMeaningfulPrecipitation = Self.hasMeaningfulPrecipitation(
@@ -644,13 +671,13 @@ struct WeatherService: Sendable {
         calendar: Calendar,
         weatherCode: Int
     ) -> WeatherDescriptor {
-        let airQuality = airQualitySummary(for: forecast.date, in: snapshot, calendar: calendar)
+        let airQuality = airQualitySummary(for: forecast.date, in: snapshot)
 
         return WeatherDescriptor(
             locationName: snapshot.locationName,
             temperatureText: "\(Self.formattedTemperature(forecast.maxTemperature)) / \(Self.formattedTemperature(forecast.minTemperature))",
             apparentTemperature: nil,
-            forecastDate: forecast.date,
+            forecastDate: forecast.day(in: calendar),
             weatherCode: weatherCode,
             isDaytime: true,
             isCurrentConditions: false,
@@ -661,7 +688,9 @@ struct WeatherService: Sendable {
             windGusts: forecast.windGustsMax,
             airQualityIndex: airQuality?.usAQI,
             pm25: airQuality?.pm25,
-            uvIndex: forecast.uvIndexMax
+            uvIndex: forecast.uvIndexMax,
+            minTemperature: forecast.minTemperature,
+            maxTemperature: forecast.maxTemperature
         )
     }
 
@@ -825,15 +854,15 @@ struct WeatherService: Sendable {
 
     private func airQualitySummary(
         for date: Date,
-        in snapshot: WeatherSnapshot,
-        calendar: Calendar
+        in snapshot: WeatherSnapshot
     ) -> AirQualitySummary? {
         guard let airQuality = snapshot.airQuality else {
             return nil
         }
 
+        let sourceCalendar = CalendarItemDateResolver.systemCalendar
         let forecasts = airQuality.hourlyForecasts.filter { forecast in
-            calendar.isDate(forecast.date, inSameDayAs: date)
+            sourceCalendar.isDate(forecast.date, inSameDayAs: date)
         }
         guard !forecasts.isEmpty else {
             return nil
@@ -1102,6 +1131,14 @@ private struct DailyWeatherForecast: Sendable {
     let windDirectionDominant: Double?
     let windGustsMax: Double?
     let uvIndexMax: Double?
+
+    // Providers supply a civil day, parsed at system midnight. Moving the app's
+    // time zone must not move the forecast to the preceding calendar cell.
+    func day(in calendar: Calendar) -> Date {
+        calendar.startOfDay(for: CalendarItemDateResolver.rebase(
+            date, from: CalendarItemDateResolver.systemCalendar, to: calendar
+        ))
+    }
 }
 
 private struct HourlyWeatherForecast: Sendable {

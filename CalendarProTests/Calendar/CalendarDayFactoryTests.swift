@@ -260,6 +260,27 @@ final class CalendarDayFactoryTests: XCTestCase {
         }
     }
 
+    func testWeatherReplacesOnlyOrdinaryLunarSubtitlesAndKeepsFestivalAndSolarTermNames() throws {
+        let factory = CalendarDayFactory.makePreview()
+        for (month, number, expected) in [(11, 21, nil), (11, 22, "小雪"), (11, 26, "感恩节"), (1, 1, "元旦")] {
+            let date = makeDate(year: 2026, month: month, day: number)
+            let day = try factory.makeDay(for: date, preferences: .previewShort)
+            let subtitle = CalendarDayDisplayMetadata.gridSubtitle(for: day, showsLunar: true)
+            let style = CalendarGridSubtitleStyle(day: day, subtitle: subtitle)
+            XCTAssertEqual(style.visibleSubtitle(subtitle, for: day, hasWeather: true), expected)
+            XCTAssertEqual(style.visibleSubtitle(subtitle, for: day, hasWeather: false), subtitle)
+        }
+    }
+
+    func testWeatherKeepsFestivalSubtitlesWhenLunarIsHidden() throws {
+        let factory = CalendarDayFactory.makePreview()
+        let date = makeDate(year: 2026, month: 12, day: 25)
+        let day = try factory.makeDay(for: date, preferences: .previewShort)
+        let subtitle = CalendarDayDisplayMetadata.gridSubtitle(for: day, showsLunar: false)
+        let style = CalendarGridSubtitleStyle(day: day, subtitle: subtitle)
+        XCTAssertEqual(style.visibleSubtitle(subtitle, for: day, hasWeather: true), "圣诞节")
+    }
+
     func testGregorianFestivalsKeepTheirNamesAlongsideDaysOffAndAdjustmentWorkdays() throws {
         let factory = CalendarDayFactory.makePreview()
         let preferences = MenuBarPreferences.previewShort

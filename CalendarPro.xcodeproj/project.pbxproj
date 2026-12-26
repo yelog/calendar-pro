@@ -153,6 +153,7 @@
 		A9ED787BFCD38D9258C395EC /* WeatherDetailWindowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 69C991CB7B70A0D3A3E5857E /* WeatherDetailWindowView.swift */; };
 		AA268C6B57EEE12A7D54F54B /* SmartEntryTextRecognition.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2E9634A9126487690B02B81 /* SmartEntryTextRecognition.swift */; };
 		AC0548479DB235F0F8B4D4B2 /* UpcomingEventsSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = D89EF41B171873FC460541ED /* UpcomingEventsSection.swift */; };
+		88E37944A03443F4B90D1603 /* WeatherCalendarModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 055888234EC31239946282DA /* WeatherCalendarModel.swift */; };
 		ACDBA6C1630AE00014C01621 /* WeatherService.swift in Sources */ = {isa = PBXBuildFile; fileRef = E744671FE407CED3F7763913 /* WeatherService.swift */; };
 		AD131D9DCAA591C2D6FCEBFC /* TimeRefreshCoordinatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57F1E8D1C29EB5CF0B6CCA12 /* TimeRefreshCoordinatorTests.swift */; };
 		AD564216B703A795CE42F679 /* MCPIPCServerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 773CBC025DC8D7B31A997924 /* MCPIPCServerTests.swift */; };
@@ -219,6 +220,7 @@
 		E846D01E4DE9E1321D949CDA /* ThemeSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C2031A2F1ED5A8452AF31F2 /* ThemeSettingsView.swift */; };
 		E9EEC5AFF342C77337331650 /* EventDetailWindowLayoutTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D817098F3342A5127045B087 /* EventDetailWindowLayoutTests.swift */; };
 		EBF1807B2D60BEA487F947CC /* MeetingLinkDetector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 921396DE9E00161F287BCB32 /* MeetingLinkDetector.swift */; };
+		D58B8F3C4F0994C3B4F48563 /* WeatherCalendarModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA448993EB557FC602187C95 /* WeatherCalendarModelTests.swift */; };
 		ED3AB22048B98AA9B816448B /* WeatherServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8BE8150056884B3574201060 /* WeatherServiceTests.swift */; };
 		ED88905D711C893C179E4B9F /* QuickEntryParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA71260E5509D1B159BFCE12 /* QuickEntryParser.swift */; };
 		EFFFC01EC8768B5B0C9A336F /* HolidayFeedRefreshScheduler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72313C3F563E0333F793E32B /* HolidayFeedRefreshScheduler.swift */; };
@@ -388,6 +390,7 @@
 		86BB2B124C286B93DF6AE15E /* WeatherStripView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WeatherStripView.swift; sourceTree = "<group>"; };
 		893A778A6BB7A47C1DEB5BCE /* uk-2026.json */ = {isa = PBXFileReference; includeInIndex = 1; path = "uk-2026.json"; sourceTree = "<group>"; };
 		8AF6654EC66D7A3B2E7CABB4 /* BoardColorPreferences.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BoardColorPreferences.swift; sourceTree = "<group>"; };
+		AA448993EB557FC602187C95 /* WeatherCalendarModelTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WeatherCalendarModelTests.swift; sourceTree = "<group>"; };
 		8BE8150056884B3574201060 /* WeatherServiceTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WeatherServiceTests.swift; sourceTree = "<group>"; };
 		8E5AA946B0CCD6A333CE7525 /* HolidayCacheStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HolidayCacheStore.swift; sourceTree = "<group>"; };
 		921396DE9E00161F287BCB32 /* MeetingLinkDetector.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MeetingLinkDetector.swift; sourceTree = "<group>"; };
@@ -475,6 +478,7 @@
 		E3A1E7B059CB308FE8C02E70 /* CalendarSearchView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CalendarSearchView.swift; sourceTree = "<group>"; };
 		E4ED522B8BF637E14414843A /* VacationPlanningService.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = VacationPlanningService.swift; sourceTree = "<group>"; };
 		E571621F6F673FB3E705292E /* CalendarItemComposerView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CalendarItemComposerView.swift; sourceTree = "<group>"; };
+		055888234EC31239946282DA /* WeatherCalendarModel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WeatherCalendarModel.swift; sourceTree = "<group>"; };
 		E744671FE407CED3F7763913 /* WeatherService.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WeatherService.swift; sourceTree = "<group>"; };
 		E76E9F240C21EB5E9AE58381 /* UpcomingSnapshotTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = UpcomingSnapshotTests.swift; sourceTree = "<group>"; };
 		EB10164772BB9FB527B328EC /* uk-2027.json */ = {isa = PBXFileReference; includeInIndex = 1; path = "uk-2027.json"; sourceTree = "<group>"; };
@@ -720,6 +724,7 @@
 			isa = PBXGroup;
 			children = (
 				D2B6125C76FD3863CED60E73 /* CitySearchServiceTests.swift */,
+				AA448993EB557FC602187C95 /* WeatherCalendarModelTests.swift */,
 				8BE8150056884B3574201060 /* WeatherServiceTests.swift */,
 			);
 			name = Weather;
@@ -1007,6 +1012,7 @@
 			isa = PBXGroup;
 			children = (
 				76ED90637E3B36FD2F11BDDF /* CitySearchService.swift */,
+				055888234EC31239946282DA /* WeatherCalendarModel.swift */,
 				E744671FE407CED3F7763913 /* WeatherService.swift */,
 			);
 			name = Weather;
@@ -1438,6 +1444,7 @@
 				AD131D9DCAA591C2D6FCEBFC /* TimeRefreshCoordinatorTests.swift in Sources */,
 				35CB78FC0E4895B17182FF28 /* VacationPlanningServiceTests.swift in Sources */,
 				1538D87696E2A79C3B171CBC /* CitySearchServiceTests.swift in Sources */,
+				D58B8F3C4F0994C3B4F48563 /* WeatherCalendarModelTests.swift in Sources */,
 				ED3AB22048B98AA9B816448B /* WeatherServiceTests.swift in Sources */,
 				7F2DCF54A21333DB2B50C06D /* MCPClientConfigStoreTests.swift in Sources */,
 				33410703F47DDCBD16A57CF4 /* MCPModelsTests.swift in Sources */,
@@ -1541,6 +1548,7 @@
 				E4488AC6E4D300466566BE79 /* VacationOpportunity.swift in Sources */,
 				6C1A7DE28DE167EBF1A535B5 /* VacationPlanningService.swift in Sources */,
 				D011AA22179DEBBE5B53C507 /* CitySearchService.swift in Sources */,
+				88E37944A03443F4B90D1603 /* WeatherCalendarModel.swift in Sources */,
 				ACDBA6C1630AE00014C01621 /* WeatherService.swift in Sources */,
 				D6E6AE565C104514160EBEB3 /* AppLanguage.swift in Sources */,
 				D0EC8CD517F92F1A250886EE /* AppLocalization.swift in Sources */,

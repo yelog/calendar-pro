@@ -112,6 +112,8 @@ final class WeatherServiceTests: XCTestCase {
         XCTAssertTrue(result.hasContent)
         XCTAssertEqual(result.locationName, "Hong Kong")
         XCTAssertEqual(result.temperatureText, "27° / 20°")
+        XCTAssertEqual(result.temperatureRangeText, "20°–27°")
+        XCTAssertEqual(result.precipitationText, "2.4 mm")
         XCTAssertNil(result.apparentTemperature)
         XCTAssertEqual(result.precipitation, 2.4)
         XCTAssertEqual(result.precipitationProbability, 60)
@@ -159,6 +161,35 @@ final class WeatherServiceTests: XCTestCase {
         XCTAssertEqual(overview.dailyForecasts[9].temperatureText, "37° / 33°")
         XCTAssertEqual(overview.dailyForecasts[9].precipitationProbability, 70)
         XCTAssertEqual(overview.dailyForecasts[9].windSpeed, 25)
+    }
+
+    func testCalendarForecastPreservesProviderDayAcrossDisplayTimeZonesAndSeparatesHistory() async throws {
+        WeatherMockURLProtocol.requestHandler = { request in
+            if request.url?.host == "api.open-meteo.com" { return makeForecastResponse(for: request.url!) }
+            if request.url?.host == "air-quality-api.open-meteo.com" { return makeAirQualityResponse(for: request.url!) }
+            throw URLError(.badURL)
+        }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "Pacific/Honolulu"))
+        let now = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 4, day: 23, hour: 12)))
+        let service = WeatherService(
+            session: makeSession(), now: { now },
+            manualLocation: WeatherLocation(latitude: 0, longitude: 0, name: "Test", country: nil, admin1: nil)
+        )
+
+        let overview = await service.forecastOverview(days: .max, calendar: calendar)
+        XCTAssertEqual(overview.fetchedAt, now)
+        XCTAssertEqual(overview.history.map(\.temperatureRangeText), ["19°–24°"])
+        XCTAssertEqual(overview.dailyForecasts.count, 3)
+        XCTAssertEqual(overview.dailyForecasts.first?.forecastDate, calendar.startOfDay(for: now))
+        XCTAssertEqual(overview.dailyForecasts.first?.minTemperature, 24)
+        XCTAssertEqual(overview.dailyForecasts.first?.maxTemperature, 28)
+        let tomorrow = try XCTUnwrap(calendar.date(byAdding: .day, value: 1, to: now))
+        let selected = await service.describe(date: tomorrow, calendar: calendar)
+        XCTAssertEqual(overview.dailyForecasts.dropFirst().first, selected)
+        XCTAssertEqual(selected.temperatureRangeText, "20°–27°")
+        XCTAssertEqual(selected.airQualityIndex, 72)
+        XCTAssertEqual(selected.pm25, 17)
     }
 
     func testWeatherServiceForecastOverviewSynthesizesTodayFromRemainingOpenMeteoHourlyData() async {

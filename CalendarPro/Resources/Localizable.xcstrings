@@ -406,6 +406,23 @@
         }
       }
     },
+    "%d-Day Forecast" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%d-Day Forecast"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%d 日预报"
+          }
+        }
+      }
+    },
     "%lld" : {
 
     },
@@ -3378,6 +3395,23 @@
         }
       }
     },
+    "Daily forecast" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daily forecast"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "日预报"
+          }
+        }
+      }
+    },
     "Data Sources" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -4823,6 +4857,23 @@
         }
       }
     },
+    "Expected precipitation" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Expected precip."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "预计降水"
+          }
+        }
+      }
+    },
     "Failed to Delete Event" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5163,6 +5214,40 @@
         }
       }
     },
+    "Forecast high" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "High"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最高"
+          }
+        }
+      }
+    },
+    "Forecast low" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Low"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最低"
+          }
+        }
+      }
+    },
     "Four pomodoros completed. Take a %d-minute break." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5472,6 +5557,23 @@
         }
       }
     },
+    "Hide forecast" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide forecast"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "收起预报"
+          }
+        }
+      }
+    },
     "Hide model list" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5540,6 +5642,23 @@
         }
       }
     },
+    "Hide weather on calendar" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide weather on calendar"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隐藏月历天气"
+          }
+        }
+      }
+    },
     "High" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -5553,6 +5672,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "高"
+          }
+        }
+      }
+    },
+    "High change" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "High vs. prior day"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最高温较前日"
           }
         }
       }
@@ -5587,6 +5723,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在星期栏用柔和的红色标出周六和周日。"
+          }
+        }
+      }
+    },
+    "Historical" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Historical"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "历史"
           }
         }
       }
@@ -6967,6 +7120,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "按标题匹配"
+          }
+        }
+      }
+    },
+    "Max wind" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Max wind"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最大风速"
           }
         }
       }
@@ -8756,6 +8926,23 @@
         }
       }
     },
+    "Multi-day forecast" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Forecast"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "多日预报"
+          }
+        }
+      }
+    },
     "My work region" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9007,6 +9194,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "当天无日程"
+          }
+        }
+      }
+    },
+    "No forecast for this day" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No forecast for this day"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂无当日预报"
+          }
+        }
+      }
+    },
+    "No historical weather" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No historical data"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂无历史天气"
           }
         }
       }
@@ -10588,6 +10809,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "可能重复。如需再创建一份，请勾选此项。"
+          }
+        }
+      }
+    },
+    "Peak precip. chance" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peak precip. chance"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最高降水概率"
+          }
+        }
+      }
+    },
+    "Precip." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Precip."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "降水"
           }
         }
       }
@@ -12628,6 +12883,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在日历面板中显示当前天气信息。"
+          }
+        }
+      }
+    },
+    "Show weather on calendar" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show weather on calendar"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示月历天气"
           }
         }
       }
@@ -14808,6 +15080,23 @@
         }
       }
     },
+    "Updated %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Updated %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 更新"
+          }
+        }
+      }
+    },
     "Updates" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -15198,6 +15487,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "天气"
+          }
+        }
+      }
+    },
+    "Weather unavailable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weather unavailable"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "天气暂不可用"
           }
         }
       }
