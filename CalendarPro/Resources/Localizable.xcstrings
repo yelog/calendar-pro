@@ -7032,36 +7032,206 @@
         }
       }
     },
-    "MCP Claude Instructions" : {
+    "MCP Check Again" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "In Claude Desktop, open Settings → Developer → Edit Config. If mcpServers exists, merge only the calendar-pro entry."
+            "value" : "Check Again"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在 Claude Desktop 中打开「设置 → 开发者 → 编辑配置」。已有 mcpServers 时，只添加或更新其中的 calendar-pro。"
+            "value" : "重新检测"
           }
         }
       }
     },
-    "MCP Codex Instructions" : {
+    "MCP Checking" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Add this block to ~/.codex/config.toml. If calendar-pro already exists, update its command."
+            "value" : "Checking…"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "将配置添加到 ~/.codex/config.toml。已有 calendar-pro 时，只需更新 command。"
+            "value" : "检测中…"
+          }
+        }
+      }
+    },
+    "MCP Choose Folder" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose Configuration Folder…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择配置目录…"
+          }
+        }
+      }
+    },
+    "MCP Choose Folder %@ %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose the folder %1$@ uses for %2$@. This will not move any files."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请选择 %1$@ 使用的 %2$@ 所在目录。不会移动任何文件。"
+          }
+        }
+      }
+    },
+    "MCP Claude Instructions %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open %@. In Claude Desktop the default file is under Settings → Developer → Edit Config. Merge only the calendar-pro entry."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开 %@。Claude Desktop 的默认文件也可通过「设置 → 开发者 → 编辑配置」打开。只合并 calendar-pro 条目。"
+          }
+        }
+      }
+    },
+    "MCP Client Conflict" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name conflict"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "配置冲突"
+          }
+        }
+      }
+    },
+    "MCP Client Restart Hint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reload or restart the client after making changes."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更改后，请重新加载配置或重启对应客户端。"
+          }
+        }
+      }
+    },
+    "MCP Codex Instructions %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add this block to %@. If calendar-pro already exists, check its command before updating it."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将配置添加到 %@。如已有 calendar-pro，请先核对 command 再更新。"
+          }
+        }
+      }
+    },
+    "MCP Configured" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configured"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已配置"
+          }
+        }
+      }
+    },
+    "MCP Configured Custom" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configured (custom)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已配置（自定义）"
+          }
+        }
+      }
+    },
+    "MCP Confirm Migration" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Migrate"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "确认迁移"
+          }
+        }
+      }
+    },
+    "MCP Confirm Takeover" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Replace Launcher"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "确认接管"
           }
         }
       }
@@ -7100,19 +7270,87 @@
         }
       }
     },
-    "MCP Cursor Instructions" : {
+    "MCP Cursor Instructions %@" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Open ~/.cursor/mcp.json. If mcpServers exists, merge only the calendar-pro entry."
+            "value" : "Open %@. If mcpServers exists, merge only the calendar-pro entry."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "打开 ~/.cursor/mcp.json。已有 mcpServers 时，只添加或更新其中的 calendar-pro。"
+            "value" : "打开 %@。已有 mcpServers 时，只合并 calendar-pro 条目。"
+          }
+        }
+      }
+    },
+    "MCP Custom Launcher" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Custom launcher"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自定义启动"
+          }
+        }
+      }
+    },
+    "MCP Custom Removal Warning" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This calendar-pro entry contains additional settings. Removing it also removes custom arguments or environment variables from this entry."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此 calendar-pro 条目包含自定义设置。移除时会同时删除该条目中的参数、环境变量等设置。"
+          }
+        }
+      }
+    },
+    "MCP Debug Bridge Warning" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This build is in Xcode’s temporary output folder. Its path may stop working after a clean build. For everyday use, migrate from the installed app."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目标位于 Xcode 临时构建目录，清理后可能失效。日常使用建议从安装版迁移。"
+          }
+        }
+      }
+    },
+    "MCP Default Folder" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use Default Folder"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "恢复默认目录"
           }
         }
       }
@@ -7151,6 +7389,227 @@
         }
       }
     },
+    "MCP Disabled by Client" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disabled in file"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "配置已停用"
+          }
+        }
+      }
+    },
+    "MCP File Access Denied" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Access restricted"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "访问受限"
+          }
+        }
+      }
+    },
+    "MCP File Changed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The configuration or launcher changed. Check the latest settings before trying again."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "配置或启动脚本已变化，请核对最新状态后重试。"
+          }
+        }
+      }
+    },
+    "MCP How To Verify" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How do I verify the connection?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如何验证连接？"
+          }
+        }
+      }
+    },
+    "MCP Invalid Configuration" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invalid file"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "配置错误"
+          }
+        }
+      }
+    },
+    "MCP Invalid Path" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invalid path"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "路径失效"
+          }
+        }
+      }
+    },
+    "MCP Manage Clients Hint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn on to add calendar-pro to the user configuration. Turn off to remove only this entry."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开启时添加 calendar-pro 用户配置，关闭时只移除这一项。"
+          }
+        }
+      }
+    },
+    "MCP Manual Clients" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manual setup and other clients…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "手动配置与其他客户端…"
+          }
+        }
+      }
+    },
+    "MCP Manual Configuration" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manual configuration"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "手动配置"
+          }
+        }
+      }
+    },
+    "MCP Manual Required" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manual setup"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "需手动配置"
+          }
+        }
+      }
+    },
+    "MCP Migrate Proxy" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Migrate…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "迁移…"
+          }
+        }
+      }
+    },
+    "MCP Migration Detail %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only the calendar-pro command and its launch arguments will be replaced. Other settings and the script will stay intact. You can undo this here for 10 seconds.\n\nNew command: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将替换 calendar-pro 的 command 并移除启动参数 args。其他配置和脚本文件保持不变，10 秒内可在此撤销。\n\n新命令：%@"
+          }
+        }
+      }
+    },
+    "MCP Migration Title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use the built-in Bridge directly in Codex?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将 Codex 迁移到内置 Bridge？"
+          }
+        }
+      }
+    },
     "MCP No Sources" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7164,6 +7623,57 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "未找到来源，请检查系统设置中的互联网账户。"
+          }
+        }
+      }
+    },
+    "MCP Not Configured" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not configured"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未配置"
+          }
+        }
+      }
+    },
+    "MCP Open File" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open in TextEdit"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用文本编辑打开"
+          }
+        }
+      }
+    },
+    "MCP Options %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ configuration options"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 配置选项"
           }
         }
       }
@@ -7185,6 +7695,23 @@
         }
       }
     },
+    "MCP Other Installation" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Other installation"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其他版本"
+          }
+        }
+      }
+    },
     "MCP Port Unavailable" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7198,6 +7725,176 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "本机端口不可用"
+          }
+        }
+      }
+    },
+    "MCP Proxy Source %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The built-in Bridge now supports Codex. The current Python adapter is:\n%@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "内置 Bridge 已兼容 Codex。当前使用的 Python 代理：\n%@"
+          }
+        }
+      }
+    },
+    "MCP Reload Client %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configuration updated. Reload or restart %@."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已更新配置，请重新加载或重启 %@。"
+          }
+        }
+      }
+    },
+    "MCP Remove" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移除"
+          }
+        }
+      }
+    },
+    "MCP Remove Configuration" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove Configuration"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移除配置"
+          }
+        }
+      }
+    },
+    "MCP Remove Custom %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove the custom configuration for %@?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移除 %@ 的自定义配置？"
+          }
+        }
+      }
+    },
+    "MCP Repair" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repair…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "修复…"
+          }
+        }
+      }
+    },
+    "MCP Reveal" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show File"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看文件"
+          }
+        }
+      }
+    },
+    "MCP Reveal in Finder" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show in Finder"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在访达中显示"
+          }
+        }
+      }
+    },
+    "MCP Save Failed %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t update %@. Check the configuration and file permissions."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法更新 %@，请检查文件内容和读写权限。"
+          }
+        }
+      }
+    },
+    "MCP Saving" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saving…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存中…"
           }
         }
       }
@@ -7232,6 +7929,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "本机服务已关闭"
+          }
+        }
+      }
+    },
+    "MCP Service Off Clients Hint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Local MCP is off. Client settings are retained. Turn on the service in step 1 to allow access."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本机 MCP 已关闭，客户端配置会保留。请在第 1 步开启服务后使用。"
           }
         }
       }
@@ -7351,6 +8065,142 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "配置 AI 客户端"
+          }
+        }
+      }
+    },
+    "MCP Switch Path" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Switch…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "切换…"
+          }
+        }
+      }
+    },
+    "MCP Take Over" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Take Over…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接管…"
+          }
+        }
+      }
+    },
+    "MCP Takeover Title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Replace the custom launcher for calendar-pro?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接管 calendar-pro 的自定义启动配置？"
+          }
+        }
+      }
+    },
+    "MCP Takeover Warning" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calendar Pro couldn’t verify this launcher. Check the Codex file first. Replacing it may disconnect another service."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法确认这个启动命令是否属于 Calendar Pro。请先查看 Codex 配置，接管可能会中断其他服务。"
+          }
+        }
+      }
+    },
+    "MCP Unsupported Edit" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This layout can’t be edited safely. Use manual setup instead."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法安全修改此配置格式，请改用手动配置。"
+          }
+        }
+      }
+    },
+    "MCP Update Path" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Update Path"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更新路径"
+          }
+        }
+      }
+    },
+    "MCP Update Path %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Update the Bridge path for %@?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更新 %@ 的启动路径？"
+          }
+        }
+      }
+    },
+    "MCP Update Path Detail %@ %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only the calendar-pro command will change.\n\nCurrent: %1$@\n\nNew: %2$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只更新 calendar-pro 的 command，其他配置保持不变。\n\n原路径：%1$@\n\n新路径：%2$@"
           }
         }
       }

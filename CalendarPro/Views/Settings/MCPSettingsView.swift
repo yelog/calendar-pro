@@ -18,7 +18,7 @@ struct MCPSettingsView: View {
                         Divider()
                         step(2) { access }
                         Divider()
-                        step(3) { MCPClientSetupView() }
+                        step(3) { MCPClientSetupView(serviceEnabled: store.mcpPreferences.isEnabled) }
                     }
                     .padding(10)
                 }
@@ -201,7 +201,9 @@ struct MCPSettingsView: View {
     }
 }
 
-private struct MCPClientSetupView: View {
+struct MCPClientManualConfigView: View {
+    let configurationURL: (MCPClientConfiguration) -> URL?
+    @Environment(\.dismiss) private var dismiss
     @State private var client = MCPClientConfiguration.codex
     @State private var copySucceeded: Bool?
 
@@ -209,7 +211,7 @@ private struct MCPClientSetupView: View {
         let snippet = client.bundledSnippet()
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text(L("MCP Step Agent Title"))
+                Text(L("MCP Manual Configuration"))
                     .font(.headline)
                 Spacer()
                 if let snippet {
@@ -237,7 +239,7 @@ private struct MCPClientSetupView: View {
             .onChange(of: client) { copySucceeded = nil }
 
             if let snippet {
-                Text(client.instructions)
+                Text(client.instructions(file: configurationURL(client)))
                     .font(.callout)
                     .fixedSize(horizontal: false, vertical: true)
                     .textSelection(.enabled)
@@ -264,68 +266,19 @@ private struct MCPClientSetupView: View {
                     .foregroundStyle(.orange)
                     .fixedSize(horizontal: false, vertical: true)
             }
+            HStack {
+                Spacer()
+                Button(L("Done")) { dismiss() }
+                    .keyboardShortcut(.defaultAction)
+                    .accessibilityIdentifier("settings-mcp-manual-done")
+            }
         }
+        .padding(20)
+        .frame(width: 560)
         .task(id: copySucceeded) {
             guard copySucceeded == true else { return }
             try? await Task.sleep(for: .seconds(2))
             if !Task.isCancelled { copySucceeded = nil }
-        }
-    }
-}
-
-enum MCPClientConfiguration: CaseIterable {
-    case codex
-    case claudeDesktop
-    case cursor
-    case stdio
-
-    var title: String {
-        switch self {
-        case .codex: return "Codex"
-        case .claudeDesktop: return "Claude Desktop"
-        case .cursor: return "Cursor"
-        case .stdio: return L("MCP Other Clients")
-        }
-    }
-
-    var copyTitle: String {
-        self == .stdio ? L("MCP Copy Path") : L("Copy Configuration")
-    }
-
-    var instructions: String {
-        switch self {
-        case .codex: return L("MCP Codex Instructions")
-        case .claudeDesktop: return L("MCP Claude Instructions")
-        case .cursor: return L("MCP Cursor Instructions")
-        case .stdio: return L("MCP STDIO Instructions")
-        }
-    }
-
-    func bundledSnippet(bundleURL: URL = Bundle.main.bundleURL) -> String? {
-        let path = bundleURL.appending(path: "Contents/Helpers/CalendarProMCPBridge").path
-        guard FileManager.default.isExecutableFile(atPath: path) else { return nil }
-        return try? snippet(bridgePath: path)
-    }
-
-    @MainActor
-    static func copy(_ snippet: String, to pasteboard: NSPasteboard) -> Bool {
-        pasteboard.clearContents()
-        return pasteboard.setString(snippet, forType: .string)
-    }
-
-    func snippet(bridgePath: String) throws -> String {
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.prettyPrinted, .withoutEscapingSlashes]
-        switch self {
-        case .codex:
-            let quotedPath = String(decoding: try encoder.encode(bridgePath), as: UTF8.self)
-                .replacingOccurrences(of: "\u{7f}", with: "\\u007F")
-            return "[mcp_servers.calendar-pro]\ncommand = \(quotedPath)"
-        case .claudeDesktop, .cursor:
-            let config = ["mcpServers": ["calendar-pro": ["command": bridgePath]]]
-            return String(decoding: try encoder.encode(config), as: UTF8.self)
-        case .stdio:
-            return bridgePath
         }
     }
 }

@@ -11,6 +11,10 @@
 		0182ACA221DC8742FDA5174E /* UnitedKingdomProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83B1146E4518B7AB5DDC4196 /* UnitedKingdomProvider.swift */; };
 		04AF8E8CD8E80BAD3978D5A3 /* CalendarEventScheduleDraftTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C7DF262E1685C4B96188A2F /* CalendarEventScheduleDraftTests.swift */; };
 		05D005453029C8CCF1DF1C4D /* BoardSnapshotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 285CB02D5D044E213FD9611B /* BoardSnapshotTests.swift */; };
+		148CCA4D5E220B8A65AE8B10 /* MCPClientConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52E243FEFA306D1038D251F5 /* MCPClientConfiguration.swift */; };
+		51F95D689E7E8FA12E5A3D7E /* MCPClientConfigStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B56B1B28013A20DA26B35BC0 /* MCPClientConfigStore.swift */; };
+		77B71CD0324BA15E9CDBBD32 /* MCPJSONConfigEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 037E0571171757CC183B1480 /* MCPJSONConfigEditor.swift */; };
+		0E25A7F6A2C04ADEEFBA1570 /* MCPCodexConfigEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA59CB36B13C777851D5E1DC /* MCPCodexConfigEditor.swift */; };
 		05FA3E8350255B1D43D1C8E3 /* MCPController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 671E6E89A81519DA4382B0FD /* MCPController.swift */; };
 		06D7E1D823FD755956524A35 /* SelectedDateSummaryLayoutTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 61BA87DE27A2496D6DA4321E /* SelectedDateSummaryLayoutTests.swift */; };
 		0976B8233BEC22743C4BA932 /* ReminderDetailWindowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0CCBCC95E7929CA8DA130090 /* ReminderDetailWindowView.swift */; };
@@ -73,6 +77,7 @@
 		50654817045683B778F40217 /* CalendarGridView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6896D04E8B3405CCC601B55 /* CalendarGridView.swift */; };
 		5465C91EDCAB45298FD48E9A /* HolidayProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = A87369441A72C5B08B36FF68 /* HolidayProvider.swift */; };
 		56057099327E2240B9C0D508 /* HolidayProviderRegistryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2BBAB2FA7C277B88CD4DD708 /* HolidayProviderRegistryTests.swift */; };
+		EF7B26615A73D5DBC9376BD9 /* MCPClientSetupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77619E61E325B7E575F7C5ED /* MCPClientSetupView.swift */; };
 		57352E5A613684E56E61A3FC /* MCPSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0851CEA3A62000E66743787B /* MCPSettingsView.swift */; };
 		58F5C6EBB8BC54BF397C492F /* SmartEntrySettingsStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73F2E204AE3C1D0C1A0686B7 /* SmartEntrySettingsStore.swift */; };
 		59309EEF7C8810103ED2088D /* hong-kong-2026.json in Resources */ = {isa = PBXBuildFile; fileRef = 00B249BC63C1B2D0C99298F6 /* hong-kong-2026.json */; };
@@ -263,6 +268,7 @@
 		0298069005C8F5C8E456ACD6 /* ClockRenderService.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ClockRenderService.swift; sourceTree = "<group>"; };
 		072208BB64E2EC29F0AF9C15 /* CalendarItem.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CalendarItem.swift; sourceTree = "<group>"; };
 		07D5BB5951D2E19ACC5CEFB3 /* CalendarPopoverViewModelTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CalendarPopoverViewModelTests.swift; sourceTree = "<group>"; };
+		77619E61E325B7E575F7C5ED /* MCPClientSetupView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MCPClientSetupView.swift; sourceTree = "<group>"; };
 		0851CEA3A62000E66743787B /* MCPSettingsView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MCPSettingsView.swift; sourceTree = "<group>"; };
 		0992393E05864866455E86C0 /* SmartEntrySettingsTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SmartEntrySettingsTests.swift; sourceTree = "<group>"; };
 		09C8D3AE84FC86F34FAB6524 /* HolidayFeedClientTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HolidayFeedClientTests.swift; sourceTree = "<group>"; };
@@ -328,6 +334,10 @@
 		633151951DD4103A0ABABBE8 /* SmartEntryServiceTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SmartEntryServiceTests.swift; sourceTree = "<group>"; };
 		64EE61BBF19FDA5705D1048E /* CalendarEventScheduleDraft.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CalendarEventScheduleDraft.swift; sourceTree = "<group>"; };
 		65C090F493434E1E0F0A3F6F /* UpcomingMeetingView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = UpcomingMeetingView.swift; sourceTree = "<group>"; };
+		52E243FEFA306D1038D251F5 /* MCPClientConfiguration.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MCPClientConfiguration.swift; sourceTree = "<group>"; };
+		B56B1B28013A20DA26B35BC0 /* MCPClientConfigStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MCPClientConfigStore.swift; sourceTree = "<group>"; };
+		037E0571171757CC183B1480 /* MCPJSONConfigEditor.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MCPJSONConfigEditor.swift; sourceTree = "<group>"; };
+		CA59CB36B13C777851D5E1DC /* MCPCodexConfigEditor.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MCPCodexConfigEditor.swift; sourceTree = "<group>"; };
 		671E6E89A81519DA4382B0FD /* MCPController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MCPController.swift; sourceTree = "<group>"; };
 		68C8A6716F8F6D4C1F79248B /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		698657B33C66124621D32F5B /* MenuBarSettingsView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MenuBarSettingsView.swift; sourceTree = "<group>"; };
@@ -697,6 +707,7 @@
 				B03072BACD118292129D9257 /* SmartEntrySettingsView.swift */,
 				9C2031A2F1ED5A8452AF31F2 /* ThemeSettingsView.swift */,
 				746123BEBDBA9F3B367E1480 /* UpcomingEventsSettingsView.swift */,
+				77619E61E325B7E575F7C5ED /* MCPClientSetupView.swift */,
 				0851CEA3A62000E66743787B /* MCPSettingsView.swift */,
 			);
 			name = Settings;
@@ -886,6 +897,10 @@
 				453E1C3D4F9AEFF5958F3968 /* MCPEventKitScheduleStore.swift */,
 				3CAF06924B01864D8B8B506C /* MCPToolHandler.swift */,
 				255F46111EB8578BCCAE07C9 /* MCPIPCServer.swift */,
+				52E243FEFA306D1038D251F5 /* MCPClientConfiguration.swift */,
+				B56B1B28013A20DA26B35BC0 /* MCPClientConfigStore.swift */,
+				037E0571171757CC183B1480 /* MCPJSONConfigEditor.swift */,
+				CA59CB36B13C777851D5E1DC /* MCPCodexConfigEditor.swift */,
 				671E6E89A81519DA4382B0FD /* MCPController.swift */,
 			);
 			name = MCP;
@@ -1590,7 +1605,12 @@
 				670317CFC02E474EDBECA2FC /* MCPEventKitScheduleStore.swift in Sources */,
 				C96746FA38438D8D78E1E275 /* MCPToolHandler.swift in Sources */,
 				C2D322F95C69EB37EC698220 /* MCPIPCServer.swift in Sources */,
+				148CCA4D5E220B8A65AE8B10 /* MCPClientConfiguration.swift in Sources */,
+				51F95D689E7E8FA12E5A3D7E /* MCPClientConfigStore.swift in Sources */,
+				77B71CD0324BA15E9CDBBD32 /* MCPJSONConfigEditor.swift in Sources */,
+				0E25A7F6A2C04ADEEFBA1570 /* MCPCodexConfigEditor.swift in Sources */,
 				05FA3E8350255B1D43D1C8E3 /* MCPController.swift in Sources */,
+				EF7B26615A73D5DBC9376BD9 /* MCPClientSetupView.swift in Sources */,
 				57352E5A613684E56E61A3FC /* MCPSettingsView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
