@@ -53,6 +53,7 @@
 		2F4DF361773B83385E7E3282 /* LunarService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51766D6B919DEE546B970C62 /* LunarService.swift */; };
 		308621F3D0E3B33811A2794F /* LaunchAtLoginController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A94C21EDB189933E98FE5212 /* LaunchAtLoginController.swift */; };
 		33116EF9D7E38219B1034F01 /* SmartEntryPanelModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD48E95E4E7333D5CCA6AB09 /* SmartEntryPanelModel.swift */; };
+		7F2DCF54A21333DB2B50C06D /* MCPClientConfigStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 518E2515F1DFA4D2EF99C142 /* MCPClientConfigStoreTests.swift */; };
 		33410703F47DDCBD16A57CF4 /* MCPModelsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82F3A43B9309840259008477 /* MCPModelsTests.swift */; };
 		359AFAEAE27254CF0578F416 /* SettingsRootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43CC419EE0E92914FE6126A3 /* SettingsRootView.swift */; };
 		35CB78FC0E4895B17182FF28 /* VacationPlanningServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79849D998CA5AAB411C9A3FE /* VacationPlanningServiceTests.swift */; };
@@ -380,6 +381,7 @@
 		7FD60421AE832DA5501E78C2 /* MenuBarPreferences.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MenuBarPreferences.swift; sourceTree = "<group>"; };
 		81346DB747A1B786BB525DEB /* CalendarProMCPBridge */ = {isa = PBXFileReference; includeInIndex = 0; path = CalendarProMCPBridge; sourceTree = BUILT_PRODUCTS_DIR; };
 		82EB2DFF525E73C2B09CFC2D /* CalendarDay.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CalendarDay.swift; sourceTree = "<group>"; };
+		518E2515F1DFA4D2EF99C142 /* MCPClientConfigStoreTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MCPClientConfigStoreTests.swift; sourceTree = "<group>"; };
 		82F3A43B9309840259008477 /* MCPModelsTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MCPModelsTests.swift; sourceTree = "<group>"; };
 		83737ED9FDC52FABD3405A05 /* us-2027.json */ = {isa = PBXFileReference; includeInIndex = 1; path = "us-2027.json"; sourceTree = "<group>"; };
 		83B1146E4518B7AB5DDC4196 /* UnitedKingdomProvider.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = UnitedKingdomProvider.swift; sourceTree = "<group>"; };
@@ -853,6 +855,7 @@
 		850D1E719872F4DA6F5F1510 /* MCP */ = {
 			isa = PBXGroup;
 			children = (
+				518E2515F1DFA4D2EF99C142 /* MCPClientConfigStoreTests.swift */,
 				82F3A43B9309840259008477 /* MCPModelsTests.swift */,
 				6CFC9A4AD14725E438CFBF06 /* MCPToolCatalogTests.swift */,
 				D8FA86DCAB0F1E9D48760E0C /* MCPAccessPolicyTests.swift */,
@@ -1436,6 +1439,7 @@
 				35CB78FC0E4895B17182FF28 /* VacationPlanningServiceTests.swift in Sources */,
 				1538D87696E2A79C3B171CBC /* CitySearchServiceTests.swift in Sources */,
 				ED3AB22048B98AA9B816448B /* WeatherServiceTests.swift in Sources */,
+				7F2DCF54A21333DB2B50C06D /* MCPClientConfigStoreTests.swift in Sources */,
 				33410703F47DDCBD16A57CF4 /* MCPModelsTests.swift in Sources */,
 				7F958A17E32D2460CB34D2BB /* MCPToolCatalogTests.swift in Sources */,
 				6615D68A46C9590F2EBF1459 /* MCPAccessPolicyTests.swift in Sources */,
