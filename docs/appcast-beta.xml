@@ -7,6 +7,15 @@
         <language>zh-CN</language>
 
         <item>
+            <title>Version 0.3.9</title>
+            <pubDate>Sat, 26 Dec 2026 03:57:26 +0000</pubDate>
+            <sparkle:version>03999</sparkle:version>
+            <sparkle:shortVersionString>0.3.9</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <description>&lt;h2&gt;CalendarPro 0.3.9&lt;/h2&gt;&lt;h4&gt;Added&lt;/h4&gt;&lt;ul&gt;&lt;li&gt;Preview and switch to Liquid Glass on macOS 26 or later. Classic remains the default.&lt;/li&gt;&lt;li&gt;Set up or repair Calendar Pro’s MCP configuration for Codex, Claude Desktop, and Cursor from Settings. Codex users can also migrate from the old Python proxy.&lt;/li&gt;&lt;/ul&gt;&lt;h4&gt;Changed&lt;/h4&gt;&lt;ul&gt;&lt;li&gt;Open the Reminder List from the calendar footer to filter and group reminders in a side panel while you browse the calendar.&lt;/li&gt;&lt;li&gt;The leave planner opens at the next available holiday, even if it falls next year. Compare up to three plans per holiday in a calendar grid, including leave days, total days off, and dates that conflict with timed events.&lt;/li&gt;&lt;/ul&gt;&lt;h4&gt;Fixed&lt;/h4&gt;&lt;ul&gt;&lt;li&gt;Fix a startup error that prevented Codex from connecting directly to the MCP Bridge.&lt;/li&gt;&lt;/ul&gt;</description>
+            <enclosure url="https://github.com/yelog/calendar-pro/releases/download/v0.3.9/CalendarPro-0.3.9-universal.dmg" length="13368863" type="application/octet-stream" sparkle:edSignature="Kck4XF5D4HGM3Ce1J3LMhyzxIJ5NvdpxKcu5qrTiz8mF2ln+wTR8qy4rlEpiAHhwxQPvxq72nbmUxfM7y/YjBA==" />
+        </item>
+        <item>
             <title>Version 0.3.8</title>
             <pubDate>Fri, 25 Dec 2026 02:15:39 +0000</pubDate>
             <sparkle:version>03899</sparkle:version>
