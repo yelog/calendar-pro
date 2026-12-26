@@ -1233,6 +1233,7 @@
 			name = CalendarPro;
 			packageProductDependencies = (
 				2BA7BFF87057F5AC77177869 /* Sparkle */,
+				5A9829ADB1CA8F0528314CDE /* TOML */,
 				C7D6265F31119949D1792A31 /* tyme */,
 			);
 			productName = CalendarPro;
@@ -1266,6 +1267,7 @@
 			packageReferences = (
 				BFE9E8BB15F37EA39C305CFD /* XCRemoteSwiftPackageReference "Sparkle" */,
 				AE5BCC2E0E92B2DB923E17E7 /* XCRemoteSwiftPackageReference "tyme4swift" */,
+				F3CA3F2E544E0730AC5EF343 /* XCRemoteSwiftPackageReference "swift-toml" */,
 				EC342D518FE28526F0A97724 /* XCRemoteSwiftPackageReference "swift-sdk" */,
 			);
 			preferredProjectObjectVersion = 100;
@@ -1971,6 +1973,14 @@
 				version = 0.12.1;
 			};
 		};
+		F3CA3F2E544E0730AC5EF343 /* XCRemoteSwiftPackageReference "swift-toml" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/mattt/swift-toml.git";
+			requirement = {
+				kind = exactVersion;
+				version = 2.3.1;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -1988,6 +1998,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = EC342D518FE28526F0A97724 /* XCRemoteSwiftPackageReference "swift-sdk" */;
 			productName = MCP;
+		};
+		5A9829ADB1CA8F0528314CDE /* TOML */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = F3CA3F2E544E0730AC5EF343 /* XCRemoteSwiftPackageReference "swift-toml" */;
+			productName = TOML;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
