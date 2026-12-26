@@ -1,4 +1,5 @@
 import Foundation
+import Logging
 import MCP
 
 @main
@@ -79,8 +80,7 @@ struct CalendarProMCPBridge {
             }
         }
 
-        let transport = StdioTransport()
-        try await server.start(transport: transport)
+        try await server.start(transport: CompatibleStdioTransport())
         await server.waitUntilCompleted()
     }
 
@@ -95,5 +95,47 @@ struct CalendarProMCPBridge {
             structuredContent: value,
             isError: isError
         )
+    }
+}
+
+/// SDK 0.12.1 decodes experimental capabilities as [String: String] before any
+/// initialize hook runs. Keep its STDIO framing and adapt only Codex's object flag.
+private actor CompatibleStdioTransport: Transport {
+    private let stdio = StdioTransport()
+    nonisolated var logger: Logger { stdio.logger }
+
+    func connect() async throws { try await stdio.connect() }
+    func disconnect() async { await stdio.disconnect() }
+    func send(_ data: Data) async throws { try await stdio.send(data) }
+
+    func receive() -> AsyncThrowingStream<Data, Error> {
+        AsyncThrowingStream { continuation in
+            let task = Task {
+                do {
+                    for try await data in await stdio.receive() {
+                        if case .terminated = continuation.yield(Self.adaptInitialize(data)) { break }
+                    }
+                    continuation.finish()
+                } catch {
+                    continuation.finish(throwing: error)
+                }
+            }
+            continuation.onTermination = { _ in task.cancel() }
+        }
+    }
+
+    private static func adaptInitialize(_ data: Data) -> Data {
+        guard data.range(of: Data("experimental".utf8)) != nil,
+              var request = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              request["method"] as? String == "initialize",
+              var params = request["params"] as? [String: Any],
+              var capabilities = params["capabilities"] as? [String: Any],
+              var experimental = capabilities["experimental"] as? [String: Any],
+              experimental["codex/auth-change"] is [String: Any] else { return data }
+        experimental.removeValue(forKey: "codex/auth-change")
+        capabilities["experimental"] = experimental.isEmpty ? nil : experimental
+        params["capabilities"] = capabilities
+        request["params"] = params
+        return (try? JSONSerialization.data(withJSONObject: request)) ?? data
     }
 }
