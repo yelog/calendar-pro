@@ -109,6 +109,10 @@ struct CalendarDayHighlight {
     }
 
     var shape: UnevenRoundedRectangle {
+        Self.shape(joinsPrevious: joinsPrevious, joinsNext: joinsNext)
+    }
+
+    static func shape(joinsPrevious: Bool, joinsNext: Bool) -> UnevenRoundedRectangle {
         UnevenRoundedRectangle(
             topLeadingRadius: joinsPrevious ? 0 : Self.cornerRadius,
             bottomLeadingRadius: joinsPrevious ? 0 : Self.cornerRadius,
@@ -147,10 +151,7 @@ struct CalendarGridView: View {
         let markerColumns = visibleMarkers.columns(for: dayActivities)
         return LazyVGrid(columns: columns, spacing: 4) {
             ForEach(Array(weekdaySymbols.enumerated()), id: \.offset) { index, symbol in
-                Text(symbol)
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(highlightWeekends && weekendIndices.contains(index) ? CalendarGridPalette.weekend : .secondary)
-                    .padding(.bottom, 3)
+                CalendarGridWeekday(symbol: symbol, highlighted: highlightWeekends && weekendIndices.contains(index))
             }
             ForEach(Array(month.days.enumerated()), id: \.element.id) { index, day in
                 CalendarDayCellView(
@@ -365,9 +366,20 @@ struct CalendarDayMarkerSummaryView: View {
     }
 }
 
+struct CalendarGridWeekday: View {
+    let symbol: String
+    let highlighted: Bool
+
+    var body: some View {
+        Text(symbol)
+            .font(.system(size: 12, weight: .medium))
+            .foregroundStyle(highlighted ? CalendarGridPalette.weekend : .secondary)
+            .padding(.bottom, 3)
+    }
+}
+
 private struct CalendarDayCellView: View {
     @Environment(\.calendar) private var calendar
-    @Environment(\.usesLiquidGlass) private var usesLiquidGlass
     @State private var isHovered = false
 
     let day: CalendarDay
@@ -382,27 +394,20 @@ private struct CalendarDayCellView: View {
     var body: some View {
         let selection = CalendarDayHighlight.selectionStyle(isSelected: day.isSelected, hasWorkStatus: highlight != nil)
         let cell = RoundedRectangle(cornerRadius: CalendarDayHighlight.cornerRadius)
-        let subtitleStyle = CalendarGridSubtitleStyle(day: day, subtitle: subtitle)
         VStack(spacing: 0) {
-            dateNumber
-                .opacity(ordinaryContentOpacity)
+            CalendarGridDayNumber(
+                day: day, badge: badge,
+                badgeColor: highlight?.status == .dayOff ? CalendarGridPalette.holidayLabel : CalendarGridPalette.workdayLabel,
+                numberOpacity: isAdjacentMonth && highlight != nil ? 0.75 : 1
+            )
+            .opacity(ordinaryContentOpacity)
             if !showLunar && !showsActivityCounts { marker.frame(height: 5) }
             Group {
                 if showsActivityCounts {
                     DayActivityMarkerView(activity: activity, visibility: visibleMarkers, showsCounts: true)
                         .opacity(ordinaryContentOpacity)
                 } else {
-                    // A long regional holiday name is still available in the tooltip and date detail.
-                    ViewThatFits(in: .horizontal) {
-                        Text(visibleSubtitle(style: subtitleStyle))
-                            .font(.system(size: 11, weight: subtitleStyle.fontWeight))
-                            .fixedSize()
-                            .foregroundStyle(subtitleStyle.color(
-                                isDimmed: dimsOrdinaryContent, usesLiquidGlass: usesLiquidGlass
-                            ))
-                            .opacity(subtitleStyle == .regular ? ordinaryContentOpacity : 1)
-                        Color.clear
-                    }
+                    CalendarGridDaySubtitle(day: day, subtitle: subtitle, isDimmed: dimsOrdinaryContent)
                 }
             }
             .padding(.horizontal, 2.5)
@@ -466,57 +471,8 @@ private struct CalendarDayCellView: View {
         }
     }
 
-    private var dateNumber: some View {
-        let label = badge
-        let longLabel = (label?.count ?? 0) > 1
-        let reserveBadgeSpace = longLabel || (label != nil && day.solarText.count > 1)
-        let badgeWidth: CGFloat = longLabel ? 16 : 11
-        return Text(day.solarText)
-            .font(.system(size: 15, weight: day.isToday ? .bold : day.isSelected ? .semibold : .medium))
-            .monospacedDigit()
-            .fontWidth(longLabel ? .condensed : .standard)
-            .foregroundStyle(day.isToday ? CalendarGridPalette.today : .primary)
-            .opacity(isAdjacentMonth && highlight != nil ? 0.75 : 1)
-            .lineLimit(1)
-            .minimumScaleFactor(0.8)
-            .overlay(alignment: .leading) {
-                if day.isToday {
-                    Circle()
-                        .fill(CalendarGridPalette.today)
-                        .frame(width: 4, height: 4)
-                        .offset(x: -6)
-                }
-            }
-            .frame(maxWidth: .infinity)
-            // Keep the dot and badge clear of the outline, even with a non-overlay scrollbar.
-            .padding(.leading, reserveBadgeSpace ? 8.5 : 0)
-            .padding(.trailing, reserveBadgeSpace ? badgeWidth + 3.5 : 0)
-            .frame(height: 23)
-            .overlay(alignment: .topTrailing) {
-                if let label, let highlight {
-                    let off = highlight.status == .dayOff
-                    Text(label)
-                        .font(.system(size: longLabel ? 9 : 11, weight: .semibold))
-                        .fontWidth(longLabel ? .condensed : .standard)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.85)
-                        .foregroundStyle(off ? CalendarGridPalette.holidayLabel : CalendarGridPalette.workdayLabel)
-                        .frame(width: badgeWidth, height: 13)
-                        .padding(3)
-                }
-            }
-    }
-
     private var subtitle: String? {
         CalendarDayDisplayMetadata.gridSubtitle(for: day, showsLunar: showLunar)
-    }
-
-    private func visibleSubtitle(style: CalendarGridSubtitleStyle) -> String {
-        guard let subtitle else { return "" }
-        if style == .regular, subtitle == day.lunarText, subtitle.count > 3 {
-            return String(subtitle.suffix(2))
-        }
-        return subtitle
     }
 
     private var accessibilityText: String {
@@ -537,6 +493,82 @@ private struct CalendarDayCellView: View {
             }
         }
         return parts.joined(separator: ", ")
+    }
+}
+
+struct CalendarGridDayNumber: View {
+    let day: CalendarDay
+    let badge: String?
+    let badgeColor: Color
+    var numberOpacity: Double = 1
+    var month: Int?
+
+    var body: some View {
+        let text = month.map { "\($0)/\(day.solarText)" } ?? day.solarText
+        let longLabel = (badge?.count ?? 0) > 1
+        let reserveBadgeSpace = longLabel || (badge != nil && text.count > 1)
+        let badgeWidth: CGFloat = longLabel ? 16 : 11
+        return Text(text)
+            .font(.system(size: 15, weight: day.isToday ? .bold : day.isSelected ? .semibold : .medium))
+            .monospacedDigit()
+            .fontWidth(longLabel ? .condensed : .standard)
+            .foregroundStyle(day.isToday ? CalendarGridPalette.today : .primary)
+            .opacity(numberOpacity)
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+            .overlay(alignment: .leading) {
+                if day.isToday {
+                    Circle()
+                        .fill(CalendarGridPalette.today)
+                        .frame(width: 4, height: 4)
+                        .offset(x: -6)
+                }
+            }
+            .frame(maxWidth: .infinity)
+            // Keep the dot and badge clear of the outline, even with a non-overlay scrollbar.
+            .padding(.leading, reserveBadgeSpace ? 8.5 : 0)
+            .padding(.trailing, reserveBadgeSpace ? badgeWidth + 3.5 : 0)
+            .frame(height: 23)
+            .overlay(alignment: .topTrailing) {
+                if let badge {
+                    Text(badge)
+                        .font(.system(size: longLabel ? 9 : 11, weight: .semibold))
+                        .fontWidth(longLabel ? .condensed : .standard)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
+                        .foregroundStyle(badgeColor)
+                        .frame(width: badgeWidth, height: 13)
+                        .padding(3)
+                }
+            }
+    }
+}
+
+struct CalendarGridDaySubtitle: View {
+    @Environment(\.usesLiquidGlass) private var usesLiquidGlass
+    let day: CalendarDay
+    let subtitle: String?
+    let isDimmed: Bool
+
+    var body: some View {
+        let style = CalendarGridSubtitleStyle(day: day, subtitle: subtitle)
+        // A long regional holiday name is still available in the tooltip and date detail.
+        ViewThatFits(in: .horizontal) {
+            Text(visibleSubtitle(style: style))
+                .font(.system(size: 11, weight: style.fontWeight))
+                .fixedSize()
+                .foregroundStyle(style.color(isDimmed: isDimmed, usesLiquidGlass: usesLiquidGlass))
+                .opacity(style == .regular && isDimmed ? 0.55 : 1)
+            Color.clear
+        }
+    }
+
+    private func visibleSubtitle(style: CalendarGridSubtitleStyle) -> String {
+        guard let subtitle else { return "" }
+        if style == .regular, subtitle == day.lunarText, subtitle.count > 3 {
+            return String(subtitle.suffix(2))
+        }
+        return subtitle
     }
 }
 

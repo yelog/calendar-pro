@@ -37,12 +37,23 @@ struct CalendarDayFactory {
         preferences: MenuBarPreferences = .default,
         selectedDate: Date? = nil
     ) throws -> CalendarDay {
-        let lunarDescriptor = lunarService.describe(date: date, timeZone: calendar.timeZone)
         let holidays = try holidayResolver.holidays(
             on: date,
             activeRegionIDs: preferences.activeRegionIDs,
             enabledHolidaySetIDs: preferences.enabledHolidayIDs
         )
+        return makeDay(for: date, displayedMonth: displayedMonth, preferences: preferences, selectedDate: selectedDate, holidays: holidays)
+    }
+
+    /// Decorate a day from a previously resolved holiday map without loading another year's data per cell.
+    func makeDay(
+        for date: Date,
+        displayedMonth: Date? = nil,
+        preferences: MenuBarPreferences,
+        selectedDate: Date? = nil,
+        holidays: [HolidayOccurrence]
+    ) -> CalendarDay {
+        let lunarDescriptor = lunarService.describe(date: date, timeZone: calendar.timeZone)
         let badges = holidays.filter { $0.regionID == preferences.workRegionID }.map(\.dayBadge)
         let lunarText = lunarDescriptor.displayText(style: lunarDisplayStyle(from: preferences))
         let subtitle = subtitleText(for: date, lunarText: lunarText, lunarSemantic: lunarDescriptor.displaySemantic, badges: badges)
