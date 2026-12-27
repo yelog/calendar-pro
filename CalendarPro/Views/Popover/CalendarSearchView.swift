@@ -271,6 +271,7 @@ struct CalendarSearchView: View {
                             EventCardView(item: item).allowsHitTesting(false)
                         }
                         .buttonStyle(.plain)
+                        .modifier(ReminderFocusMenu(item: item))
                     }
                 }
                 .id(text)

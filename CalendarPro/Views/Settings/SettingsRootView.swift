@@ -81,7 +81,7 @@ struct SettingsSearchResult: Identifiable {
         .init(.reminders, "boardDisplay", "分组模式", "完成后保留 显示已完成 分组 grouping completed"),
         .init(.reminders, "boardColors", "配色方案", "颜色模式 逾期 colors palette"),
         .init(.pomodoro, "timer", "Enable Pomodoro Timer", "番茄时钟 番茄钟 专注"),
-        .init(.pomodoro, "durations", "Timer Durations", "时长 长休息 短休息 focus break"),
+        .init(.pomodoro, "durations", "Timer Durations", "时长 长休息 短休息 自动续轮 休息后自动开始下一轮专注 会前准备时间 日程前准备时间 focus break auto start auto-start preparation"),
         .init(.pomodoro, "phaseAlerts", "Phase End Reminders", "阶段结束提醒 番茄通知 提示音 sound"),
         .init(.pomodoro, "statistics", "Statistics", "专注统计"),
         .init(.smart, "smartProvider", "Recognition method", "智能新建 智能录入 本机 AI 基础识别 截图 OCR"),

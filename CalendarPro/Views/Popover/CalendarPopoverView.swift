@@ -83,8 +83,10 @@ struct CalendarPopoverView: View {
     let showAlmanac: Bool
     let weather: WeatherCalendarModel
     let isWeatherDetailPresented: Bool
-    let pomodoroState: PomodoroTimerController.State
-    let pomodoroPreferences: PomodoroPreferences
+    let pomodoroTimer: PomodoroTimerController
+    let pomodoroStats: PomodoroStatsStore
+    let isPomodoroStatisticsPresented: Bool
+    let pendingPomodoroScroll: Binding<Bool>
     let showVacationGuideButton: Bool
     let isVacationGuideEnabled: Bool
     let vacationGuideDisabledReason: String?
@@ -116,11 +118,7 @@ struct CalendarPopoverView: View {
     let onOpenVacationGuide: () -> Void
     let onResetToToday: () -> Void
     let onOpenPomodoroStatistics: () -> Void
-    let onStartPomodoroFocus: (Int?) -> PomodoroScheduleConflict?
-    let onPausePomodoro: () -> Void
-    let onResumePomodoro: () -> Void
-    let onSkipPomodoro: () -> Void
-    let onEndPomodoro: () -> Void
+    let onShowPomodoroEvent: (EventAlertID) -> Void
     let onQuit: () -> Void
     @FocusState private var calendarFocused: Bool
     @State private var pinsMonthCounts = false
@@ -236,7 +234,8 @@ struct CalendarPopoverView: View {
     private var calendarView: some View {
         CalendarPopoverScrollView(
             displayedMonth: displayedMonth,
-            presentationGeneration: presentationGeneration
+            presentationGeneration: presentationGeneration,
+            pendingPomodoroScroll: pendingPomodoroScroll
         ) {
             MonthHeaderView(
                 displayedMonth: displayedMonth,
@@ -372,17 +371,19 @@ struct CalendarPopoverView: View {
                 AlmanacStripView(almanac: almanac)
             }
         case .pomodoro:
-            if pomodoroPreferences.isEnabled {
+            if settingsStore.pomodoroPreferences.isEnabled {
                 PomodoroStripView(
-                    state: pomodoroState,
-                    preferences: pomodoroPreferences,
+                    timer: pomodoroTimer,
+                    preferences: settingsStore.pomodoroPreferences,
+                    stats: pomodoroStats,
+                    isStatisticsPresented: isPomodoroStatisticsPresented,
                     onOpenStatistics: onOpenPomodoroStatistics,
-                    onStartFocus: onStartPomodoroFocus,
-                    onPause: onPausePomodoro,
-                    onResume: onResumePomodoro,
-                    onSkip: onSkipPomodoro,
-                    onEnd: onEndPomodoro
+                    onShowEvent: onShowPomodoroEvent
                 )
+                .id("pomodoro-strip")
+                .onChange(of: presentationGeneration, initial: true) { _, _ in
+                    pomodoroTimer.refreshPlan()
+                }
             }
         case .events:
             eventsSection
@@ -661,6 +662,7 @@ struct CalendarPopoverScrollView<Header: View, Content: View, Footer: View>: Vie
     @Environment(\.usesLiquidGlass) private var usesLiquidGlass
     let displayedMonth: Date
     let presentationGeneration: Int
+    var pendingPomodoroScroll: Binding<Bool> = .constant(false)
     @ViewBuilder let header: () -> Header
     @ViewBuilder let content: () -> Content
     @ViewBuilder let footer: () -> Footer
@@ -697,10 +699,15 @@ struct CalendarPopoverScrollView<Header: View, Content: View, Footer: View>: Vie
             }
             .scrollBounceBehavior(.basedOnSize)
             .onChange(of: presentationGeneration) { _, _ in
-                scroll.scrollTo("calendar-top", anchor: .top)
+                if !pendingPomodoroScroll.wrappedValue { scroll.scrollTo("calendar-top", anchor: .top) }
             }
             .onChange(of: displayedMonth) { _, _ in
-                scroll.scrollTo("calendar-top", anchor: .top)
+                if !pendingPomodoroScroll.wrappedValue { scroll.scrollTo("calendar-top", anchor: .top) }
+            }
+            .onChange(of: pendingPomodoroScroll.wrappedValue, initial: true) { _, requested in
+                guard requested else { return }
+                scroll.scrollTo("pomodoro-strip", anchor: .center)
+                pendingPomodoroScroll.wrappedValue = false
             }
         }
     }

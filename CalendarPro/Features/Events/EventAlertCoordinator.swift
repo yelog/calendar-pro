@@ -54,6 +54,14 @@ extension EventNotification {
     }
 }
 
+extension EventAlertPlan {
+    func matchesShortFocus(for id: EventAlertID, at date: Date) -> Bool {
+        // The timer uses the absolute cutoff. Allow one tick of delivery jitter,
+        // but never match an adjacent minute or a different occurrence.
+        eventIDs.contains(id) && abs(fireDate.timeIntervalSince(date)) < 2
+    }
+}
+
 @MainActor
 final class EventAlertCoordinator {
     private let service: EventService
@@ -195,13 +203,8 @@ final class EventAlertCoordinator {
         monitor.suppressedAlertIDs = choices.joined
     }
 
-    func shortFocusAlert(near date: Date) -> EventAlertPlan? {
-        // Short focus reserves five minutes for the next event and rounds down
-        // to whole minutes. Its timer may finish up to 59 seconds early.
-        scheduled.first { plan in
-            abs(plan.fireDate.timeIntervalSince(date)) < 60
-                && plan.eventIDs.contains { $0.start.timeIntervalSince(plan.fireDate) == 300 }
-        }
+    func shortFocusAlert(for id: EventAlertID, near date: Date) -> EventAlertPlan? {
+        scheduled.first { $0.matchesShortFocus(for: id, at: date) }
     }
 
     private func joined(_ id: EventAlertID) {

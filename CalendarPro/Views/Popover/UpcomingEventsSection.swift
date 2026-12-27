@@ -243,6 +243,7 @@ struct UpcomingEventsSection: View {
                 )
             }
             .buttonStyle(.plain)
+            .modifier(ReminderFocusMenu(item: item))
         }
     }
 }

@@ -179,6 +179,22 @@ final class PopoverController: NSObject, NSPopoverDelegate {
         viewModel.pendingCreation = kind
     }
 
+    func showPomodoroForReview(relativeTo button: NSView) {
+        guard settingsStore.pomodoroPreferences.isEnabled else { return }
+        if isComposerPresented || viewModel.pendingCreation != nil {
+            // Leave the editor key. The calendar can scroll behind it or when it reappears.
+            viewModel.pendingPomodoroScroll = true
+            return
+        }
+        NSApp.activate()
+        if isShown {
+            popoverContentWindow()?.makeKeyAndOrderFront(nil)
+        } else {
+            showPopover(relativeTo: button)
+        }
+        viewModel.revealPomodoro()
+    }
+
     private func updateContentView() {
         // Each panel owns its scrolling content so the toolbar stays reachable at the height limit.
         let rootPopoverView =

@@ -98,6 +98,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        statusBarController?.pomodoroTimer.dismissBreakReminder()
         mcpController.stop()
         shortcutController.stop()
     }

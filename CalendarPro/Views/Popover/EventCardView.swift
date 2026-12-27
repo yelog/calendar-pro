@@ -1,5 +1,62 @@
+import Combine
 import SwiftUI
 import EventKit
+
+struct ReminderFocusAction {
+    let start: (String) -> Void
+}
+
+extension EnvironmentValues {
+    @Entry var reminderFocusAction: ReminderFocusAction?
+}
+
+// Both the calendar and the detached reminder list have their own hosting
+// controller. Neither needs to rebuild its rows on every timer tick.
+struct ReminderFocusProvider: ViewModifier {
+    let timer: PomodoroTimerController
+    let enabled: Bool
+    let start: (String) -> Void
+    @State private var active = false
+
+    func body(content: Content) -> some View {
+        content
+            .environment(\.reminderFocusAction, enabled && !active ? ReminderFocusAction(start: start) : nil)
+            .onReceive(timer.$state.map(\.isActive).removeDuplicates()) { active = $0 }
+    }
+}
+
+struct ReminderFocusMenu: ViewModifier {
+    let item: CalendarItem
+    @Environment(\.reminderFocusAction) private var reminderFocusAction
+    @Environment(\.hideCalendarTitles) private var hideCalendarTitles
+
+    func body(content: Content) -> some View {
+        if let start = Self.action(for: item, hidingTitles: hideCalendarTitles, start: reminderFocusAction?.start) {
+            content
+                .contextMenu {
+                    Button(action: start) {
+                        Label(L("Start Focus"), systemImage: "timer")
+                    }
+                    .accessibilityIdentifier("reminder-start-focus")
+                }
+                .accessibilityAction(named: Text(L("Start Focus")), start)
+        } else {
+            content
+        }
+    }
+
+    static func action(
+        for item: CalendarItem, hidingTitles: Bool, start: ((String) -> Void)?
+    ) -> (() -> Void)? {
+        guard let start, item.isReminder, !item.isCompleted else { return nil }
+        return {
+            // The reminder can be completed on another device while the menu is open.
+            guard !item.isCompleted else { return }
+            let title = item.displayTitle(hidingTitles: hidingTitles).trimmingCharacters(in: .whitespacesAndNewlines)
+            start(title.isEmpty ? L("Untitled") : title)
+        }
+    }
+}
 
 enum EventCardTimelineState: Equatable {
     case regular

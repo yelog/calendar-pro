@@ -97,9 +97,13 @@ final class UpcomingEventMonitorTests: XCTestCase {
         XCTAssertNil(indicator(-901))
         XCTAssertNil(indicator(-301)?.countdownText)
         XCTAssertEqual(indicator(-300)?.countdownText, LF("In %dm", 5))
+        XCTAssertEqual(indicator(-301)?.prioritizesEventTime, false)
+        XCTAssertEqual(indicator(-300)?.prioritizesEventTime, true)
         XCTAssertEqual(indicator(-1)?.countdownText, LF("In %dm", 1))
         XCTAssertEqual(indicator(0)?.countdownText, L("Just started"))
         XCTAssertEqual(indicator(179)?.countdownText, L("Just started"))
+        XCTAssertEqual(indicator(179)?.prioritizesEventTime, true)
+        XCTAssertEqual(indicator(180)?.prioritizesEventTime, false)
         XCTAssertEqual(indicator(179)?.events.first?.statusText, LF("Started %d min ago", 2))
         XCTAssertNil(indicator(180)?.countdownText)
         XCTAssertEqual(indicator(180)?.events.first?.statusText, L("Ongoing"))
@@ -109,8 +113,10 @@ final class UpcomingEventMonitorTests: XCTestCase {
         XCTAssertNil(indicator(0)?.countdownText)
         preferences.upcomingDisplayStyle = .title
         XCTAssertEqual(indicator(0)?.countdownText, "Visit · \(L("Ongoing"))")
+        XCTAssertEqual(indicator(-301)?.prioritizesEventTime, false)
         preferences.upcomingDisplayStyle = .dots
         XCTAssertNil(indicator(-60)?.countdownText)
+        XCTAssertEqual(indicator(-60)?.prioritizesEventTime, false)
         XCTAssertEqual(indicator(-60)?.events.first?.title, "Visit")
     }
 

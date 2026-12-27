@@ -251,6 +251,38 @@ final class BoardSnapshotTests: XCTestCase {
     }
 
     @MainActor
+    func testReminderFocusOnlyOffersIncompleteRemindersWhenAvailable() throws {
+        let reminder = makeReminder(title: "Review draft")
+        let item = CalendarItem.reminder(reminder)
+        var titles: [String] = []
+        let start: (String) -> Void = { titles.append($0) }
+        let event = CalendarItem.event(EKEvent(eventStore: EKEventStore()))
+        XCTAssertNil(ReminderFocusMenu.action(for: event, hidingTitles: false, start: start))
+        XCTAssertNil(ReminderFocusMenu.action(for: item, hidingTitles: false, start: nil))
+
+        let action = try XCTUnwrap(ReminderFocusMenu.action(for: item, hidingTitles: false, start: start))
+        action()
+        XCTAssertEqual(titles, ["Review draft"])
+        XCTAssertFalse(reminder.isCompleted)
+        reminder.isCompleted = true
+        XCTAssertNil(ReminderFocusMenu.action(for: item, hidingTitles: false, start: start))
+        action()
+        XCTAssertEqual(titles.count, 1)
+    }
+
+    @MainActor
+    func testReminderFocusHonorsHiddenAndBlankTitles() {
+        let reminder = makeReminder(title: "Private draft")
+        var titles: [String] = []
+        let start: (String) -> Void = { titles.append($0) }
+        ReminderFocusMenu.action(for: .reminder(reminder), hidingTitles: true, start: start)?()
+        XCTAssertEqual(reminder.title, "Private draft")
+        reminder.title = "   "
+        ReminderFocusMenu.action(for: .reminder(reminder), hidingTitles: false, start: start)?()
+        XCTAssertEqual(titles, [L("Reminder"), L("Untitled")])
+    }
+
+    @MainActor
     func testReminderListScrollsBelowFixedHeaderInsideToolWindow() async throws {
         let reminders = [
             makeReminder(title: "归还图书", due: makeDate(10, 15, hour: 17)),

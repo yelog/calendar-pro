@@ -1413,6 +1413,7 @@ struct EventListView: View {
         .buttonStyle(.plain)
         .frame(width: laneWidth, height: renderedHeight)
         .contentShape(Rectangle())
+        .modifier(ReminderFocusMenu(item: item))
         .offset(x: x, y: clampedY)
         .zIndex(positionedItem.currentProgress == nil ? 1 : 2)
     }
@@ -1535,6 +1536,7 @@ struct EventListView: View {
                 )
             }
             .buttonStyle(.plain)
+            .modifier(ReminderFocusMenu(item: item))
         }
     }
 

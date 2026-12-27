@@ -254,6 +254,11 @@ final class SettingsStore: ObservableObject {
         persistPomodoroPreferences()
     }
 
+    func setPomodoroAutoStartNextFocus(_ enabled: Bool) {
+        pomodoroPreferences.autoStartNextFocus = enabled
+        persistPomodoroPreferences()
+    }
+
     func setPomodoroMenuBarStyle(_ style: PomodoroMenuBarStyle) {
         var prefs = pomodoroPreferences
         prefs.menuBarStyle = style

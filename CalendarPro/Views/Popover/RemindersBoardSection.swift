@@ -5,10 +5,12 @@ struct ReminderListWindowView: View {
     @ObservedObject var settingsStore: SettingsStore
     @ObservedObject var eventService: EventService
     @ObservedObject var viewModel: CalendarPopoverViewModel
+    let pomodoroTimer: PomodoroTimerController
     let onToggleReminder: (EKReminder) -> Void
     let onOpenReminder: (EKReminder) -> Void
     let onCreateReminder: ([String]) -> Void
     let onClose: () -> Void
+    let onStartReminderFocus: (String) -> Void
 
     var body: some View {
         let preferences = settingsStore.menuBarPreferences
@@ -31,6 +33,9 @@ struct ReminderListWindowView: View {
             onClose: onClose
         )
         .environment(\.hideCalendarTitles, preferences.hideMeetingTitles)
+        .modifier(ReminderFocusProvider(
+            timer: pomodoroTimer, enabled: settingsStore.pomodoroPreferences.isEnabled, start: onStartReminderFocus
+        ))
         .appTimeContext(settingsStore)
         .calendarTheme(settingsStore)
     }
@@ -217,6 +222,7 @@ struct RemindersBoardSection: View {
                                     onToggle: { onToggleReminder(reminder) },
                                     onOpen: { onOpenReminder(reminder) }
                                 )
+                                .modifier(ReminderFocusMenu(item: .reminder(reminder)))
                             }
                         }
                     }

@@ -13,8 +13,8 @@ struct RootPopoverView: View {
     @ObservedObject var eventService: EventService
     @ObservedObject var viewModel: CalendarPopoverViewModel
     @ObservedObject var timeRefreshCoordinator: TimeRefreshCoordinator
-    @ObservedObject var pomodoroTimer: PomodoroTimerController
-    @ObservedObject var pomodoroStatsStore: PomodoroStatsStore
+    let pomodoroTimer: PomodoroTimerController
+    let pomodoroStatsStore: PomodoroStatsStore
     let upcomingEventMonitor: UpcomingEventMonitor?
     let onPresentEventDetailWindow: (
         EKEvent,
@@ -196,6 +196,9 @@ struct RootPopoverView: View {
             .appTimeContext(settingsStore)
             .calendarTheme(settingsStore)
             .environment(\.hideCalendarTitles, settingsStore.menuBarPreferences.hideMeetingTitles)
+            .modifier(ReminderFocusProvider(
+                timer: pomodoroTimer, enabled: settingsStore.pomodoroPreferences.isEnabled, start: handleStartReminderFocus
+            ))
             .onChange(of: viewModel.pendingCreation, initial: true) { _, kind in
                 guard let kind else { return }
                 viewModel.pendingCreation = nil
@@ -364,12 +367,14 @@ struct RootPopoverView: View {
             settingsStore: settingsStore,
             eventService: eventService,
             viewModel: viewModel,
+            pomodoroTimer: pomodoroTimer,
             onToggleReminder: handleToggleReminder,
             onOpenReminder: handleOpenReminder,
             onCreateReminder: { enabledIDs in
                 handleCreateItem(kind: .reminder, preferredReminderCalendarIDs: enabledIDs)
             },
-            onClose: onDismissReminderList
+            onClose: onDismissReminderList,
+            onStartReminderFocus: handleStartReminderFocus
         ))
     }
 
@@ -433,8 +438,10 @@ struct RootPopoverView: View {
             showAlmanac: settingsStore.menuBarPreferences.showAlmanac,
             weather: weather,
             isWeatherDetailPresented: isWeatherDetailPresented,
-            pomodoroState: pomodoroTimer.state,
-            pomodoroPreferences: settingsStore.pomodoroPreferences,
+            pomodoroTimer: pomodoroTimer,
+            pomodoroStats: pomodoroStatsStore,
+            isPomodoroStatisticsPresented: isPomodoroStatisticsPresented,
+            pendingPomodoroScroll: $viewModel.pendingPomodoroScroll,
             showVacationGuideButton: showVacationGuideButton,
             isVacationGuideEnabled: isVacationGuideEnabled,
             vacationGuideDisabledReason: vacationGuideDisabledReason,
@@ -509,21 +516,7 @@ struct RootPopoverView: View {
             onOpenVacationGuide: handleOpenVacationGuide,
             onResetToToday: handleResetToToday,
             onOpenPomodoroStatistics: handleOpenPomodoroStatistics,
-            onStartPomodoroFocus: { minutes in
-                pomodoroTimer.startCheckingSchedule(confirmedMinutes: minutes, eventService: eventService, settings: settingsStore)
-            },
-            onPausePomodoro: {
-                pomodoroTimer.pause()
-            },
-            onResumePomodoro: {
-                pomodoroTimer.resume()
-            },
-            onSkipPomodoro: {
-                pomodoroTimer.skip()
-            },
-            onEndPomodoro: {
-                pomodoroTimer.end()
-            },
+            onShowPomodoroEvent: showPomodoroEvent,
             onQuit: onQuit
         )
         .task(id: markerRequest) {
@@ -692,6 +685,30 @@ struct RootPopoverView: View {
             weather.hoveredDate = nil
             weather.eventCounts = nil
         }
+    }
+
+    private func handleStartReminderFocus(_ title: String) {
+        guard settingsStore.pomodoroPreferences.isEnabled, !pomodoroTimer.state.isActive else { return }
+        if viewModel.isReminderListPresented { onDismissReminderList() }
+        dismissWeatherDetail()
+        dismissPomodoroStatistics()
+        dismissEventDetail()
+        pomodoroTimer.startFromReminder(title)
+        viewModel.revealPomodoro()
+    }
+
+    private func showPomodoroEvent(_ id: EventAlertID) {
+        let date = Date()
+        let events = PomodoroSchedule.events(
+            at: date, through: max(date, id.start), service: eventService, settings: settingsStore
+        )
+        guard let event = events?.first(where: { EventAlertID(event: $0, calendar: displayCalendar) == id }) else {
+            pomodoroTimer.refreshPlan()
+            return
+        }
+        dismissWeatherDetail()
+        dismissPomodoroStatistics()
+        handleEventSelection(event)
     }
 
     private func handleOpenPomodoroStatistics() {

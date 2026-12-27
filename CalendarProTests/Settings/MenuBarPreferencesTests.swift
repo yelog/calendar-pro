@@ -8,6 +8,8 @@ final class MenuBarPreferencesTests: XCTestCase {
         XCTAssertEqual(PomodoroPreferences.default.menuBarStyle, .countdown)
         XCTAssertTrue(PomodoroPreferences.default.reminders.notificationsEnabled)
         XCTAssertTrue(PomodoroPreferences.default.reminders.soundEnabled)
+        XCTAssertFalse(PomodoroPreferences.default.autoStartNextFocus)
+        XCTAssertEqual(PomodoroPreferences.default.preparationMinutes, 5)
 
         let suiteName = "MenuBarPreferencesTests-\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suiteName)!
@@ -28,12 +30,39 @@ final class MenuBarPreferencesTests: XCTestCase {
         store.setPomodoroMenuBarStyle(.pie)
         store.setPomodoroNotificationsEnabled(false)
         store.setPomodoroSoundEnabled(false)
+        store.setPomodoroDuration(12, for: .preparation)
+        store.setPomodoroAutoStartNextFocus(true)
 
         let reloaded = SettingsStore(userDefaults: defaults, launchAtLoginController: MockLaunchAtLoginController())
         XCTAssertTrue(reloaded.pomodoroPreferences.isEnabled)
         XCTAssertEqual(reloaded.pomodoroPreferences.menuBarStyle, .pie)
         XCTAssertFalse(reloaded.pomodoroPreferences.reminders.notificationsEnabled)
         XCTAssertFalse(reloaded.pomodoroPreferences.reminders.soundEnabled)
+        XCTAssertEqual(reloaded.pomodoroPreferences.preparationMinutes, 12)
+        XCTAssertTrue(reloaded.pomodoroPreferences.autoStartNextFocus)
+    }
+
+    func testLegacyPomodoroPreferencesOnlyPreserveAutoStartForExistingUsers() throws {
+        let encoded = try JSONEncoder().encode(PomodoroPreferences.default)
+        var object = try XCTUnwrap(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
+        object.removeValue(forKey: "autoStartNextFocus")
+        object.removeValue(forKey: "preparationMinutes")
+        func decode() throws -> PomodoroPreferences {
+            try JSONDecoder().decode(PomodoroPreferences.self, from: JSONSerialization.data(withJSONObject: object))
+        }
+
+        XCTAssertFalse(try decode().autoStartNextFocus)
+        object["isEnabled"] = true
+        let migrated = try decode()
+        XCTAssertTrue(migrated.autoStartNextFocus)
+        XCTAssertEqual(migrated.preparationMinutes, 5)
+        object["autoStartNextFocus"] = false
+        object["preparationMinutes"] = 55
+        var edited = try decode()
+        XCTAssertFalse(edited.autoStartNextFocus)
+        XCTAssertEqual(edited.preparationMinutes, 30)
+        edited.setDuration(-1, for: .preparation)
+        XCTAssertEqual(edited.preparationMinutes, 0)
     }
 
     func testDefaultShowEventsIsTrue() {

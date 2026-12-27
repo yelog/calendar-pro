@@ -128,11 +128,16 @@ final class EventNotificationService: NSObject, ObservableObject, UNUserNotifica
     static let shared = EventNotificationService()
     @Published private(set) var schedulingFailed = false
     var onAction: ((EventNotificationAction, EventNotification) async -> Void)?
+    var onPomodoroBreakAction: ((PomodoroBreakAction, UUID) -> Void)?
     private let center = UNUserNotificationCenter.current()
+
+    static func categories() -> Set<UNNotificationCategory> {
+        EventNotification.categories().union([PomodoroBreakAction.category()])
+    }
 
     func register() {
         center.delegate = self
-        center.setNotificationCategories(EventNotification.categories())
+        center.setNotificationCategories(Self.categories())
     }
 
     func authorizationStatus() async -> PomodoroNotificationAuthorizationStatus {
@@ -194,7 +199,14 @@ final class EventNotificationService: NSObject, ObservableObject, UNUserNotifica
     nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter, willPresent notification: UNNotification
     ) async -> UNNotificationPresentationOptions {
-        let request = notification.request
+        Self.presentationOptions(for: notification.request)
+    }
+
+    nonisolated static func presentationOptions(for request: UNNotificationRequest) -> UNNotificationPresentationOptions {
+        if request.identifier.hasPrefix(PomodoroReminderService.notificationPrefix) {
+            // The timer uses the user's separate sound preference through NSSound.
+            return [.banner, .list]
+        }
         guard request.identifier.hasPrefix(EventNotification.prefix) || request.identifier == "test.event" else {
             return []
         }
@@ -204,14 +216,37 @@ final class EventNotificationService: NSObject, ObservableObject, UNUserNotifica
     nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse
     ) async {
-        let identifier = response.actionIdentifier
-        guard let payload = EventNotification(response.notification.request),
-              let action = identifier == UNNotificationDefaultActionIdentifier
-                ? .show : EventNotificationAction(rawValue: identifier) else { return }
-        await handle(action, payload: payload)
+        guard let action = Response(response.actionIdentifier, for: response.notification.request) else { return }
+        await handle(action)
     }
 
-    private func handle(_ action: EventNotificationAction, payload: EventNotification) async {
-        await onAction?(action, payload)
+    // Decode on the delegate's executor. Only value types cross to the main actor.
+    enum Response: Sendable {
+        case pomodoroBreak(PomodoroBreakAction, UUID)
+        case event(EventNotificationAction, EventNotification)
+
+        init?(_ identifier: String, for request: UNNotificationRequest) {
+            let prefix = PomodoroReminderService.notificationPrefix
+            if request.identifier.hasPrefix(prefix) {
+                guard request.content.categoryIdentifier == PomodoroBreakAction.categoryIdentifier,
+                      let action = PomodoroBreakAction(rawValue: identifier),
+                      let id = UUID(uuidString: String(request.identifier.dropFirst(prefix.count))) else { return nil }
+                self = .pomodoroBreak(action, id)
+            } else {
+                guard let payload = EventNotification(request),
+                      let action = identifier == UNNotificationDefaultActionIdentifier
+                        ? .show : EventNotificationAction(rawValue: identifier) else { return nil }
+                self = .event(action, payload)
+            }
+        }
+    }
+
+    func handle(_ response: Response) async {
+        switch response {
+        case .pomodoroBreak(let action, let id):
+            onPomodoroBreakAction?(action, id)
+        case .event(let action, let payload):
+            await onAction?(action, payload)
+        }
     }
 }

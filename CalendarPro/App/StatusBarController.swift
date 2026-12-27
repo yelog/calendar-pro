@@ -59,7 +59,10 @@ final class StatusBarController {
             statsStore: pomodoroStatsStore,
             reminderService: pomodoroReminderService,
             reminderPreferences: { settingsStore.pomodoroPreferences.reminders },
-            preferences: { settingsStore.pomodoroPreferences }
+            preferences: { settingsStore.pomodoroPreferences },
+            schedule: { date, end in
+                PomodoroSchedule.read(at: date, through: end, service: eventService, settings: settingsStore)
+            }
         )
         upcomingEventMonitor = UpcomingEventMonitor(
             eventService: eventService,
@@ -90,8 +93,15 @@ final class StatusBarController {
             self.showMeetings()
             self.upcomingEventMonitor.showNotificationEvents(events, showDetail: showDetail)
         }
-        pomodoroReminderService.shortFocusAlert = { [weak self] in
-            self?.eventAlerts.shortFocusAlert(near: Date())
+        pomodoroReminderService.shortFocusAlert = { [weak self] id in
+            self?.eventAlerts.shortFocusAlert(for: id, near: Date())
+        }
+        EventNotificationService.shared.onPomodoroBreakAction = { [weak self] action, id in
+            guard let self else { return }
+            let result = self.pomodoroTimer.handleBreakAction(action, id: id)
+            if result == .needsReview, let button = self.statusItems.first?.button {
+                self.popoverController.showPomodoroForReview(relativeTo: button)
+            }
         }
 
         configureStatusItems()
@@ -134,6 +144,7 @@ final class StatusBarController {
     }
 
     private func bindViewModel() {
+        bindPomodoroSchedule()
         Publishers.Merge(
             settingsStore.$timeZoneIdentifier.dropFirst().map { _ in () },
             timeRefreshCoordinator.$dayChangeRevision.dropFirst().map { _ in () }
@@ -161,15 +172,10 @@ final class StatusBarController {
             .sink { [weak self] combined, pomodoroPreferences in
                 guard let self else { return }
                 let (text, style, indicator, pomodoroState) = combined
-                let displayText = [text, indicator?.countdownText,
-                                   PomodoroMenuBarFormatter.suffix(for: pomodoroState, preferences: pomodoroPreferences)]
-                    .compactMap { $0 }
-                    .filter { !$0.isEmpty }
-                    .joined(separator: "  ")
                 self.statusItems.forEach {
                     if let button = $0.button {
                         self.applyStatusImage(
-                            displayText,
+                            text,
                             style: style,
                             indicator: indicator,
                             pomodoroState: pomodoroState,
@@ -182,15 +188,52 @@ final class StatusBarController {
             .store(in: &cancellables)
 
         settingsStore.$pomodoroPreferences
-            .map(\.isEnabled)
-            .removeDuplicates()
+            .map { ($0.isEnabled, $0.reminders.notificationsEnabled) }
+            .removeDuplicates(by: ==)
             .receive(on: RunLoop.main)
-            .sink { [weak self] isEnabled in
+            .sink { [weak self] isEnabled, notificationsEnabled in
                 if !isEnabled {
                     self?.pomodoroTimer.end()
+                } else if !notificationsEnabled {
+                    self?.pomodoroTimer.dismissBreakReminder()
                 }
             }
             .store(in: &cancellables)
+    }
+
+    private func bindPomodoroSchedule() {
+        let workspace = NSWorkspace.shared.notificationCenter
+        workspace.publisher(for: NSWorkspace.willSleepNotification)
+            .sink { [weak self] _ in
+                guard let self, self.settingsStore.pomodoroPreferences.isEnabled else { return }
+                self.pomodoroTimer.willSleep()
+            }
+            .store(in: &cancellables)
+        workspace.publisher(for: NSWorkspace.didWakeNotification)
+            .sink { [weak self] _ in
+                guard let self, self.settingsStore.pomodoroPreferences.isEnabled else { return }
+                self.pomodoroTimer.didWake()
+            }
+            .store(in: &cancellables)
+
+        Publishers.MergeMany([
+            settingsStore.$menuBarPreferences
+                .map { MenuBarEventSources($0, requireIndicator: false)?.calendarIDs }
+                .removeDuplicates().dropFirst().map { _ in () }.eraseToAnyPublisher(),
+            settingsStore.$timeZoneIdentifier.dropFirst().map { _ in () }.eraseToAnyPublisher(),
+            settingsStore.$pomodoroPreferences.removeDuplicates().dropFirst().map { _ in () }.eraseToAnyPublisher(),
+            eventService.$storeChangeRevision.dropFirst().map { _ in () }.eraseToAnyPublisher(),
+            eventService.$isAuthorized.dropFirst().map { _ in () }.eraseToAnyPublisher(),
+            timeRefreshCoordinator.$currentDate.map { Int($0.timeIntervalSince1970 / 60) }
+                .removeDuplicates().dropFirst().map { _ in () }.eraseToAnyPublisher()
+        ])
+        .receive(on: RunLoop.main)
+        .sink { [weak self] in
+            guard let self, self.settingsStore.pomodoroPreferences.isEnabled,
+                  self.popoverController.isShown || self.pomodoroTimer.state.isActive else { return }
+            self.pomodoroTimer.refreshPlan()
+        }
+        .store(in: &cancellables)
     }
 
     private func applyStatusImage(
@@ -201,17 +244,21 @@ final class StatusBarController {
         pomodoroPreferences: PomodoroPreferences = .default,
         to button: NSStatusBarButton
     ) {
-        let renderResult = textImageRenderer.render(text: text, style: style, indicator: indicator)
+        let suffix = PomodoroMenuBarFormatter.suffix(
+            for: pomodoroState, preferences: pomodoroPreferences, prioritizeEvent: indicator?.prioritizesEventTime == true
+        )
+        let displayText = [text, indicator?.countdownText, suffix].compactMap { $0 }
+            .filter { !$0.isEmpty }.joined(separator: "  ")
+        let renderResult = textImageRenderer.render(text: displayText, style: style, indicator: indicator)
         button.image = renderResult.image
         applyIndicatorOverlay(renderResult.indicatorOverlayImage, to: button)
-        let tooltip = tooltipText(
-            text: text,
-            indicator: indicator,
-            pomodoroState: pomodoroState,
-            pomodoroPreferences: pomodoroPreferences
-        )
-        button.toolTip = tooltip
-        button.setAccessibilityLabel(tooltip)
+        // Avoid reading the visual suffix (including its progress glyphs) twice.
+        func description(_ timer: String?) -> String {
+            [indicator?.tooltipText, timer, text].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: "\n")
+        }
+        let timer = pomodoroPreferences.isEnabled ? pomodoroState : .idle
+        button.toolTip = description(PomodoroMenuBarFormatter.tooltip(for: timer))
+        button.setAccessibilityLabel(description(PomodoroMenuBarFormatter.accessibilityText(for: timer)))
     }
 
     private func applyIndicatorOverlay(_ image: NSImage?, to button: NSStatusBarButton) {
@@ -231,24 +278,6 @@ final class StatusBarController {
 
         overlay.image = image
         overlay.frame = button.cell?.imageRect(forBounds: button.bounds) ?? button.bounds
-    }
-
-    private func tooltipText(
-        text: String,
-        indicator: MenuBarEventIndicator?,
-        pomodoroState: PomodoroTimerController.State,
-        pomodoroPreferences: PomodoroPreferences
-    ) -> String {
-        var lines: [String] = []
-        if let indicator {
-            lines.append(indicator.tooltipText)
-        }
-        if pomodoroPreferences.isEnabled,
-           let pomodoroTooltip = PomodoroMenuBarFormatter.tooltip(for: pomodoroState) {
-            lines.append(pomodoroTooltip)
-        }
-        lines.append(text)
-        return lines.joined(separator: "\n")
     }
 
     @objc

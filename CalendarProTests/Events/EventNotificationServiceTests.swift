@@ -112,9 +112,10 @@ final class EventNotificationServiceTests: XCTestCase {
     @MainActor
     func testShortFocusKeepsTheTimerSoundUnlessTheEventAlreadyPlaysOne() throws {
         let reminders = PomodoroReminderService()
-        let short = PomodoroReminderKind.focusCompleted(nextPhase: .idle, minutes: 0)
-        XCTAssertEqual(reminders.effectivePreferences(for: short, preferences: .default), .default)
         let event = makeEvent()
+        let id = EventAlertID(event: event, calendar: calendar)
+        let short = PomodoroReminderKind.shortFocusCompleted(id)
+        XCTAssertEqual(reminders.effectivePreferences(for: short, preferences: .default), .default)
         for sound in [false, true] {
             var preferences = MenuBarPreferences.default
             preferences.eventAlerts = EventAlertPreferences(enabled: true, soundEnabled: sound)
@@ -122,12 +123,108 @@ final class EventNotificationServiceTests: XCTestCase {
                 events: [event], now: start.addingTimeInterval(-3600), calendar: calendar,
                 preferences: preferences, startReminders: [], suppressed: []
             ).first)
-            reminders.shortFocusAlert = { plan }
+            reminders.shortFocusAlert = { requestedID in
+                XCTAssertEqual(requestedID, id)
+                return plan
+            }
             let effective = reminders.effectivePreferences(for: short, preferences: .default)
             XCTAssertFalse(effective.notificationsEnabled)
             XCTAssertEqual(effective.soundEnabled, !sound)
             XCTAssertEqual(reminders.effectivePreferences(for: .breakCompleted, preferences: .default), .default)
+            XCTAssertEqual(reminders.effectivePreferences(for: .focusStopped, preferences: .default), .default)
         }
+    }
+
+    func testShortFocusMatchesOnlyTheSameOccurrenceAtItsScheduledAlertTime() throws {
+        let event = makeEvent()
+        let id = EventAlertID(event: event, calendar: calendar)
+        let unrelated = makeEvent()
+        for lead in [0, 5, 10, 30] {
+            var preferences = MenuBarPreferences.default
+            preferences.eventAlerts = EventAlertPreferences(enabled: true, minutesBefore: lead)
+            let plan = try XCTUnwrap(EventAlertPlan.make(
+                events: [makeEvent(), event], now: start.addingTimeInterval(-3600), calendar: calendar,
+                preferences: preferences, startReminders: [], suppressed: []
+            ).first)
+            let cutoff = start.addingTimeInterval(-TimeInterval(lead * 60))
+            XCTAssertTrue(plan.matchesShortFocus(for: id, at: cutoff.addingTimeInterval(1)))
+            XCTAssertFalse(plan.matchesShortFocus(for: id, at: cutoff.addingTimeInterval(-60)))
+            XCTAssertFalse(plan.matchesShortFocus(for: EventAlertID(event: unrelated, calendar: calendar), at: cutoff))
+        }
+    }
+
+    @MainActor
+    func testPomodoroNotificationDescribesActualTransitionWithoutEventDetails() {
+        let service = PomodoroReminderService()
+        XCTAssertEqual(service.body(for: .breakWaiting(UUID())), L("Start the next focus session when you're ready."))
+        XCTAssertEqual(service.body(for: .breakCompleted), L("Your next focus session has started automatically."))
+        let id = EventAlertID(event: makeEvent(), calendar: calendar)
+        XCTAssertEqual(service.body(for: .shortFocusCompleted(id)), L("The timer has stopped for your event."))
+        XCTAssertEqual(service.body(for: .focusStopped), L("The timer has stopped."))
+    }
+
+    @MainActor
+    func testOnlyWaitingBreakHasBothLocalizedBackgroundActionsAlongsideEventCategories() throws {
+        let service = PomodoroReminderService()
+        let id = UUID()
+        let request = service.request(for: .breakWaiting(id))
+        let categories = EventNotificationService.categories()
+        let category = try XCTUnwrap(categories.first { $0.identifier == request.content.categoryIdentifier })
+        XCTAssertEqual(Set(categories.map(\.identifier)), Set(EventNotification.categories().map(\.identifier))
+            .union([PomodoroBreakAction.categoryIdentifier]))
+        XCTAssertEqual(category.actions.map(\.identifier), ["pomodoro.startNextFocus", "pomodoro.extendBreak"])
+        XCTAssertEqual(category.actions.map(\.title), [L("Start next focus"), LF("Rest %d more minutes", 5)])
+        XCTAssertTrue(category.actions.allSatisfy { !$0.options.contains(.foreground) })
+        XCTAssertTrue(request.content.userInfo.isEmpty)
+        XCTAssertNil(request.trigger)
+        XCTAssertNil(request.content.sound)
+        for kind in [
+            PomodoroReminderKind.breakCompleted, .focusStopped, .focusCompleted(nextPhase: .longBreak),
+            .shortFocusCompleted(EventAlertID(event: makeEvent(), calendar: calendar))
+        ] {
+            XCTAssertTrue(service.request(for: kind).content.categoryIdentifier.isEmpty)
+        }
+    }
+
+    @MainActor
+    func testBreakResponseRequiresMatchingCategoryAndActionAndPreservesEventRouting() async throws {
+        typealias Response = EventNotificationService.Response
+        let delegate = EventNotificationService()
+        let service = PomodoroReminderService()
+        let id = UUID()
+        let waiting = service.request(for: .breakWaiting(id))
+        let event = try request([makeEvent()])
+        var received: [PomodoroBreakAction] = []
+        var eventActions: [EventNotificationAction] = []
+        delegate.onPomodoroBreakAction = { action, receivedID in
+            XCTAssertEqual(receivedID, id)
+            received.append(action)
+        }
+        delegate.onAction = { action, _ in eventActions.append(action) }
+        for action in [PomodoroBreakAction.startNextFocus, .extendBreak] {
+            await delegate.handle(try XCTUnwrap(Response(action.rawValue, for: waiting)))
+            XCTAssertNil(Response(action.rawValue, for: event))
+            XCTAssertNil(Response(action.rawValue, for: service.request(for: .breakCompleted)))
+        }
+        let invalid = UNNotificationRequest(identifier: "pomodoro-bad", content: waiting.content, trigger: nil)
+        XCTAssertNil(Response(PomodoroBreakAction.extendBreak.rawValue, for: invalid))
+        XCTAssertNil(Response(EventNotificationAction.join.rawValue, for: waiting))
+        XCTAssertNil(Response(UNNotificationDefaultActionIdentifier, for: waiting))
+        XCTAssertNil(Response(UNNotificationDismissActionIdentifier, for: waiting))
+        await delegate.handle(try XCTUnwrap(Response(UNNotificationDefaultActionIdentifier, for: event)))
+        XCTAssertEqual(received, [.startNextFocus, .extendBreak])
+        XCTAssertEqual(eventActions, [.show])
+    }
+
+    func testForegroundPresentationShowsPomodoroWithoutDuplicatingItsSound() throws {
+        let content = UNMutableNotificationContent()
+        content.sound = .default
+        let timer = UNNotificationRequest(identifier: "pomodoro-1", content: content, trigger: nil)
+        let other = UNNotificationRequest(identifier: "other", content: content, trigger: nil)
+        let event = try request([makeEvent()], sound: true)
+        XCTAssertEqual(EventNotificationService.presentationOptions(for: timer), [.banner, .list])
+        XCTAssertEqual(EventNotificationService.presentationOptions(for: event), [.banner, .list, .sound])
+        XCTAssertEqual(EventNotificationService.presentationOptions(for: other), [])
     }
 
     func testIdempotentRefreshThenReplaceAndRemoveOnlyEventNotifications() throws {

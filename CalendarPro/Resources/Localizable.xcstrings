@@ -46,12 +46,19 @@
         }
       }
     },
-    "%@ · %lld %@" : {
+    "%@ · %d min of focus" : {
+      "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · %d min of focus"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ · %2$lld %3$@"
+            "state" : "translated",
+            "value" : "%@，专注 %d 分钟"
           }
         }
       }
@@ -116,6 +123,23 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$@ %2$@ · %3$@"
+          }
+        }
+      }
+    },
+    "%@ event · %d min available" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ event · %d min available"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 日程 · 可用 %d 分钟"
           }
         }
       }
@@ -228,6 +252,23 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$@, %2$@"
+          }
+        }
+      }
+    },
+    "%@, %d min %d sec remaining" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, %d min %d sec remaining"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@，剩余 %d 分 %d 秒"
           }
         }
       }
@@ -442,6 +483,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%d 场会议"
+          }
+        }
+      }
+    },
+    "%d min" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%d min"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%d 分钟"
           }
         }
       }
@@ -768,6 +826,23 @@
         }
       }
     },
+    "A long break follows four completed regular sessions. Skipped sessions don't count." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A long break follows four completed regular sessions. Skipped sessions don't count."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每完成四轮常规专注后进入长休息。跳过的轮次不计入。"
+          }
+        }
+      }
+    },
     "A new key will be used for loading and testing. Save Configuration to replace the stored key." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1070,6 +1145,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "调休上班"
+          }
+        }
+      }
+    },
+    "After a break, wait for confirmation if the next session conflicts with an event." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "After a break, wait for confirmation if the next session conflicts with an event."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开启后如遇日程冲突，仍会等待你确认。"
           }
         }
       }
@@ -1754,6 +1846,23 @@
         }
       }
     },
+    "Apply" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apply"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "应用"
+          }
+        }
+      }
+    },
     "Apply Detected Time" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2060,6 +2169,23 @@
         }
       }
     },
+    "Auto-start the next focus session" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auto-start the next focus session"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "休息后自动开始下一轮专注"
+          }
+        }
+      }
+    },
     "Automatic" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2362,6 +2488,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "两个视图均已开启"
+          }
+        }
+      }
+    },
+    "Break finished" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Break finished"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "休息结束"
           }
         }
       }
@@ -2760,6 +2903,23 @@
         }
       }
     },
+    "Change duration for this session" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change duration for this session"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "调整本次专注时长"
+          }
+        }
+      }
+    },
     "Change sources" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2807,6 +2967,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "调整从下一阶段生效。点击开始专注时，会检查已启用且已授权的日历中有无时间冲突。"
+          }
+        }
+      }
+    },
+    "Changes apply to the next session. Starting or resuming checks your enabled calendars." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changes apply to the next session. Starting or resuming checks your enabled calendars."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "修改从下一轮生效。开始或继续专注时会检查已启用的日历。"
           }
         }
       }
@@ -3793,6 +3970,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "请核对年份和星期，确认或另选日期。"
+          }
+        }
+      }
+    },
+    "Confirm time before sleep" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirm time before sleep"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请确认睡前专注时长"
+          }
+        }
+      }
+    },
+    "Confirm to start after the break" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirm to start after the break"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "休息结束后等待确认"
           }
         }
       }
@@ -5089,6 +5300,23 @@
         }
       }
     },
+    "Dismiss" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dismiss"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "收起"
+          }
+        }
+      }
+    },
     "Display Items" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -5221,6 +5449,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ 截止"
+          }
+        }
+      }
+    },
+    "Duration for this session" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duration for this session"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本次专注时长"
           }
         }
       }
@@ -5582,6 +5827,23 @@
         }
       }
     },
+    "End cycle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "End cycle"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "结束本组"
+          }
+        }
+      }
+    },
     "End Date" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5595,6 +5857,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "结束日期"
+          }
+        }
+      }
+    },
+    "End session" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "End session"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "结束本次"
+          }
+        }
+      }
+    },
+    "End session (mark interrupted)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "End session (mark interrupted)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "结束本次（记为中断）"
           }
         }
       }
@@ -5680,6 +5976,57 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "结束"
+          }
+        }
+      }
+    },
+    "Ends at %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ends at %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 结束"
+          }
+        }
+      }
+    },
+    "Ends at %@ · %d min break" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ends at %@ · %d min break"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 结束 · 随后休息 %d 分钟"
+          }
+        }
+      }
+    },
+    "Ends at %@ · Calendar not checked" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ends at %@ · Calendar not checked"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 结束 · 未检查日程"
           }
         }
       }
@@ -5969,6 +6316,57 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "日程提醒"
+          }
+        }
+      }
+    },
+    "Event at %@ · %d min to prepare" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Event at %@ · %d min to prepare"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 有日程 · 预留 %d 分钟"
+          }
+        }
+      }
+    },
+    "Event at %@ · Time to prepare" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Event at %@ · Time to prepare"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 有日程 · 请留出准备时间"
+          }
+        }
+      }
+    },
+    "Event at %@ · Timer stopped" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Event at %@ · Timer stopped"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 有日程 · 已停止计时"
           }
         }
       }
@@ -6619,6 +7017,23 @@
         }
       }
     },
+    "Finish at %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finish at %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "改到 %@ 结束"
+          }
+        }
+      }
+    },
     "First occurrence" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6632,6 +7047,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "第一次"
+          }
+        }
+      }
+    },
+    "Focus complete" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Focus complete"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本次已完成"
           }
         }
       }
@@ -6687,6 +7119,40 @@
         }
       }
     },
+    "Focus minutes · Last 7 days" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Focus minutes · Last 7 days"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "近 7 天专注时长（分钟）"
+          }
+        }
+      }
+    },
+    "Focus paused" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Focus paused"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "专注已暂停"
+          }
+        }
+      }
+    },
     "Focus rhythm and statistics" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -6717,6 +7183,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "下一段开始专注"
+          }
+        }
+      }
+    },
+    "Focus until %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Focus until %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "专注到 %@"
+          }
+        }
+      }
+    },
+    "Focused for %d min %d sec" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Focused for %d min %d sec"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已专注 %d 分 %d 秒"
           }
         }
       }
@@ -7645,6 +8145,23 @@
         }
       }
     },
+    "Ignore this conflict for this session only" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ignore this conflict for this session only"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅本次忽略日程冲突"
+          }
+        }
+      }
+    },
     "In %d min" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7777,6 +8294,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "包含时间"
+          }
+        }
+      }
+    },
+    "Incomplete Rate" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Incomplete Rate"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未完成率"
           }
         }
       }
@@ -8053,6 +8587,40 @@
         }
       }
     },
+    "Keep %@ end" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep %@ end"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仍到 %@"
+          }
+        }
+      }
+    },
+    "Keep %d min" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep %d min"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仍用 %d 分钟"
+          }
+        }
+      }
+    },
     "Keep at least one source selected. Select another source first to switch." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8083,6 +8651,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "至少保留一个来源。如需全部隐藏，请关闭上方开关。"
+          }
+        }
+      }
+    },
+    "Keep current timer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep current timer"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保持原计划"
           }
         }
       }
@@ -8151,6 +8736,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此项可能已修改、已完成或无法核实，未删除。"
+          }
+        }
+      }
+    },
+    "Last 7 days · %d min of focus · %d sessions" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last 7 days · %d min of focus · %d sessions"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "近 7 天共专注 %d 分钟，完成 %d 次"
           }
         }
       }
@@ -8423,6 +9025,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "补班日，需请假"
+          }
+        }
+      }
+    },
+    "Leave this much time before the next busy event. Set to 0 to finish at its start." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leave this much time before the next busy event. Set to 0 to finish at its start."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "为下一项忙碌日程预留准备时间。设为 0 则可专注到日程开始。"
           }
         }
       }
@@ -8903,6 +9522,23 @@
         }
       }
     },
+    "Long break paused" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Long break paused"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "长休息已暂停"
+          }
+        }
+      }
+    },
     "Low" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -9120,6 +9756,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "标记为未完成"
+          }
+        }
+      }
+    },
+    "Mark interrupted" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mark interrupted"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "记为中断"
           }
         }
       }
@@ -11011,6 +11664,23 @@
         }
       }
     },
+    "More actions" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "More actions"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更多操作"
+          }
+        }
+      }
+    },
     "Most settings autosave. Custom AI configuration is saved with Save Configuration." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -11177,6 +11847,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "新建提醒事项"
+          }
+        }
+      }
+    },
+    "Next focus starts if time permits" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next focus starts if time permits"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "时间充足时自动开始下一轮"
           }
         }
       }
@@ -12286,6 +12973,23 @@
         }
       }
     },
+    "Only finished sessions count. Skipped and interrupted sessions are incomplete." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only finished sessions count. Skipped and interrupted sessions are incomplete."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅统计已结束的专注，跳过和中断均计为未完成。"
+          }
+        }
+      }
+    },
     "Only the calendar-pro entry will be removed. Existing processes can keep running until you restart the client." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -12966,6 +13670,23 @@
         }
       }
     },
+    "Paused past the scheduled end" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paused past the scheduled end"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂停期间已过截止时间"
+          }
+        }
+      }
+    },
     "Peak precip. chance" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -13387,6 +14108,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "降水"
+          }
+        }
+      }
+    },
+    "Preparation before events" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preparation before events"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "日程前准备时间"
           }
         }
       }
@@ -14513,6 +15251,23 @@
         }
       }
     },
+    "Rest %d more minutes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rest %d more minutes"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再休息 %d 分钟"
+          }
+        }
+      }
+    },
     "Restore calendar display defaults?" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -14577,6 +15332,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "继续"
+          }
+        }
+      }
+    },
+    "Resume until %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resume until %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "继续到 %@"
           }
         }
       }
@@ -14819,6 +15591,23 @@
         }
       }
     },
+    "Save focus time" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save focus time"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存专注时长"
+          }
+        }
+      }
+    },
     "Save Key" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -14900,6 +15689,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "日程与专注"
+          }
+        }
+      }
+    },
+    "Schedule changed · Event at %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schedule changed · Event at %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "日程有变 · %@ 有日程"
           }
         }
       }
@@ -15563,6 +16369,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "下一段短休息"
+          }
+        }
+      }
+    },
+    "Short break paused" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Short break paused"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "短休息已暂停"
           }
         }
       }
@@ -16571,7 +17394,7 @@
       }
     },
     "Start Focus" : {
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -16583,6 +17406,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "开始专注"
+          }
+        }
+      }
+    },
+    "Start next focus" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start next focus"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开始下一轮"
+          }
+        }
+      }
+    },
+    "Start the next focus session when you're ready." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start the next focus session when you're ready."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下一轮尚未开始，准备好后可手动开始。"
           }
         }
       }
@@ -16740,6 +17597,23 @@
         }
       }
     },
+    "Stops at %@ · No repeat" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stops at %@ · No repeat"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 停止 · 不再续轮"
+          }
+        }
+      }
+    },
     "Style" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -16855,6 +17729,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "休息 %d 分钟。"
+          }
+        }
+      }
+    },
+    "Take a break now (skip this focus)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Take a break now (skip this focus)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "提前休息（本轮不计完成）"
           }
         }
       }
@@ -17454,6 +18345,40 @@
         }
       }
     },
+    "The timer has stopped for your event." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The timer has stopped for your event."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本次专注已结束，请留意接下来的日程。"
+          }
+        }
+      }
+    },
+    "The timer has stopped." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The timer has stopped."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本次专注已结束，计时器已停止。"
+          }
+        }
+      }
+    },
     "Theme Style" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -17845,6 +18770,23 @@
         }
       }
     },
+    "Time to prepare" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Time to prepare"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已到准备时间"
+          }
+        }
+      }
+    },
     "Time Zone" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -17943,6 +18885,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "计时时长"
+          }
+        }
+      }
+    },
+    "Timer ended during sleep" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Timer ended during sleep"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "睡眠期间已到点"
           }
         }
       }
@@ -18062,6 +19021,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "今日 · 完成 %d 次专注"
+          }
+        }
+      }
+    },
+    "Today · %d min" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Today · %d min"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今日 %d 分钟"
           }
         }
       }
@@ -18814,6 +19790,23 @@
         }
       }
     },
+    "Use default" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use default"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "恢复默认"
+          }
+        }
+      }
+    },
     "Use Saved Key for This Service" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -19167,6 +20160,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "查看详情"
+          }
+        }
+      }
+    },
+    "View event" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "View event"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看日程"
           }
         }
       }
@@ -19983,6 +20993,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "下一项日程将在 %d 分钟后开始。"
+          }
+        }
+      }
+    },
+    "Your next focus session has started automatically." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your next focus session has started automatically."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已自动开始下一轮专注。"
           }
         }
       }

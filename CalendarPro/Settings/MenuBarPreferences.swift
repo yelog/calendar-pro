@@ -87,10 +87,14 @@ enum PomodoroMenuBarStyle: String, Codable, CaseIterable, Identifiable {
 }
 
 enum PomodoroDuration: CaseIterable {
-    case focus, shortBreak, longBreak
+    case focus, shortBreak, longBreak, preparation
 
     var range: ClosedRange<Int> {
-        self == .focus ? 1...120 : 1...60
+        switch self {
+        case .focus: 1...120
+        case .shortBreak, .longBreak: 1...60
+        case .preparation: 0...30
+        }
     }
 }
 
@@ -101,6 +105,8 @@ struct PomodoroPreferences: Codable, Equatable {
     private(set) var focusMinutes = PomodoroTimerController.focusDuration / 60
     private(set) var shortBreakMinutes = PomodoroTimerController.shortBreakDuration / 60
     private(set) var longBreakMinutes = PomodoroTimerController.longBreakDuration / 60
+    private(set) var preparationMinutes = 5
+    var autoStartNextFocus = false
 
     mutating func setDuration(_ minutes: Int, for kind: PomodoroDuration) {
         let value = min(max(minutes, kind.range.lowerBound), kind.range.upperBound)
@@ -108,6 +114,7 @@ struct PomodoroPreferences: Codable, Equatable {
         case .focus: focusMinutes = value
         case .shortBreak: shortBreakMinutes = value
         case .longBreak: longBreakMinutes = value
+        case .preparation: preparationMinutes = value
         }
     }
 
@@ -129,6 +136,9 @@ extension PomodoroPreferences {
         setDuration(try values.decodeIfPresent(Int.self, forKey: .focusMinutes) ?? focusMinutes, for: .focus)
         setDuration(try values.decodeIfPresent(Int.self, forKey: .shortBreakMinutes) ?? shortBreakMinutes, for: .shortBreak)
         setDuration(try values.decodeIfPresent(Int.self, forKey: .longBreakMinutes) ?? longBreakMinutes, for: .longBreak)
+        setDuration(try values.decodeIfPresent(Int.self, forKey: .preparationMinutes) ?? preparationMinutes, for: .preparation)
+        // Only people already using the old timer had automatic cycles.
+        autoStartNextFocus = try values.decodeIfPresent(Bool.self, forKey: .autoStartNextFocus) ?? isEnabled
     }
 }
 

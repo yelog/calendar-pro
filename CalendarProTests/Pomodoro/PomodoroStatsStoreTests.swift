@@ -62,9 +62,67 @@ final class PomodoroStatsStoreTests: XCTestCase {
         XCTAssertEqual(summary.completedFocusCount, 1)
         XCTAssertEqual(summary.completedFocusMinutes, 25)
         XCTAssertEqual(summary.averageFocusMinutesPerDay, 12.5, accuracy: 0.01)
-        XCTAssertEqual(summary.completionRate, 1.0 / 3.0, accuracy: 0.01)
-        XCTAssertEqual(summary.interruptionRate, 1.0 / 3.0, accuracy: 0.01)
+        XCTAssertEqual(summary.completionRate, 0.5)
+        XCTAssertEqual(summary.incompleteRate, 0.5)
         XCTAssertEqual(summary.bestDay?.dayKey, "2026-05-11")
+    }
+
+    func testInProgressSessionsDoNotAffectRatesAndResultsCountOnTheDayTheyFinish() {
+        let clock = PomodoroTestClock(makeDate(year: 2026, month: 5, day: 11))
+        let store = makeStore(now: { clock.value })
+        store.recordFocusStarted()
+        XCTAssertNil(store.summary(forRecentDays: 1).completionRate)
+        XCTAssertNil(store.summary(forRecentDays: 1).incompleteRate)
+
+        clock.value = makeDate(year: 2026, month: 5, day: 12)
+        store.recordFocusCompleted()
+        XCTAssertEqual(store.summary(forRecentDays: 1).completionRate, 1)
+        store.recordFocusStarted()
+        store.recordFocusCompleted()
+        XCTAssertEqual(store.summary(forRecentDays: 1).completionRate, 1)
+        store.recordFocusStarted()
+        store.recordFocusInterrupted()
+        store.recordFocusStarted()
+        store.recordFocusSkipped()
+        let summary = store.summary(forRecentDays: 1)
+        XCTAssertEqual(summary.completionRate, 0.5)
+        XCTAssertEqual(summary.incompleteRate, 0.5)
+    }
+
+    func testLegacyMinutesAndPartialSessionSecondsSurviveReload() {
+        let suiteName = "PomodoroStatsStoreTests-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let legacy = """
+        [{"dayKey":"2026-05-12","focusStartedCount":1,"focusCompletedCount":1,
+          "focusSkippedCount":0,"focusInterruptedCount":0,"completedFocusMinutes":25}]
+        """
+        defaults.set(Data(legacy.utf8), forKey: PomodoroStatsStore.defaultKey)
+        let today = makeDate(year: 2026, month: 5, day: 12)
+        let store = PomodoroStatsStore(userDefaults: defaults, calendar: .gregorianUTC, now: { today })
+        XCTAssertEqual(store.summary(forRecentDays: 1).completedFocusSeconds, 1_500)
+        store.recordFocusCompleted(seconds: 890)
+
+        let reloaded = PomodoroStatsStore(userDefaults: defaults, calendar: .gregorianUTC, now: { today })
+        reloaded.recordFocusCompleted(seconds: 70)
+        let summary = reloaded.summary(forRecentDays: 1)
+        XCTAssertEqual(summary.completedFocusSeconds, 2_460)
+        XCTAssertEqual(summary.completedFocusMinutes, 41)
+        XCTAssertEqual(summary.completedFocusCount, 3)
+    }
+
+    func testBestDayUsesTimeAndSummaryAggregatesSecondsBeforeConvertingToMinutes() {
+        let clock = PomodoroTestClock(makeDate(year: 2026, month: 5, day: 11))
+        let store = makeStore(now: { clock.value })
+        store.recordFocusCompleted(seconds: 2_730)
+        clock.value = makeDate(year: 2026, month: 5, day: 12)
+        store.recordFocusCompleted(seconds: 300)
+        store.recordFocusCompleted(seconds: 330)
+
+        let summary = store.summary(forRecentDays: 2)
+        XCTAssertEqual(summary.bestDay?.dayKey, "2026-05-11")
+        XCTAssertEqual(summary.completedFocusMinutes, 56)
+        XCTAssertEqual(summary.averageFocusMinutesPerDay, 28)
     }
 
     func testSevenDaySummaryProvidesPopoverKeyMetrics() {
@@ -86,7 +144,7 @@ final class PomodoroStatsStoreTests: XCTestCase {
         XCTAssertEqual(summary.completedFocusCount, 2)
         XCTAssertEqual(summary.completedFocusMinutes, 50)
         XCTAssertEqual(summary.focusStartedCount, 3)
-        XCTAssertEqual(summary.completionRate, 2.0 / 3.0, accuracy: 0.01)
+        XCTAssertEqual(summary.completionRate, 2.0 / 3.0)
         XCTAssertEqual(summary.days.first?.dayKey, "2026-05-06")
         XCTAssertEqual(summary.days.last?.dayKey, "2026-05-12")
     }

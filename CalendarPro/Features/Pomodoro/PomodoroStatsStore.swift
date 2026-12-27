@@ -7,7 +7,17 @@ struct PomodoroDailyStats: Codable, Equatable, Identifiable {
     var focusCompletedCount: Int
     var focusSkippedCount: Int
     var focusInterruptedCount: Int
-    var completedFocusMinutes: Int
+    private(set) var completedFocusMinutes: Int
+    // Preserve the existing minute field and carry partial minutes across sessions.
+    private(set) var leftoverSeconds: Int?
+
+    var completedFocusSeconds: Int {
+        get { completedFocusMinutes * 60 + (leftoverSeconds ?? 0) }
+        set {
+            completedFocusMinutes = newValue / 60
+            leftoverSeconds = newValue % 60
+        }
+    }
 
     var id: String { dayKey }
 
@@ -27,33 +37,34 @@ struct PomodoroStatsSummary: Equatable {
     let days: [PomodoroDailyStats]
 
     var completedFocusCount: Int { days.reduce(0) { $0 + $1.focusCompletedCount } }
-    var completedFocusMinutes: Int { days.reduce(0) { $0 + $1.completedFocusMinutes } }
+    var completedFocusSeconds: Int { days.reduce(0) { $0 + $1.completedFocusSeconds } }
+    var completedFocusMinutes: Int { completedFocusSeconds / 60 }
     var focusStartedCount: Int { days.reduce(0) { $0 + $1.focusStartedCount } }
     var focusSkippedCount: Int { days.reduce(0) { $0 + $1.focusSkippedCount } }
     var focusInterruptedCount: Int { days.reduce(0) { $0 + $1.focusInterruptedCount } }
 
     var averageFocusMinutesPerDay: Double {
         guard !days.isEmpty else { return 0 }
-        return Double(completedFocusMinutes) / Double(days.count)
+        return Double(completedFocusSeconds) / 60 / Double(days.count)
     }
 
-    var completionRate: Double {
-        guard focusStartedCount > 0 else { return 0 }
-        return Double(completedFocusCount) / Double(focusStartedCount)
+    // A start can precede the selected period, or still be running.
+    private var settledCount: Int {
+        completedFocusCount + focusSkippedCount + focusInterruptedCount
     }
 
-    var interruptionRate: Double {
-        guard focusStartedCount > 0 else { return 0 }
-        return Double(focusSkippedCount + focusInterruptedCount) / Double(focusStartedCount)
+    var completionRate: Double? {
+        let settled = settledCount
+        return settled > 0 ? Double(completedFocusCount) / Double(settled) : nil
+    }
+
+    var incompleteRate: Double? {
+        let settled = settledCount
+        return settled > 0 ? Double(focusSkippedCount + focusInterruptedCount) / Double(settled) : nil
     }
 
     var bestDay: PomodoroDailyStats? {
-        days.max { lhs, rhs in
-            if lhs.focusCompletedCount == rhs.focusCompletedCount {
-                return lhs.completedFocusMinutes < rhs.completedFocusMinutes
-            }
-            return lhs.focusCompletedCount < rhs.focusCompletedCount
-        }
+        days.max { $0.completedFocusSeconds < $1.completedFocusSeconds }
     }
 }
 
@@ -99,9 +110,14 @@ final class PomodoroStatsStore: ObservableObject {
     }
 
     func recordFocusCompleted(minutes: Int = PomodoroTimerController.focusDuration / 60) {
+        recordFocusCompleted(seconds: minutes * 60)
+    }
+
+    func recordFocusCompleted(seconds: Int) {
+        guard seconds > 0 else { return }
         updateToday {
             $0.focusCompletedCount += 1
-            $0.completedFocusMinutes += minutes
+            $0.completedFocusSeconds += seconds
         }
     }
 

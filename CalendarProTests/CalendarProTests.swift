@@ -86,6 +86,60 @@ final class PopoverControllerTests: XCTestCase {
         XCTAssertNil(interactionMonitor.handler)
     }
 
+    func testPomodoroReviewOpensOrReusesTheCalendarAndRequestsOneScroll() {
+        let popover = FakePopover()
+        let viewModel = CalendarPopoverViewModel()
+        let controller = makeController(
+            name: #function, popover: popover, interactionMonitor: FakePopoverInteractionMonitor(),
+            viewModel: viewModel, pomodoroEnabled: true
+        )
+        controller.showPomodoroForReview(relativeTo: NSButton())
+        XCTAssertTrue(popover.isShown)
+        XCTAssertTrue(viewModel.pendingPomodoroScroll)
+
+        viewModel.pendingPomodoroScroll = false
+        viewModel.page = .search
+        viewModel.enterMonthSelection()
+        controller.showPomodoroForReview(relativeTo: NSButton())
+        XCTAssertEqual(popover.showCallCount, 1)
+        XCTAssertTrue(popover.isShown)
+        XCTAssertEqual(viewModel.page, .calendar)
+        XCTAssertEqual(viewModel.selectionMode, .calendar)
+        XCTAssertTrue(viewModel.pendingPomodoroScroll)
+
+        controller.closePopover()
+        XCTAssertFalse(viewModel.pendingPomodoroScroll)
+    }
+
+    func testPomodoroReviewLeavesPendingCreationAndEditorIntact() {
+        let popover = FakePopover()
+        let presenter = FakeEventDetailWindowPresenter()
+        let viewModel = CalendarPopoverViewModel()
+        let controller = makeController(
+            name: #function, popover: popover, interactionMonitor: FakePopoverInteractionMonitor(),
+            eventDetailPresenter: presenter, viewModel: viewModel, pomodoroEnabled: true
+        )
+        viewModel.pendingCreation = .event
+        controller.showPomodoroForReview(relativeTo: NSButton())
+        XCTAssertFalse(popover.isShown)
+        XCTAssertNotNil(viewModel.pendingCreation)
+        XCTAssertTrue(viewModel.pendingPomodoroScroll)
+
+        viewModel.pendingPomodoroScroll = false
+        viewModel.pendingCreation = nil
+        controller.toggle(relativeTo: NSButton())
+        controller.showItemEditor(
+            mode: .editEvent(makeEvent()), eventCalendars: [], reminderCalendars: [],
+            onSaveEvent: { _ in }, onSaveReminder: { _ in }, onClose: {}
+        )
+        controller.showPomodoroForReview(relativeTo: NSButton())
+        XCTAssertTrue(controller.isComposerPresented)
+        XCTAssertEqual(presenter.closeCallCount, 0)
+        XCTAssertTrue(viewModel.pendingPomodoroScroll)
+        presenter.lastOnClose?()
+        controller.closePopover()
+    }
+
     func testCloseEventDetailWindowIsSafeWhenNothingIsShown() {
         let presenter = FakeEventDetailWindowPresenter()
         let controller = makeController(
@@ -130,8 +184,9 @@ final class PopoverControllerTests: XCTestCase {
         controller.toggle(relativeTo: NSButton())
         let list = ReminderListWindowView(
             settingsStore: SettingsStore(userDefaults: try XCTUnwrap(UserDefaults(suiteName: #function))),
-            eventService: EventService(), viewModel: viewModel,
-            onToggleReminder: { _ in }, onOpenReminder: { _ in }, onCreateReminder: { _ in }, onClose: {}
+            eventService: EventService(), viewModel: viewModel, pomodoroTimer: PomodoroTimerController(startsTimer: false),
+            onToggleReminder: { _ in }, onOpenReminder: { _ in }, onCreateReminder: { _ in }, onClose: {},
+            onStartReminderFocus: { _ in }
         )
         controller.showReminderList(list)
         defer { tools.close() }
@@ -351,11 +406,13 @@ final class PopoverControllerTests: XCTestCase {
         eventDetailPresenter: EventDetailWindowPresenting = FakeEventDetailWindowPresenter(),
         toolWindowPresenter: CalendarToolWindowPresenting = CalendarToolWindowController(),
         timeRefreshCoordinator: TimeRefreshCoordinator = TimeRefreshCoordinator(),
-        viewModel: CalendarPopoverViewModel? = nil
+        viewModel: CalendarPopoverViewModel? = nil,
+        pomodoroEnabled: Bool = false
     ) -> PopoverController {
         let userDefaults = UserDefaults(suiteName: name)!
         userDefaults.removePersistentDomain(forName: name)
         let settingsStore = SettingsStore(userDefaults: userDefaults)
+        if pomodoroEnabled { settingsStore.setPomodoroEnabled(true) }
 
         return PopoverController(
             settingsStore: settingsStore,

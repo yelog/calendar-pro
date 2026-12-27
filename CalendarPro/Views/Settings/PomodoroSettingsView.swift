@@ -106,15 +106,33 @@ struct PomodoroSettingsView: View {
         GeneralSettingsSection(L("Timer Durations")) {
             durationRow(
                 .focus, title: L("Focus Duration"), minutes: \.focusMinutes,
-                description: L("Changes apply to the next phase. Starting a focus checks for overlapping events in your enabled calendars.")
+                description: L("Changes apply to the next session. Starting or resuming checks your enabled calendars.")
             )
             Divider()
             durationRow(.shortBreak, title: L("Short Break"), minutes: \.shortBreakMinutes)
             Divider()
             durationRow(
                 .longBreak, title: L("Long Break"), minutes: \.longBreakMinutes,
-                description: L("A long break follows every four focus sessions.")
+                description: L("A long break follows four completed regular sessions. Skipped sessions don't count.")
             )
+            Divider()
+            durationRow(
+                .preparation, title: L("Preparation before events"), minutes: \.preparationMinutes,
+                description: L("Leave this much time before the next busy event. Set to 0 to finish at its start.")
+            )
+            Divider()
+            GeneralSettingsRow(
+                title: L("Auto-start the next focus session"),
+                description: L("After a break, wait for confirmation if the next session conflicts with an event.")
+            ) {
+                Toggle(L("Auto-start the next focus session"), isOn: Binding(
+                    get: { preferences.autoStartNextFocus },
+                    set: store.setPomodoroAutoStartNextFocus
+                ))
+                .labelsHidden()
+                .toggleStyle(.switch)
+                .accessibilityIdentifier("settings-pomodoro-autostart")
+            }
         }
     }
 
@@ -234,10 +252,15 @@ struct PomodoroSettingsView: View {
 
     private var sevenDayRhythm: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(L("Completed sessions · Last 7 days"))
+            Text(L("Focus minutes · Last 7 days"))
                 .font(.system(size: 13, weight: .semibold))
 
-            PomodoroBarChart(days: sevenDaySummary.days)
+            PomodoroBarChart(summary: sevenDaySummary)
+                .padding(12)
+                .background(
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .fill(Color.primary.opacity(0.035))
+                )
         }
     }
 
@@ -255,8 +278,8 @@ struct PomodoroSettingsView: View {
             )
             PomodoroStatCard(
                 title: L("Best Day"),
-                value: "\(thirtyDaySummary.bestDay?.focusCompletedCount ?? 0)",
-                detail: L("pomodoros")
+                value: "\(thirtyDaySummary.bestDay?.completedFocusMinutes ?? 0)",
+                detail: L("minutes")
             )
         }
     }
@@ -273,11 +296,15 @@ struct PomodoroSettingsView: View {
                     color: .green
                 )
                 PomodoroQualityMeter(
-                    title: L("Interruption Rate"),
-                    value: thirtyDaySummary.interruptionRate,
+                    title: L("Incomplete Rate"),
+                    value: thirtyDaySummary.incompleteRate,
                     color: .red
                 )
             }
+            Text(L("Only finished sessions count. Skipped and interrupted sessions are incomplete."))
+                .font(.system(size: 11))
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 }
@@ -308,53 +335,9 @@ private struct PomodoroStatCard: View {
     }
 }
 
-private struct PomodoroBarChart: View {
-    let days: [PomodoroDailyStats]
-
-    private var maxCount: Int {
-        max(1, days.map(\.focusCompletedCount).max() ?? 1)
-    }
-
-    var body: some View {
-        HStack(alignment: .bottom, spacing: 8) {
-            ForEach(days) { day in
-                VStack(spacing: 6) {
-                    Text(String(day.focusCompletedCount))
-                        .font(.system(size: 12).monospacedDigit())
-                    ZStack(alignment: .bottom) {
-                        Capsule()
-                            .fill(Color.gray.opacity(0.16))
-                        Capsule()
-                            .fill(Color.accentColor)
-                            .frame(height: CGFloat(day.focusCompletedCount) / CGFloat(maxCount) * 72)
-                    }
-                    .frame(width: 18, height: 72)
-
-                    Text(shortDayLabel(day.dayKey))
-                        .font(.system(size: 11))
-                        .foregroundStyle(.secondary)
-                }
-                .frame(maxWidth: .infinity)
-                .accessibilityElement(children: .combine)
-                .accessibilityLabel("\(day.dayKey) · \(day.focusCompletedCount) \(L("pomodoros"))")
-            }
-        }
-        .padding(12)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(Color.primary.opacity(0.035))
-        )
-    }
-
-    private func shortDayLabel(_ dayKey: String) -> String {
-        String(dayKey.suffix(5)).replacingOccurrences(of: "-", with: "/")
-    }
-}
-
 private struct PomodoroQualityMeter: View {
     let title: String
-    let value: Double
+    let value: Double?
     let color: Color
 
     var body: some View {
@@ -364,7 +347,7 @@ private struct PomodoroQualityMeter: View {
                     .font(.system(size: 11, weight: .medium))
                     .foregroundStyle(.secondary)
                 Spacer()
-                Text("\(Int(round(value * 100)))%")
+                Text(value.map { "\(Int(round($0 * 100)))%" } ?? "—")
                     .font(.system(size: 12, weight: .semibold, design: .rounded))
                     .monospacedDigit()
             }
@@ -373,7 +356,7 @@ private struct PomodoroQualityMeter: View {
                     Capsule().fill(Color.gray.opacity(0.16))
                     Capsule()
                         .fill(color.opacity(0.68))
-                        .frame(width: proxy.size.width * min(1, max(0, value)))
+                        .frame(width: proxy.size.width * min(1, max(0, value ?? 0)))
                 }
             }
             .frame(height: 7)

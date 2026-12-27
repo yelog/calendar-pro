@@ -413,6 +413,66 @@ final class CalendarPopoverUITests: XCTestCase {
     }
 
     @MainActor
+    func testPomodoroStartsPausesAndResumesWithoutCalendarSources() throws {
+        let suite = "PomodoroUITests-\(UUID())"
+        let app = XCUIApplication(url: try applicationURL())
+        defer {
+            app.terminate()
+            UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite)
+        }
+        var preferences = holidayPreferences(activeRegionIDs: [])
+        preferences["compactPopover"] = true
+        try launchApplication(app, environment: [
+            "CALENDAR_PRO_UI_TEST_DEFAULTS_SUITE": suite,
+            "CALENDAR_PRO_UI_TEST_NOW": "2027-02-03T01:00:00Z"
+        ], initialZone: "Asia/Shanghai", preferences: preferences)
+
+        let panel = app.windows["Calendar Pro"]
+        let start = panel.buttons["pomodoro-start"]
+        let pause = panel.buttons["pomodoro-pause"]
+        let resume = panel.buttons["pomodoro-resume"]
+        let settingsButton = panel.buttons["calendar-popover-settings"]
+        XCTAssertTrue(settingsButton.waitForExistence(timeout: 5))
+        XCTAssertFalse(start.exists)
+        settingsButton.click()
+        let settings = app.windows["设置"]
+        let section = settings.buttons["settings-pomodoro"]
+        XCTAssertTrue(section.waitForExistence(timeout: 5))
+        section.click()
+        let toggle = settings.descendants(matching: .any)["settings-pomodoro-enabled"]
+        XCTAssertTrue(toggle.waitForExistence(timeout: 5))
+        toggle.click()
+        settings.buttons[XCUIIdentifierCloseWindow].click()
+        XCTAssertTrue(settings.waitForNonExistence(timeout: 3))
+
+        XCTAssertTrue(start.waitForExistence(timeout: 5))
+        let stats = panel.buttons["pomodoro-statistics-toggle"]
+        XCTAssertTrue(stats.waitForExistence(timeout: 3), panel.debugDescription)
+        stats.click()
+        let statistics = app.descendants(matching: .any)["pomodoro-statistics-panel"]
+        XCTAssertTrue(statistics.waitForExistence(timeout: 3))
+        stats.click()
+        XCTAssertTrue(statistics.waitForNonExistence(timeout: 3))
+        let duration = panel.buttons["pomodoro-duration"]
+        XCTAssertTrue(duration.waitForExistence(timeout: 3))
+        duration.click()
+        let preset = app.buttons["pomodoro-duration-15"]
+        XCTAssertTrue(preset.waitForExistence(timeout: 3))
+        preset.click()
+        XCTAssertTrue(preset.waitForNonExistence(timeout: 3))
+        XCTAssertTrue(start.label.contains("15"), start.label)
+        start.click()
+        XCTAssertTrue(pause.waitForExistence(timeout: 3))
+        XCTAssertFalse(start.exists)
+        pause.click()
+        XCTAssertTrue(resume.waitForExistence(timeout: 3))
+        XCTAssertFalse(pause.exists)
+        resume.click()
+        XCTAssertTrue(pause.waitForExistence(timeout: 3))
+        XCTAssertFalse(resume.exists)
+    }
+
+    @MainActor
     func testReminderListSettingOnlyChangesFooterEntry() throws {
         let suite = "ReminderListSettingsUITests-\(UUID())"
         let app = XCUIApplication(url: try applicationURL())
