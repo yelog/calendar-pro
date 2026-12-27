@@ -156,6 +156,14 @@ final class PopoverController: NSObject, NSPopoverDelegate {
         popover.isShown
     }
 
+    var hasUnsavedChanges: Bool {
+        eventDetailPresenter.hasUnsavedChanges
+    }
+
+    var canRelaunchForUpdate: Bool {
+        !hasUnsavedChanges && pomodoroTimer.state.phase != .focus
+    }
+
     func popoverContentWindow() -> NSWindow? {
         popover.contentViewController?.view.window
     }
@@ -560,10 +568,7 @@ final class PopoverController: NSObject, NSPopoverDelegate {
     }
 
     private func quitApp() {
-        closePopover()
-        closeEventDetailWindow()
-        closeWeatherDetailWindow()
-        closePomodoroStatisticsWindow()
+        // Let applicationShouldTerminate check the live draft before closing its panel.
         NSApp.terminate(nil)
     }
 

@@ -34,6 +34,7 @@ struct CalendarItemComposerView: View {
     let onClose: () -> Void
     let maximumHeight: CGFloat
     let onPreferredHeightChange: ((CGFloat) -> Void)?
+    private let onDraftChange: ((Bool) -> Void)?
 
     @State private var selectedKind: CalendarItemCreationKind
     @State private var title: String = ""
@@ -104,6 +105,7 @@ struct CalendarItemComposerView: View {
         smartEntry: SmartEntryContext? = nil,
         maximumHeight: CGFloat = 700,
         onPreferredHeightChange: ((CGFloat) -> Void)? = nil,
+        onDraftChange: ((Bool) -> Void)? = nil,
         onSaveEvent: @escaping (CalendarEventCreationRequest) throws -> Void,
         onSaveReminder: @escaping (ReminderCreationRequest) throws -> Void,
         onClose: @escaping () -> Void
@@ -116,6 +118,7 @@ struct CalendarItemComposerView: View {
         _showingSmartEntry = State(initialValue: smartEntry?.input != nil)
         self.maximumHeight = maximumHeight
         self.onPreferredHeightChange = onPreferredHeightChange
+        self.onDraftChange = onDraftChange
         self.onSaveEvent = onSaveEvent
         self.onSaveReminder = onSaveReminder
         self.onClose = onClose
@@ -149,6 +152,14 @@ struct CalendarItemComposerView: View {
         _notes = State(initialValue: initialValues.notes)
     }
 
+    private var hasManualChanges: Bool {
+        title != initialValues.title || notes != initialValues.notes
+            || selectedEventCalendarIdentifier != initialValues.eventCalendarIdentifier
+            || selectedReminderCalendarIdentifier != initialValues.reminderCalendarIdentifier
+            || !initialValues.matchesEventSchedule(schedule) || schedule.inputError != nil
+            || !initialValues.matchesReminderSchedule(dueDate: dueDate, includesTime: reminderIncludesTime)
+    }
+
     var body: some View {
         if showingSmartEntry, let smartEntry, case let .create(_, selectedDate, _) = mode {
             SmartEntryPanelView(
@@ -159,6 +170,10 @@ struct CalendarItemComposerView: View {
                 reminderCalendars: reminderCalendars.map(\.calendarIdentifier),
                 maximumHeight: maximumHeight,
                 onPreferredHeightChange: onPreferredHeightChange,
+                onDraftChange: { hasSmartDraft in
+                    // A manual draft can still be waiting behind Smart Entry.
+                    onDraftChange?(hasManualChanges || hasSmartDraft)
+                },
                 onCancel: {
                     if smartEntry.input == nil {
                         showingSmartEntry = false
@@ -170,6 +185,7 @@ struct CalendarItemComposerView: View {
             )
         } else {
             manualComposer
+                .onChange(of: hasManualChanges, initial: true) { _, changed in onDraftChange?(changed) }
         }
     }
 

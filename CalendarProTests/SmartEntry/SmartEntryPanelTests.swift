@@ -302,6 +302,26 @@ final class SmartEntryPanelTests: XCTestCase {
         XCTAssertNotEqual(previous, EventKitSmartEntryCalendarGateway.version(of: reminder))
     }
 
+    func testPanelReportsOnlyUnfinishedInputForUpdateRelaunch() async throws {
+        let model = makePanel(.empty)
+        let panel = NSPanel(
+            contentRect: NSRect(x: 0, y: 0, width: 340, height: 400),
+            styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false
+        )
+        panel.isReleasedWhenClosed = false
+        defer { panel.close() }
+        var hasDraft: Bool?
+        panel.contentViewController = NSHostingController(rootView: SmartEntryPanelView(
+            model: model, maximumHeight: 600, onDraftChange: { hasDraft = $0 }, onPreferredHeightChange: { _ in }
+        ))
+        panel.orderFront(nil)
+        try await waitUntil { hasDraft == false }
+        model.updateInputText(Sample.mixed)
+        try await waitUntil { hasDraft == true }
+        model.updateInputText("")
+        try await waitUntil { hasDraft == false }
+    }
+
     func testNativePanelResizesAndKeepsReviewInsideComposerWidth() async throws {
         let model = makePanel()
         let window = NSPanel(

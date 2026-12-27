@@ -14,9 +14,17 @@
 - 在设置页检查后台刷新成功、使用缓存和失败三种状态都有准确文案，不会把未联网说成“远程数据未更新”。
 - 检查缺失年份会显示“尚未同步”提示，而不是“尚未发布”，且农历与周末仍正常显示。
 - 检查设置页中的地区勾选和节假日集合勾选在重启后仍然生效。
+
+## 应用更新与发布
+
+- 在 `CHANGELOG.md` 对应版本下准备 `### Highlights (en)` 和 `### Highlights (zh-Hans)`。每种语言各写 1–3 条单行要点，数量一致。完整变更记录保留在后面。
+- 推送标签前，在最新的主分支内容上运行 `python3 tools/release_app.py check <版本>`，核对版本比两个源中最新的版本都高，预期构建号为两个源中最大构建号加一。预发布支持 `-alpha.N`、`-beta.N`、`-rc.N`。
+- 按[更新验收步骤](./plans/2026-12-27-app-updates-implementation.md)检查普通更新静默提示、草稿与专注保护、通道切换、失败重试和安装后重启。
 - 推送标签后，如果 GitHub 报告未分配托管构建机且 `build` 没有执行任何步骤，`retry-release-runner` 最多自动重试两次。
 - 如果重试后仍未分配构建机，确认该版本尚未发布且没有正在运行的发布任务，再从 `main` 手动运行 `release-app`，在 `tag` 中填写原标签。
-- 发布后验证 `https://raw.githubusercontent.com/yelog/calendar-pro/main/docs/appcast.xml` 与 `https://raw.githubusercontent.com/yelog/calendar-pro/main/docs/appcast-beta.xml` 可访问，且包含当前版本条目。
+- 确认 Release 的 DMG、同名 `.sha256` 和 `.sparkle-signature` 均可公开下载。工作流需验证下载包的 Sparkle 签名、校验和、包内版本和构建号，再推送更新源。
+- 如果新版 Release 已公开但更新源写入失败，用原标签重试 `release-app` 复用已发布的文件。若仍是草稿，先核对附件和发布状态。遇到校验失败时先排查原因，不覆盖公开附件或手工跳过校验。
+- 发布后验证[稳定源](https://raw.githubusercontent.com/yelog/calendar-pro/main/docs/appcast.xml)和[测试源](https://raw.githubusercontent.com/yelog/calendar-pro/main/docs/appcast-beta.xml)可访问。正式版应出现在两个源，预发布只应出现在测试源。核对摘要、下载 URL、文件大小和构建号。
 - 如果历史版本使用过其他 Sparkle feed 地址，发布后确认旧地址不会返回 `404`；否则需要明确安排一次手动下载安装迁移。
 
 ## MCP Bridge 发布验收

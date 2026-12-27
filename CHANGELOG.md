@@ -7,7 +7,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Highlights (en)
+- Review available updates from Settings without interrupting your work.
+- Keep unfinished drafts and focus sessions safe when an update requests a restart.
+
+### Highlights (zh-Hans)
+- 普通更新只在设置入口显示小圆点，方便时再查看。
+- 有未保存的编辑或正在专注时，更新会暂缓重启。
+
+### Changed
+- See the available version, download size and last successful check in About and Updates. Retry failed checks or open the selected channel on GitHub.
+- Choose whether to download updates in the background and install them on quit.
+
+### Fixed
+- Defer update restarts while editing or focusing, and ask before discarding unsaved changes on quit.
+- Keep build numbers increasing across both update channels and verify the public download before announcing a release.
+
 ## [0.3.9] - 2026-12-26
+
+### Highlights (en)
+- Filter and group reminders alongside the calendar.
+- Compare up to three leave plans and spot scheduling conflicts.
+- Preview Liquid Glass on macOS 26 or later. Classic stays the default.
+
+### Highlights (zh-Hans)
+- 在月历旁筛选和分组查看提醒事项。
+- 同时对比最多三种拼假方案，查看与日程冲突的日期。
+- 在 macOS 26 及以上版本预览 Liquid Glass，默认仍使用经典外观。
 
 ### Added
 - Preview and switch to Liquid Glass on macOS 26 or later. Classic remains the default.

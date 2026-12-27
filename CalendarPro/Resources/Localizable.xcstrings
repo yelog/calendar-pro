@@ -290,6 +290,23 @@
         }
       }
     },
+    "%@, update available" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, update available"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@，有新版本"
+          }
+        }
+      }
+    },
     "%@，%@，%@，%@" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2220,6 +2237,74 @@
         }
       }
     },
+    "Automatic Installation Description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Download in the background and install when you quit Calendar Pro."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在后台下载，退出 Calendar Pro 时安装。"
+          }
+        }
+      }
+    },
+    "Automatic Installation Requires Checks" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn on automatic update checks first."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请先开启自动检查更新。"
+          }
+        }
+      }
+    },
+    "Automatic Update Check Description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check in the background about once a day."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "约每 24 小时在后台检查一次。"
+          }
+        }
+      }
+    },
+    "Automatically Download and Install Updates" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatically download and install updates"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自动下载并安装更新"
+          }
+        }
+      }
+    },
     "Available models" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2391,7 +2476,7 @@
       }
     },
     "Beta" : {
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2403,6 +2488,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "测试版"
+          }
+        }
+      }
+    },
+    "Beta Update Channel Description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Includes prerelease versions, which may be unstable. Switching back to Stable won’t downgrade the app."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "也会收到可能不稳定的预发布版。切回稳定版不会自动降级。"
           }
         }
       }
@@ -2750,6 +2852,23 @@
     "Calendar Pro" : {
 
     },
+    "Calendar Pro is up to date" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calendar Pro is up to date"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已是最新版本"
+          }
+        }
+      }
+    },
     "Calendar Pro test notification" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3006,7 +3125,7 @@
       }
     },
     "Check Automatically for Updates" : {
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3023,7 +3142,7 @@
       }
     },
     "Check for Updates" : {
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3086,6 +3205,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在检查时间冲突…"
+          }
+        }
+      }
+    },
+    "Checking for updates…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Checking for updates…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在检查更新…"
           }
         }
       }
@@ -5215,6 +5351,23 @@
         }
       }
     },
+    "Discard and Quit" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discard and Quit"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "放弃更改并退出"
+          }
+        }
+      }
+    },
     "Discard Changes" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5398,6 +5551,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "仅圆点"
+          }
+        }
+      }
+    },
+    "Download Stable on GitHub" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Download Stable on GitHub"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "前往 GitHub 下载稳定版"
           }
         }
       }
@@ -8757,6 +8927,23 @@
         }
       }
     },
+    "Last successful check %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last successful check %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上次成功检查 %@"
+          }
+        }
+      }
+    },
     "Launch" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -11936,6 +12123,23 @@
         }
       }
     },
+    "No compatible update on this channel" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No update on this channel is available for your version of macOS."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此通道暂无适用于当前系统的更新。"
+          }
+        }
+      }
+    },
     "No conflicts" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -12442,6 +12646,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "没有未设日期的提醒事项"
+          }
+        }
+      }
+    },
+    "No update checks yet" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No update checks yet"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚未检查更新"
           }
         }
       }
@@ -14397,6 +14618,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "退出"
+          }
+        }
+      }
+    },
+    "Quit without saving?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quit without saving?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不保存就退出？"
           }
         }
       }
@@ -17087,6 +17325,23 @@
         }
       }
     },
+    "Skipped version %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skipped version %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已跳过版本 %@"
+          }
+        }
+      }
+    },
     "Slight rain" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -17258,7 +17513,7 @@
       }
     },
     "Stable" : {
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -19569,6 +19824,23 @@
         }
       }
     },
+    "Unsaved edits will be lost. Saved items won’t be affected." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unsaved edits will be lost. Saved items won’t be affected."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未保存的更改将会丢失，已保存的内容不受影响。"
+          }
+        }
+      }
+    },
     "Untitled" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -19655,7 +19927,7 @@
       }
     },
     "Update Channel" : {
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -19671,25 +19943,42 @@
         }
       }
     },
-    "Update Channel Description" : {
-      "extractionState" : "stale",
+    "Update Channel Busy" : {
+      "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Stable only receives official releases. Beta also receives prerelease updates."
+            "value" : "Finish or skip the pending update before switching channels."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "稳定版仅接收正式发布；切换到测试版后，会接收预发布更新。"
+            "value" : "请先完成或跳过当前更新，再切换通道。"
+          }
+        }
+      }
+    },
+    "Update Channel Description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only official releases. Switching back to Stable won’t downgrade the app."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅接收正式版。切回稳定版不会自动降级。"
           }
         }
       }
     },
     "Update Check Failed" : {
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -19722,6 +20011,74 @@
         }
       }
     },
+    "Update Installation Failed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t install the update"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "安装更新失败"
+          }
+        }
+      }
+    },
+    "Update Relaunch Deferred" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Update postponed"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂缓安装更新"
+          }
+        }
+      }
+    },
+    "Update Relaunch Deferred Description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finish editing or end your focus session, then retry in About and Updates. The prepared update may also install when you quit."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请完成编辑或结束专注后，到“关于与更新”重试。退出应用时也可能安装已准备好的更新。"
+          }
+        }
+      }
+    },
+    "Update Relaunch Deferred Inline" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restart postponed. Finish editing or end your focus session, then retry. The update may install on quit."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已暂缓重启。请完成编辑或结束专注后重试，退出时也可能安装此更新。"
+          }
+        }
+      }
+    },
     "Updated %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -19740,7 +20097,7 @@
       }
     },
     "Updates" : {
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -20096,6 +20453,40 @@
         }
       }
     },
+    "Version %@ is available" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Version %@ is available"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "发现新版本 %@"
+          }
+        }
+      }
+    },
+    "Version %@ will install on quit" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Version %@ will install when you quit"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "退出时将安装版本 %@"
+          }
+        }
+      }
+    },
     "Version and Updates" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -20126,6 +20517,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "查看提醒设置"
+          }
+        }
+      }
+    },
+    "View Beta Releases on GitHub" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "View Beta Releases on GitHub"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "前往 GitHub 查看测试版"
           }
         }
       }
@@ -20228,6 +20636,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "查看统计"
+          }
+        }
+      }
+    },
+    "View Update" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "View Update"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看更新"
           }
         }
       }

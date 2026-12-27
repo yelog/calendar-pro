@@ -32,6 +32,38 @@ final class EventDetailWindowSizingTests: XCTestCase {
 
 @MainActor
 final class EventPanelLayoutTests: XCTestCase {
+    func testUpdateRelaunchProtectsPastedInputAndReleasesClosedDraft() async throws {
+        let suite = "EditorDraftTests-\(UUID())"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let settings = SettingsStore(userDefaults: defaults, smartEntryKeychain: InMemorySmartEntryKeychain())
+        let controller = EventDetailWindowController(settingsStore: settings, activateApplication: {})
+        defer { controller.close() }
+        controller.showComposer(
+            kind: .event, selectedDate: Date(timeIntervalSince1970: 1_800), initialTimeRange: nil,
+            smartEntry: SmartEntryContext(
+                input: .text("Project review"), eventService: EventService(), settings: settings,
+                onDataChanged: {}, onLocateDate: { _ in }
+            ),
+            eventCalendars: [], reminderCalendars: [], anchoredTo: nil,
+            onSaveEvent: { _ in }, onSaveReminder: { _ in }, onClose: {}
+        )
+        let deadline = ContinuousClock.now + .seconds(2)
+        while !controller.hasUnsavedChanges, ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        XCTAssertTrue(controller.hasUnsavedChanges)
+        controller.close()
+        XCTAssertFalse(controller.hasUnsavedChanges)
+
+        controller.showEditor(
+            mode: .editEvent(makeEvent(notes: "Already saved")), eventCalendars: [], reminderCalendars: [],
+            anchoredTo: nil, onSaveEvent: { _ in }, onSaveReminder: { _ in }, onClose: {}
+        )
+        await Task.yield()
+        XCTAssertFalse(controller.hasUnsavedChanges)
+    }
+
     func testCrossYearComposerFitsBothTimeRowsWithoutScrolling() throws {
         let host = try makeComposerHost(kind: .event, availableHeight: 410)
 

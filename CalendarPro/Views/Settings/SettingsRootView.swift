@@ -89,7 +89,7 @@ struct SettingsSearchResult: Identifiable {
         .init(.mcp, "mcpAccess", "MCP Step Access Title", "AI Agent MCP 服务 访问范围 access permissions"),
         .init(.mcp, "mcpWrite", "MCP Write and Audit", "受控写入 只读 删除 审计 日志 delete"),
         .init(.mcp, "mcpClients", "MCP Step Agent Title", "客户端配置 Codex Claude Cursor client"),
-        .init(.about, "updates", "Updates", "关于与更新 版本 检查更新 更新通道 测试版 about version beta")
+        .init(.about, "updates", "Updates", "关于与更新 版本 检查更新 自动检查更新 自动下载并安装更新 更新通道 稳定版 测试版 about version check automatic download install channel stable beta")
     ]
 
     static func matching(_ text: String) -> [Self] {
@@ -219,6 +219,7 @@ struct SettingsRootView: View {
     @ObservedObject var pomodoroStatsStore: PomodoroStatsStore
     let shortcutController: GlobalShortcutController
     @ObservedObject var mcpController: MCPController
+    @ObservedObject private var updates = UpdateChecker.shared
     @StateObject private var regionViewModel: RegionSettingsViewModel
     @StateObject private var navigation: SettingsNavigation
     @State private var query = ""
@@ -416,6 +417,8 @@ struct SettingsRootView: View {
     private func sidebarRows(_ items: [SettingsSidebarItem], height: CGFloat) -> some View {
         ForEach(items) { item in
             let selected = item == selectedItem
+            let hasUpdate = item == .about && updates.hasUnreadUpdate
+            let label = hasUpdate ? LF("%@, update available", item.title) : item.title
             Button {
                 searchFocused = false
                 navigation.select(item)
@@ -427,6 +430,14 @@ struct SettingsRootView: View {
                         .frame(width: 20, height: 20)
                         .background((selected ? Color.white.opacity(0.18) : item.label.color).gradient,
                                     in: RoundedRectangle(cornerRadius: 5))
+                        .overlay(alignment: .topTrailing) {
+                            if hasUpdate {
+                                Circle()
+                                    .fill(selected ? Color.white : .accentColor)
+                                    .frame(width: 7, height: 7)
+                                    .offset(x: 2, y: -2)
+                            }
+                        }
                         .accessibilityHidden(true)
                     Text(item.title)
                         .lineLimit(2)
@@ -441,9 +452,10 @@ struct SettingsRootView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .accessibilityLabel(label)
             .accessibilityAddTraits(selected ? .isSelected : [])
             .accessibilityIdentifier("settings-\(item.rawValue)")
-            .help(item.title)
+            .help(label)
             .id(item)
         }
     }

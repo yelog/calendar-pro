@@ -11,13 +11,20 @@ struct SmartEntryPanelView: View {
     @FocusState private var inputFocused: Bool
     private let maximumHeight: CGFloat
     private let onPreferredHeightChange: ((CGFloat) -> Void)?
+    private let onDraftChange: ((Bool) -> Void)?
     private let returnsToComposer: Bool
 
-    init(model: SmartEntryPanelModel, maximumHeight: CGFloat, onPreferredHeightChange: @escaping (CGFloat) -> Void) {
+    init(
+        model: SmartEntryPanelModel,
+        maximumHeight: CGFloat,
+        onDraftChange: ((Bool) -> Void)? = nil,
+        onPreferredHeightChange: @escaping (CGFloat) -> Void
+    ) {
         _model = StateObject(wrappedValue: model)
         settings = model.settingsStore.smartEntry
         self.maximumHeight = maximumHeight
         self.onPreferredHeightChange = onPreferredHeightChange
+        self.onDraftChange = onDraftChange
         returnsToComposer = false
     }
 
@@ -29,11 +36,13 @@ struct SmartEntryPanelView: View {
         reminderCalendars: [String],
         maximumHeight: CGFloat,
         onPreferredHeightChange: ((CGFloat) -> Void)?,
+        onDraftChange: ((Bool) -> Void)? = nil,
         onCancel: @escaping () -> Void,
         onFinish: @escaping () -> Void
     ) {
         self.maximumHeight = maximumHeight
         self.onPreferredHeightChange = onPreferredHeightChange
+        self.onDraftChange = onDraftChange
         returnsToComposer = context.input == nil
         settings = context.settings.smartEntry
         _model = StateObject(wrappedValue: SmartEntryPanelModel(
@@ -69,6 +78,9 @@ struct SmartEntryPanelView: View {
         .environment(\.timeZone, model.calendar.timeZone)
         .environment(\.locale, AppLocalization.locale)
         .onAppear { model.start() }
+        .onChange(of: model.hasUnfinishedContent || busy, initial: true) { _, changed in
+            onDraftChange?(changed)
+        }
         .onDisappear { model.endSession() }
         .onChange(of: settings.provider, initial: true) { _, _ in updateAvailability() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in

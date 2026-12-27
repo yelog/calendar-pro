@@ -140,6 +140,34 @@ final class PopoverControllerTests: XCTestCase {
         controller.closePopover()
     }
 
+    func testUpdateRelaunchWaitsForChangesAndFocusButAllowsAnUntouchedEditor() {
+        let presenter = FakeEventDetailWindowPresenter()
+        let timer = PomodoroTimerController(startsTimer: false)
+        let controller = makeController(
+            name: #function, popover: FakePopover(), interactionMonitor: FakePopoverInteractionMonitor(),
+            eventDetailPresenter: presenter, pomodoroEnabled: true, pomodoroTimer: timer
+        )
+        controller.showItemEditor(
+            mode: .editEvent(makeEvent()), eventCalendars: [], reminderCalendars: [],
+            onSaveEvent: { _ in }, onSaveReminder: { _ in }, onClose: {}
+        )
+        XCTAssertTrue(controller.canRelaunchForUpdate)
+        presenter.hasUnsavedChanges = true
+        XCTAssertFalse(controller.canRelaunchForUpdate)
+        XCTAssertEqual(presenter.closeCallCount, 0)
+        presenter.hasUnsavedChanges = false
+        XCTAssertTrue(controller.canRelaunchForUpdate)
+
+        timer.startFocus()
+        XCTAssertFalse(controller.canRelaunchForUpdate)
+        XCTAssertFalse(controller.hasUnsavedChanges)
+        timer.pause()
+        XCTAssertFalse(controller.canRelaunchForUpdate)
+        timer.skip()
+        XCTAssertTrue(controller.canRelaunchForUpdate)
+        timer.end()
+    }
+
     func testCloseEventDetailWindowIsSafeWhenNothingIsShown() {
         let presenter = FakeEventDetailWindowPresenter()
         let controller = makeController(
@@ -407,7 +435,8 @@ final class PopoverControllerTests: XCTestCase {
         toolWindowPresenter: CalendarToolWindowPresenting = CalendarToolWindowController(),
         timeRefreshCoordinator: TimeRefreshCoordinator = TimeRefreshCoordinator(),
         viewModel: CalendarPopoverViewModel? = nil,
-        pomodoroEnabled: Bool = false
+        pomodoroEnabled: Bool = false,
+        pomodoroTimer: PomodoroTimerController = PomodoroTimerController()
     ) -> PopoverController {
         let userDefaults = UserDefaults(suiteName: name)!
         userDefaults.removePersistentDomain(forName: name)
@@ -422,6 +451,7 @@ final class PopoverControllerTests: XCTestCase {
             eventDetailPresenter: eventDetailPresenter,
             toolWindowPresenter: toolWindowPresenter,
             timeRefreshCoordinator: timeRefreshCoordinator,
+            pomodoroTimer: pomodoroTimer,
             viewModel: viewModel ?? CalendarPopoverViewModel()
         )
     }
@@ -567,6 +597,7 @@ private final class FakeEventMonitorInstaller: EventMonitorInstalling {
 
 @MainActor
 private final class FakeEventDetailWindowPresenter: EventDetailWindowPresenting {
+    var hasUnsavedChanges = false
     private(set) var closeCallCount = 0
     private(set) var showCallCount = 0
     private(set) var lastEvent: EKEvent?

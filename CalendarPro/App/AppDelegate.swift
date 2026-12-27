@@ -57,6 +57,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         false
     }
 
+    private var hasSettingsDraft: Bool {
+        smartEntrySettingsSession?.hasDraft == true
+            || (settingsWindow?.firstResponder as? NSTextInputClient)?.hasMarkedText() == true
+    }
+
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        // Sparkle can also finish a prepared update on a normal quit. Recheck here
+        // in case editing started after the installer requested a relaunch.
+        guard statusBarController?.popoverController.hasUnsavedChanges == true || hasSettingsDraft else {
+            return .terminateNow
+        }
+
+        let alert = NSAlert()
+        alert.messageText = L("Quit without saving?")
+        alert.informativeText = L("Unsaved edits will be lost. Saved items won’t be affected.")
+        alert.addButton(withTitle: L("Keep Editing"))
+        alert.addButton(withTitle: L("Discard and Quit")).hasDestructiveAction = true
+        return alert.runModal() == .alertSecondButtonReturn ? .terminateNow : .terminateCancel
+    }
+
     func applicationWillFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(isUITestPopoverMode ? .regular : .accessory)
     }
@@ -65,6 +85,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         eventService.checkAuthorizationStatus()
         mcpController.refresh()
         if isUITestPopoverMode {
+            UpdateChecker.shared.configureForUITests(environment: ProcessInfo.processInfo.environment)
             presentUITestWindow()
             return
         } else {
@@ -79,7 +100,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             shortcutController.start()
         }
 
-        // 初始化 Sparkle 自动更新
+        UpdateChecker.shared.canRelaunch = { [weak self] in
+            guard let self else { return false }
+            return !self.hasSettingsDraft && self.statusBarController?.popoverController.canRelaunchForUpdate == true
+        }
         UpdateChecker.shared.initialize()
 
         if let client = HolidayFeedClient.configuredClient() {

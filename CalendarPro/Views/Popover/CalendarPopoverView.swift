@@ -38,6 +38,33 @@ enum CalendarPopoverEventCountFormatter {
     }
 }
 
+private struct CalendarSettingsButton: View {
+    @ObservedObject private var updates = UpdateChecker.shared
+
+    var body: some View {
+        let label = updates.hasUnreadUpdate ? LF("%@, update available", L("Settings")) : L("Settings")
+        Button {
+            NSApp.sendAction(#selector(AppDelegate.openSettings), to: nil, from: nil)
+        } label: {
+            Image(systemName: "gearshape")
+                .frame(width: 24, height: 24)
+                .overlay(alignment: .topTrailing) {
+                    if updates.hasUnreadUpdate {
+                        Circle()
+                            .fill(Color.accentColor)
+                            .frame(width: 7, height: 7)
+                            .accessibilityHidden(true)
+                    }
+                }
+                .contentShape(Rectangle())
+        }
+        .accessibilityLabel(label)
+        .help(label)
+        .keyboardShortcut(",", modifiers: .command)
+        .accessibilityIdentifier("calendar-popover-settings")
+    }
+}
+
 struct CalendarPopoverView: View {
     @Environment(\.calendar) private var calendar
     @Environment(\.usesLiquidGlass) private var usesLiquidGlass
@@ -438,17 +465,7 @@ struct CalendarPopoverView: View {
 
     private var displayControls: some View {
         HStack(spacing: usesLiquidGlass ? 6 : 12) {
-            Button {
-                NSApp.sendAction(#selector(AppDelegate.openSettings), to: nil, from: nil)
-            } label: {
-                Image(systemName: "gearshape")
-                    .frame(width: 24, height: 24)
-                    .contentShape(Rectangle())
-            }
-            .accessibilityLabel(L("Settings"))
-            .help(L("Settings"))
-            .keyboardShortcut(",", modifiers: .command)
-            .accessibilityIdentifier("calendar-popover-settings")
+            CalendarSettingsButton()
 
             Menu {
                 if LocaleFeatureAvailability.showLunarFeatures {

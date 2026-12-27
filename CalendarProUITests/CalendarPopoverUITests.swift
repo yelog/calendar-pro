@@ -368,6 +368,131 @@ final class CalendarPopoverUITests: XCTestCase {
     }
 
     @MainActor
+    func testAvailableUpdateMarksSettingsAndOffersReview() throws {
+        let suite = "AvailableUpdateUITests-\(UUID())"
+        let app = XCUIApplication(url: try applicationURL())
+        defer {
+            app.terminate()
+            UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite)
+        }
+        try launchApplication(app, environment: [
+            "CALENDAR_PRO_UI_TEST_DEFAULTS_SUITE": suite,
+            "CALENDAR_PRO_UI_TEST_UPDATE_SCENARIO": "available"
+        ])
+        let gear = app.buttons["calendar-popover-settings"]
+        XCTAssertTrue(gear.waitForExistence(timeout: 5))
+        XCTAssertEqual(gear.label, "设置，有新版本")
+        app.typeKey(",", modifierFlags: .command)
+
+        let settings = app.windows["设置"]
+        XCTAssertTrue(settings.waitForExistence(timeout: 5))
+        let about = settings.buttons["settings-about"]
+        XCTAssertTrue(about.waitForExistence(timeout: 5))
+        XCTAssertEqual(about.label, "关于与更新，有新版本")
+        about.click()
+        let review = settings.buttons["settings-check-updates"]
+        XCTAssertTrue(review.waitForExistence(timeout: 5))
+        XCTAssertEqual(review.label, "查看更新")
+        let status = settings.staticTexts["settings-update-status"]
+        XCTAssertTrue(status.exists)
+        XCTAssertTrue((status.value as? String ?? status.label).contains("发现新版本 0.3.10"))
+        XCTAssertFalse(settings.links["settings-update-download"].exists)
+        attachScreenshot(of: settings, name: "settings-update-available")
+        app.activate()
+        XCTAssertTrue(review.wait(for: \.isHittable, toEqual: true, timeout: 5))
+        review.click()
+        XCTAssertTrue(about.wait(for: \.label, toEqual: "关于与更新", timeout: 3))
+        XCTAssertEqual(gear.label, "设置")
+        XCTAssertTrue(status.exists)
+    }
+
+    @MainActor
+    func testFailedUpdateOffersDownloadAndRetry() throws {
+        let suite = "FailedUpdateUITests-\(UUID())"
+        let app = XCUIApplication(url: try applicationURL())
+        defer {
+            app.terminate()
+            UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite)
+        }
+        try launchApplication(app, environment: [
+            "CALENDAR_PRO_UI_TEST_DEFAULTS_SUITE": suite,
+            "CALENDAR_PRO_UI_TEST_UPDATE_SCENARIO": "failed"
+        ])
+        let gear = app.buttons["calendar-popover-settings"]
+        XCTAssertTrue(gear.waitForExistence(timeout: 5))
+        XCTAssertEqual(gear.label, "设置")
+        gear.click()
+
+        let settings = app.windows["设置"]
+        let about = settings.buttons["settings-about"]
+        XCTAssertTrue(about.waitForExistence(timeout: 5))
+        about.click()
+        let download = settings.links["settings-update-download"]
+        XCTAssertTrue(download.waitForExistence(timeout: 5))
+        let status = settings.staticTexts["settings-update-status"]
+        XCTAssertEqual(status.value as? String ?? status.label, "检查更新失败")
+        let retry = settings.buttons["settings-check-updates"]
+        XCTAssertEqual(retry.label, "重试")
+        attachScreenshot(of: settings, name: "settings-update-failed")
+        app.activate()
+        XCTAssertTrue(retry.wait(for: \.isHittable, toEqual: true, timeout: 5))
+        retry.click()
+        XCTAssertTrue(settings.staticTexts["settings-update-last-success"].waitForExistence(timeout: 3))
+        XCTAssertEqual(status.value as? String ?? status.label, "已是最新版本")
+        XCTAssertFalse(download.exists)
+        XCTAssertEqual(retry.label, "检查更新")
+    }
+
+    @MainActor
+    func testUpdatePreferencesRespectAutomaticChecksAndResetChannelStatus() throws {
+        let suite = "UpdatePreferencesUITests-\(UUID())"
+        let app = XCUIApplication(url: try applicationURL())
+        defer {
+            app.terminate()
+            UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite)
+        }
+        try launchApplication(app, environment: [
+            "CALENDAR_PRO_UI_TEST_DEFAULTS_SUITE": suite,
+            "CALENDAR_PRO_UI_TEST_UPDATE_SCENARIO": "failed"
+        ])
+        let gear = app.buttons["calendar-popover-settings"]
+        XCTAssertTrue(gear.waitForExistence(timeout: 5))
+        gear.click()
+        let settings = app.windows["设置"]
+        let about = settings.buttons["settings-about"]
+        XCTAssertTrue(about.waitForExistence(timeout: 5))
+        about.click()
+
+        let controls = settings.descendants(matching: .any)
+        let check = controls["settings-auto-check-updates"]
+        let install = controls["settings-auto-install-updates"]
+        XCTAssertTrue(check.waitForExistence(timeout: 5))
+        XCTAssertTrue(settings.staticTexts["在后台下载，退出 Calendar Pro 时安装。"].exists)
+        XCTAssertTrue(install.isEnabled)
+        XCTAssertEqual(install.value as? Int, 0)
+        install.click()
+        XCTAssertEqual(install.value as? Int, 1)
+        check.click()
+        XCTAssertTrue(install.wait(for: \.isEnabled, toEqual: false, timeout: 3))
+        XCTAssertTrue(settings.staticTexts["请先开启自动检查更新。"].waitForExistence(timeout: 3))
+        XCTAssertTrue(settings.buttons["settings-check-updates"].isEnabled)
+
+        let channel = controls["settings-update-channel"]
+        XCTAssertEqual(channel.radioButtons["稳定版"].value as? Int, 1)
+        let beta = channel.radioButtons["测试版"]
+        XCTAssertTrue(beta.wait(for: \.isHittable, toEqual: true, timeout: 3))
+        beta.click()
+        XCTAssertEqual(channel.radioButtons["测试版"].value as? Int, 1)
+        XCTAssertTrue(settings.links["settings-update-download"].waitForNonExistence(timeout: 3))
+        let status = settings.staticTexts["settings-update-status"]
+        XCTAssertEqual(status.value as? String ?? status.label, "尚未检查更新")
+        XCTAssertTrue(settings.staticTexts.matching(NSPredicate(format: "value CONTAINS '预发布版'")).firstMatch.exists)
+        XCTAssertEqual(settings.buttons["settings-check-updates"].label, "检查更新")
+        check.click()
+        XCTAssertTrue(install.wait(for: \.isEnabled, toEqual: true, timeout: 3))
+    }
+
+    @MainActor
     func testEventAlertSettingsSeparateIndicatorAndNotifications() throws {
         let suite = "EventAlertSettingsUITests-\(UUID())"
         let app = XCUIApplication(url: try applicationURL())

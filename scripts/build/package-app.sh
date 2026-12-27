@@ -36,26 +36,8 @@ verify_bridge_bundle() {
 VERSION="${VERSION:-$(git -C "$REPO_ROOT" describe --tags --abbrev=0 2>/dev/null || echo "0.0.0-dev")}"
 VERSION="${VERSION#v}"  # strip leading 'v'
 
-# Calculate numeric bundle version for Sparkle ordering:
-# - Stable: 1.3.2 -> 13299 (base + 99, higher than any pre-release)
-# - Beta:   1.3.1-beta.3 -> 13103 (base + pre-release number)
-# - Alpha:  1.3.1-alpha.3 -> 13100 (base + 0 offset)
-# - RC:     1.3.1-rc.3 -> 13193 (base + 90 offset)
-BASE_VERSION=$(echo "$VERSION" | sed -E 's/([0-9]+)\.([0-9]+)\.([0-9]+).*/\1\2\3/')
-if [[ "$VERSION" =~ -(alpha|beta|rc)\.?([0-9]+) ]]; then
-    PRERELEASE_TYPE="${BASH_REMATCH[1]}"
-    PRERELEASE_NUM="${BASH_REMATCH[2]:-0}"
-    case "$PRERELEASE_TYPE" in
-        alpha) OFFSET=0 ;;
-        beta)  OFFSET=0 ;;
-        rc)    OFFSET=90 ;;
-        *)     OFFSET=0 ;;
-    esac
-    BUNDLE_VERSION="${BASE_VERSION}$(printf "%02d" $((OFFSET + PRERELEASE_NUM)))"
-else
-    BUNDLE_VERSION="${BASE_VERSION}99"
-fi
-BUNDLE_VERSION=${BUNDLE_VERSION:-1}
+# Release CI reads both feeds from main. Local rebuilds retain their published number.
+BUNDLE_VERSION=$(python3 "$REPO_ROOT/tools/release_app.py" build "$VERSION" --feeds "${APPCAST_DIR:-$REPO_ROOT/docs}")
 
 echo "==> Building $APP_NAME $VERSION (universal binary, CFBundleVersion=$BUNDLE_VERSION)"
 
@@ -67,16 +49,19 @@ mkdir -p "$DIST_DIR"
 ARCHIVE_PATH="$DIST_DIR/$APP_NAME.xcarchive"
 
 # Step 2: Resolve SPM dependencies
-echo "==> Resolving Swift Package dependencies"
-xcodebuild -resolvePackageDependencies \
-    -project "$PROJECT" \
-    -scheme "$SCHEME" 2>&1 | tail -5
+XCODE_ARGS=(-project "$PROJECT" -scheme "$SCHEME")
+if [ -n "${RELEASE_PACKAGES:-}" ]; then
+    # CI already resolved the pinned framework and its matching sign_update executable.
+    XCODE_ARGS+=(-clonedSourcePackagesDirPath "$RELEASE_PACKAGES" -onlyUsePackageVersionsFromResolvedFile)
+else
+    echo "==> Resolving Swift Package dependencies"
+    xcodebuild -resolvePackageDependencies "${XCODE_ARGS[@]}" 2>&1 | tail -5
+fi
 
 # Step 3: Build universal binary via xcodebuild archive
 echo "==> xcodebuild archive (arm64 + x86_64)"
 xcodebuild archive \
-    -project "$PROJECT" \
-    -scheme "$SCHEME" \
+    "${XCODE_ARGS[@]}" \
     -configuration Release \
     -archivePath "$ARCHIVE_PATH" \
     -destination "generic/platform=macOS" \
@@ -94,8 +79,7 @@ if [ ! -d "$ARCHIVE_PATH" ]; then
     echo "ERROR: Archive not found at $ARCHIVE_PATH"
     echo "==> Retrying without xcbeautify..."
     xcodebuild archive \
-        -project "$PROJECT" \
-        -scheme "$SCHEME" \
+        "${XCODE_ARGS[@]}" \
         -configuration Release \
         -archivePath "$ARCHIVE_PATH" \
         -destination "generic/platform=macOS" \
@@ -120,6 +104,11 @@ echo "==> Archive created at $ARCHIVE_PATH"
 
 # Step 4: Inject Sparkle SUPublicEDKey into Info.plist
 PLIST_PATH="$APP_DIR/Contents/Info.plist"
+if [[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$PLIST_PATH")" != "$BUNDLE_VERSION" ||
+      "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$PLIST_PATH")" != "$VERSION" ]]; then
+    echo "ERROR: Archive does not match $VERSION (build $BUNDLE_VERSION)"
+    exit 1
+fi
 echo "==> Injecting SUPublicEDKey into Info.plist"
 /usr/libexec/PlistBuddy -c "Add :SUPublicEDKey string $SU_PUBLIC_ED_KEY" "$PLIST_PATH" 2>/dev/null \
     || /usr/libexec/PlistBuddy -c "Set :SUPublicEDKey $SU_PUBLIC_ED_KEY" "$PLIST_PATH"

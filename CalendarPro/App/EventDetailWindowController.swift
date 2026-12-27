@@ -4,6 +4,8 @@ import EventKit
 
 @MainActor
 protocol EventDetailWindowPresenting: AnyObject {
+    var hasUnsavedChanges: Bool { get }
+
     func show(
         event: EKEvent,
         anchoredTo anchorWindow: NSWindow?,
@@ -81,6 +83,11 @@ final class EventDetailWindowController: NSObject, EventDetailWindowPresenting, 
     private let preferredHeightScheduler: ((@escaping @MainActor () -> Void) -> Void)?
     private let setPanelFrame: ((NSPanel, NSRect, Bool) -> Void)?
     private let settingsStore: SettingsStore?
+
+    var hasUnsavedChanges: Bool {
+        guard panelMode == .composer, let panel else { return false }
+        return panel.isDocumentEdited || (panel.firstResponder as? NSTextInputClient)?.hasMarkedText() == true
+    }
 
     init(
         settingsStore: SettingsStore? = nil,
@@ -200,6 +207,7 @@ final class EventDetailWindowController: NSObject, EventDetailWindowPresenting, 
                 smartEntry: smartEntry,
                 maximumHeight: maximumHeight,
                 onPreferredHeightChange: preferredHeightCallback,
+                onDraftChange: { [weak panel] in panel?.isDocumentEdited = $0 },
                 onSaveEvent: onSaveEvent,
                 onSaveReminder: onSaveReminder
             ) { [weak self] in
@@ -240,6 +248,7 @@ final class EventDetailWindowController: NSObject, EventDetailWindowPresenting, 
                 settingsStore: settingsStore,
                 maximumHeight: maximumHeight,
                 onPreferredHeightChange: preferredHeightCallback,
+                onDraftChange: { [weak panel] in panel?.isDocumentEdited = $0 },
                 onSaveEvent: onSaveEvent,
                 onSaveReminder: onSaveReminder
             ) { [weak self] in
