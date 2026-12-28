@@ -19,7 +19,7 @@
 
 先在实现前明确需要满足：
 - 设置窗口 style mask 含 `.resizable`
-- 窗口已存在时再次打开会重新定位
+- 从其他窗口唤回设置时重新定位，已在前台或正在显示附属弹窗时保持原位
 - 目标屏幕不再依赖 `NSScreen.main`
 
 **Step 2: Run build to capture current baseline**
@@ -98,7 +98,9 @@ git commit -m "feat(settings): adapt settings layout to window resizing"
 - 设置窗口可拉伸
 - 关闭重开后尺寸保留
 - 在扩展屏上打开时出现在当前屏幕中间
-- 再次打开已存在窗口时也能回到当前屏幕中间
+- 从其他窗口唤回设置时，原窗口回到当前屏幕中间，搜索词和当前页面保留
+- 拖动设置窗口后展开应用菜单，确认「设置…」置灰，按 `⌘,` 不移动窗口。打开未保存配置的确认弹窗时，命令仍置灰
+- 在「关于」窗口切换到前台后，确认命令可用。将系统菜单和应用内语言分别设为英文、中文，再交换两者，检查菜单和窗口标题各自使用对应的语言
 - `General` 与 `MenuBar` 页在最小尺寸下无重叠
 
 **Step 2: Run build verification**

@@ -384,15 +384,18 @@ final class CalendarPopoverUITests: XCTestCase {
     @MainActor
     func testSettingsMenuReusesExistingWindow() throws {
         try assertSettingsWindowReused { app in
-            let menu = app.menuBars.firstMatch.menuBarItems.matching(
-                NSPredicate(format: "title BEGINSWITH[c] 'Calendar'")
-            ).firstMatch
-            XCTAssertTrue(menu.waitForExistence(timeout: 3))
-            menu.click()
-            let items = menu.menuItems.matching(NSPredicate(format: "title IN %@", ["Settings…", "设置…"]))
-            XCTAssertTrue(items.firstMatch.waitForExistence(timeout: 3))
-            XCTAssertEqual(items.count, 1)
-            items.firstMatch.click()
+            let current = openSettingsMenuItem(in: app)
+            XCTAssertFalse(current.isEnabled)
+            XCTAssertEqual(current.title, "Settings…")
+            app.typeKey(.escape, modifierFlags: [])
+
+            // Give the existing calendar window focus without closing Settings.
+            let windows = app.menuBars.firstMatch.menuBarItems["Window"]
+            windows.click()
+            windows.menuItems["Calendar Pro"].click()
+            let available = openSettingsMenuItem(in: app)
+            XCTAssertTrue(available.isEnabled)
+            available.click()
         }
     }
 
@@ -404,6 +407,77 @@ final class CalendarPopoverUITests: XCTestCase {
     }
 
     @MainActor
+    func testSettingsMenuUsesSystemLanguageWhenAppLanguageDiffers() throws {
+        let suite = "SettingsLanguageUITests-\(UUID())"
+        let app = XCUIApplication(url: try applicationURL())
+        defer {
+            app.terminate()
+            UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite)
+        }
+        try launchApplication(
+            app, environment: ["CALENDAR_PRO_UI_TEST_DEFAULTS_SUITE": suite],
+            appLanguage: "english", systemLanguage: "zh-Hans"
+        )
+        XCTAssertTrue(app.buttons["calendar-popover-settings"].waitForExistence(timeout: 5))
+        let item = openSettingsMenuItem(in: app)
+        XCTAssertEqual(item.title, "设置…")
+        XCTAssertTrue(item.isEnabled)
+        item.click()
+        XCTAssertTrue(app.windows["Settings"].textFields["settings-search"].waitForExistence(timeout: 5))
+        XCTAssertFalse(openSettingsMenuItem(in: app).isEnabled)
+        app.typeKey(.escape, modifierFlags: [])
+    }
+
+    @MainActor
+    func testSettingsMenuStaysDisabledDuringCloseConfirmation() throws {
+        let suite = "SettingsSheetUITests-\(UUID())"
+        let app = XCUIApplication(url: try applicationURL())
+        defer {
+            app.terminate()
+            UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite)
+        }
+        try launchApplication(app, environment: ["CALENDAR_PRO_UI_TEST_DEFAULTS_SUITE": suite])
+        let gear = app.buttons["calendar-popover-settings"]
+        XCTAssertTrue(gear.waitForExistence(timeout: 5))
+        gear.click()
+        let settings = app.windows["设置"]
+        let smart = settings.buttons["settings-smart"]
+        XCTAssertTrue(smart.waitForExistence(timeout: 5))
+        smart.click()
+        let provider = settings.descendants(matching: .any)["smart-entry-provider"]
+        provider.radioButtons.element(boundBy: 2).click()
+        let endpoint = settings.textFields["smart-entry-endpoint"]
+        XCTAssertTrue(endpoint.waitForExistence(timeout: 3))
+        endpoint.click()
+        endpoint.typeText("https://example.com/v1")
+        settings.buttons[XCUIIdentifierCloseWindow].click()
+        let keepEditing = app.buttons["继续编辑"]
+        XCTAssertTrue(keepEditing.waitForExistence(timeout: 3))
+        XCTAssertFalse(openSettingsMenuItem(in: app).isEnabled)
+        app.typeKey(.escape, modifierFlags: [])
+        app.typeKey(",", modifierFlags: .command)
+        XCTAssertTrue(keepEditing.isHittable)
+        keepEditing.click()
+        XCTAssertTrue(keepEditing.waitForNonExistence(timeout: 3))
+        XCTAssertEqual(endpoint.value as? String, "https://example.com/v1")
+        XCTAssertFalse(openSettingsMenuItem(in: app).isEnabled)
+        app.typeKey(.escape, modifierFlags: [])
+    }
+
+    @MainActor
+    private func openSettingsMenuItem(in app: XCUIApplication) -> XCUIElement {
+        let menu = app.menuBars.firstMatch.menuBarItems.matching(
+            NSPredicate(format: "title BEGINSWITH[c] 'Calendar'")
+        ).firstMatch
+        XCTAssertTrue(menu.waitForExistence(timeout: 3))
+        menu.click()
+        let items = menu.menuItems.matching(NSPredicate(format: "title IN %@", ["Settings…", "设置…"]))
+        XCTAssertTrue(items.firstMatch.waitForExistence(timeout: 3))
+        XCTAssertEqual(items.count, 1)
+        return items.firstMatch
+    }
+
+    @MainActor
     private func assertSettingsWindowReused(reopen: (XCUIApplication) -> Void) throws {
         let suite = "SettingsReopenUITests-\(UUID())"
         let app = XCUIApplication(url: try applicationURL())
@@ -411,7 +485,7 @@ final class CalendarPopoverUITests: XCTestCase {
             app.terminate()
             UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite)
         }
-        try launchApplication(app, environment: ["CALENDAR_PRO_UI_TEST_DEFAULTS_SUITE": suite])
+        try launchApplication(app, environment: ["CALENDAR_PRO_UI_TEST_DEFAULTS_SUITE": suite], systemLanguage: "en")
         let gear = app.buttons["calendar-popover-settings"]
         XCTAssertTrue(gear.waitForExistence(timeout: 5))
         gear.click()
@@ -1369,11 +1443,16 @@ final class CalendarPopoverUITests: XCTestCase {
     private func launchApplication(
         _ app: XCUIApplication,
         environment: [String: String] = [:],
+        appLanguage: String = "simplifiedChinese",
+        systemLanguage: String? = nil,
         initialZone: String? = nil,
         preferences: [String: Any]? = nil
     ) throws {
         try checkIsolatedLaunch(at: applicationURL())
-        app.launchArguments = ["-appLanguage", "simplifiedChinese"]
+        app.launchArguments = ["-appLanguage", appLanguage]
+        if let systemLanguage {
+            app.launchArguments += ["-AppleLanguages", "(\"\(systemLanguage)\")"]
+        }
         if let initialZone {
             app.launchArguments += ["-appTimeZoneIdentifier", initialZone]
         }

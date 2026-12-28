@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 
 @MainActor
-final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, ObservableObject {
     enum SettingsWindowConfiguration {
         static let defaultSize = NSSize(width: 920, height: 640)
         static let minimumSize = NSSize(width: 760, height: 520)
@@ -37,6 +37,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var connectingSource = false
     private var uiTestWindow: NSWindow?
     private var settingsWindow: NSWindow?
+    @Published private(set) var isSettingsCommandDisabled = false
     private var smartEntrySettingsSession: SmartEntrySettingsSession?
     private weak var smartEntryPanelBehindSettings: NSPanel?
     private var holidayFeedRefreshScheduler: HolidayFeedRefreshScheduler?
@@ -150,6 +151,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     @objc func openSmartEntrySettings() {
+        guard settingsWindow?.attachedSheet == nil else { return }
         if let panel = NSApp.keyWindow as? NSPanel, panel.level == .floating {
             smartEntryPanelBehindSettings = panel
             panel.level = .normal
@@ -162,6 +164,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     @objc func openSettings() {
         if let window = settingsWindow {
+            guard !window.isKeyWindow, window.attachedSheet == nil else { return }
             centerSettingsWindowOnCurrentScreen(window)
             presentSettingsWindow(window)
             return
@@ -212,6 +215,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         NSApp.activate(ignoringOtherApps: true)
     }
 
+    func windowDidBecomeKey(_ notification: Notification) {
+        updateSettingsCommand(notification)
+    }
+
+    func windowDidResignKey(_ notification: Notification) {
+        updateSettingsCommand(notification)
+    }
+
+    func windowWillBeginSheet(_ notification: Notification) {
+        updateSettingsCommand(notification)
+    }
+
+    func windowDidEndSheet(_ notification: Notification) {
+        updateSettingsCommand(notification)
+    }
+
+    private func updateSettingsCommand(_ notification: Notification) {
+        guard let window = notification.object as? NSWindow, window === settingsWindow else { return }
+        // The sheet can take key status from its parent before it is fully attached.
+        isSettingsCommandDisabled = notification.name == NSWindow.willBeginSheetNotification
+            || window.isKeyWindow || window.attachedSheet != nil
+    }
+
     func windowShouldClose(_ sender: NSWindow) -> Bool {
         guard sender === settingsWindow else { return true }
         return smartEntrySettingsSession?.shouldClose(sender) ?? true
@@ -221,6 +247,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         guard let window = notification.object as? NSWindow else { return }
 
         if window === settingsWindow {
+            isSettingsCommandDisabled = false
             if let panel = smartEntryPanelBehindSettings, panel.isVisible {
                 panel.level = .floating
                 panel.makeKeyAndOrderFront(nil)
