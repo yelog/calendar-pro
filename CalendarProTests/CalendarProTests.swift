@@ -209,6 +209,8 @@ final class PopoverControllerTests: XCTestCase {
             name: #function, popover: popover, interactionMonitor: monitor,
             eventDetailPresenter: details, toolWindowPresenter: tools, viewModel: viewModel
         )
+        let calendarWindow = try makePopoverWindow(for: popover)
+        defer { calendarWindow.close() }
         controller.toggle(relativeTo: NSButton())
         let list = ReminderListWindowView(
             settingsStore: SettingsStore(userDefaults: try XCTUnwrap(UserDefaults(suiteName: #function))),
@@ -230,15 +232,19 @@ final class PopoverControllerTests: XCTestCase {
             for: reminder, onToggle: { _ in }, onEdit: { _ in }, onDelete: { _ in }, onClose: {}
         )
         XCTAssertTrue(details.lastAnchorWindow === window)
+        XCTAssertEqual(calendarWindow.level, .statusBar)
         controller.showItemEditor(
             mode: .editReminder(reminder), eventCalendars: [], reminderCalendars: [],
             onSaveEvent: { _ in }, onSaveReminder: { _ in }, onClose: {}
         )
         XCTAssertTrue(details.lastAnchorWindow === window)
+        XCTAssertEqual(calendarWindow.level, .normal)
+        XCTAssertEqual(window.level, .floating)
         monitor.triggerInteraction()
         XCTAssertTrue(controller.isShown)
         XCTAssertTrue(controller.isComposerPresented)
         details.lastOnClose?()
+        XCTAssertEqual(calendarWindow.level, .statusBar)
         XCTAssertEqual(popover.behavior, .applicationDefined)
         XCTAssertTrue(tools.reminderListWindow === window)
         controller.showItemComposer(
@@ -246,7 +252,9 @@ final class PopoverControllerTests: XCTestCase {
             eventCalendars: [], reminderCalendars: [], onSaveEvent: { _ in }, onSaveReminder: { _ in }, onClose: {}
         )
         XCTAssertTrue(details.lastAnchorWindow === window)
+        XCTAssertEqual(calendarWindow.level, .normal)
         details.lastOnClose?()
+        XCTAssertEqual(calendarWindow.level, .statusBar)
         monitor.triggerInteraction()
         XCTAssertFalse(controller.isShown)
         XCTAssertNil(tools.reminderListWindow)
@@ -255,7 +263,7 @@ final class PopoverControllerTests: XCTestCase {
         XCTAssertEqual(popover.behavior, .transient)
     }
 
-    func testShowingComposerSuspendsTransientPopoverUntilComposerCloses() {
+    func testShowingComposerSuspendsTransientPopoverUntilComposerCloses() throws {
         let popover = FakePopover()
         let presenter = FakeEventDetailWindowPresenter()
         let controller = makeController(
@@ -264,6 +272,8 @@ final class PopoverControllerTests: XCTestCase {
             interactionMonitor: FakePopoverInteractionMonitor(),
             eventDetailPresenter: presenter
         )
+        let window = try makePopoverWindow(for: popover)
+        defer { window.close() }
 
         controller.showItemComposer(
             kind: .event,
@@ -277,10 +287,41 @@ final class PopoverControllerTests: XCTestCase {
         )
 
         XCTAssertEqual(popover.behavior, .applicationDefined)
+        XCTAssertEqual(window.level, .normal)
 
         presenter.lastOnClose?()
 
         XCTAssertEqual(popover.behavior, .transient)
+        XCTAssertEqual(window.level, .statusBar)
+    }
+
+    func testLatePopoverPresentationLowersWindowAndRestoresOriginalLevelOnDismissal() throws {
+        let popover = NSPopover()
+        let presenter = FakeEventDetailWindowPresenter()
+        let controller = makeController(
+            name: #function, popover: popover, interactionMonitor: FakePopoverInteractionMonitor(),
+            eventDetailPresenter: presenter
+        )
+        controller.showItemComposer(
+            kind: .reminder, selectedDate: Date(), initialTimeRange: nil,
+            eventCalendars: [], reminderCalendars: [], onSaveEvent: { _ in }, onSaveReminder: { _ in }, onClose: {}
+        )
+        XCTAssertNil(presenter.lastAnchorWindow)
+
+        let window = try makePopoverWindow(for: popover, level: .floating)
+        defer { window.close() }
+        let didShow = Notification(name: NSPopover.didShowNotification, object: popover)
+        controller.popoverDidShow(didShow)
+        XCTAssertEqual(window.level, .normal)
+        controller.popoverDidShow(didShow)
+
+        // By the time didClose arrives the content can already be detached.
+        window.contentViewController = nil
+        controller.popoverDidClose(Notification(name: NSPopover.didCloseNotification, object: popover))
+        XCTAssertEqual(window.level, .floating)
+        XCTAssertFalse(controller.isComposerPresented)
+        presenter.lastOnClose?()
+        XCTAssertEqual(window.level, .floating)
     }
 
     func testComposerKeepsDraftWhenOtherCommandsOrOutsideClicksArrive() {
@@ -338,7 +379,7 @@ final class PopoverControllerTests: XCTestCase {
         XCTAssertEqual(presenter.lastComposerTimeRange, timeRange)
     }
 
-    func testShowingEditorSuspendsTransientPopoverUntilEditorCloses() {
+    func testShowingEditorSuspendsTransientPopoverUntilEditorCloses() throws {
         let popover = FakePopover()
         let presenter = FakeEventDetailWindowPresenter()
         let controller = makeController(
@@ -347,12 +388,11 @@ final class PopoverControllerTests: XCTestCase {
             interactionMonitor: FakePopoverInteractionMonitor(),
             eventDetailPresenter: presenter
         )
-        let event = EKEvent(eventStore: EKEventStore())
-        event.startDate = Date()
-        event.endDate = Date()
+        let window = try makePopoverWindow(for: popover, level: .popUpMenu)
+        defer { window.close() }
 
         controller.showItemEditor(
-            mode: .editEvent(event),
+            mode: .editEvent(makeEvent()),
             eventCalendars: [],
             reminderCalendars: [],
             onSaveEvent: { _ in },
@@ -361,10 +401,12 @@ final class PopoverControllerTests: XCTestCase {
         )
 
         XCTAssertEqual(popover.behavior, .applicationDefined)
+        XCTAssertEqual(window.level, .normal)
 
         presenter.lastOnClose?()
 
         XCTAssertEqual(popover.behavior, .transient)
+        XCTAssertEqual(window.level, .popUpMenu)
     }
 
     func testReopenAfterThirtySecondsResetsToToday() {
@@ -425,6 +467,13 @@ final class PopoverControllerTests: XCTestCase {
         XCTAssertTrue(popover.isShown)
         XCTAssertNotNil(viewModel.selectedDate)
         XCTAssertTrue(calendar.isDate(viewModel.selectedDate!, inSameDayAs: currentTime.value))
+    }
+
+    private func makePopoverWindow(for popover: PopoverPresenting, level: NSWindow.Level = .statusBar) throws -> NSWindow {
+        let window = NSWindow(contentViewController: try XCTUnwrap(popover.contentViewController))
+        window.isReleasedWhenClosed = false
+        window.level = level
+        return window
     }
 
     private func makeController(

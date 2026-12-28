@@ -44,6 +44,50 @@ final class CalendarPopoverUITests: XCTestCase {
     }
 
     @MainActor
+    func testComposerTimePickerAcceptsSlotEdgesAndCustomMinutes() throws {
+        let suite = "ComposerTimePickerUITests-\(UUID())"
+        defer { UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite) }
+        let app = XCUIApplication(url: try applicationURL())
+        // Smart Entry uses the same picker without requiring a writable calendar.
+        try launchApplication(app, environment: [
+            "CALENDAR_PRO_UI_TEST_DEFAULTS_SUITE": suite,
+            "CALENDAR_PRO_UI_TEST_NOW": "2026-12-19T04:00:00Z",
+            "CALENDAR_PRO_UI_TEST_PASTE": "12 月 22 日 14:00–15:00 开会"
+        ])
+        XCTAssertTrue(app.buttons["calendar-search"].waitForExistence(timeout: 5))
+        app.typeKey("v", modifierFlags: .command)
+        let analyze = app.buttons["smart-entry-analyze"]
+        XCTAssertTrue(analyze.waitForExistence(timeout: 5))
+        analyze.click()
+
+        let start = app.buttons["开始 14:00"]
+        XCTAssertTrue(start.waitForExistence(timeout: 5))
+        start.click()
+        let slot = app.buttons["14:15"]
+        XCTAssertTrue(slot.wait(for: \.isHittable, toEqual: true, timeout: 3))
+        slot.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).click()
+        let updated = app.buttons["开始 14:15"]
+        XCTAssertTrue(updated.waitForExistence(timeout: 3))
+
+        updated.click()
+        let field = app.textFields.matching(NSPredicate(format: "value == %@", "14:15")).firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 3))
+        field.click()
+        field.typeKey("a", modifierFlags: .command)
+        field.typeText("14:07")
+        let confirm = app.buttons["好"]
+        XCTAssertTrue(confirm.isHittable)
+        confirm.click()
+        XCTAssertTrue(app.buttons["开始 14:07"].waitForExistence(timeout: 3))
+        let close = app.buttons["smart-entry-close"]
+        close.click()
+        let discard = app.buttons["smart-entry-discard"]
+        XCTAssertTrue(discard.waitForExistence(timeout: 3))
+        discard.click()
+        XCTAssertTrue(close.waitForNonExistence(timeout: 3))
+    }
+
+    @MainActor
     func testSmartEntryOpensProviderSettingsAndReturnsWithoutSending() throws {
         let suite = "SmartEntrySettingsUITests-\(UUID())"
         defer { UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite) }

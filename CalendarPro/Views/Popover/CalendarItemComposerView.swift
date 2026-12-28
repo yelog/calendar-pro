@@ -1537,6 +1537,7 @@ struct CalendarComposerTimeButton: View {
                                             RoundedRectangle(cornerRadius: 6, style: .continuous)
                                                 .fill(slot.isSameTime(as: date, calendar: calendar) ? Color.accentColor.opacity(0.18) : Color.clear)
                                         )
+                                        .contentShape(Rectangle())
                                 }
                                 .buttonStyle(.plain)
                                 .id(slot.minutes)

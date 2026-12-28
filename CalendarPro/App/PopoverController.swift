@@ -93,6 +93,11 @@ final class PopoverInteractionMonitor: PopoverInteractionMonitoring {
 
 @MainActor
 final class PopoverController: NSObject, NSPopoverDelegate {
+    private struct LoweredPopover {
+        weak var window: NSWindow?
+        let originalLevel: NSWindow.Level
+    }
+
     private let popover: PopoverPresenting
     private let settingsStore: SettingsStore
     private let eventService: EventService
@@ -107,6 +112,7 @@ final class PopoverController: NSObject, NSPopoverDelegate {
     private let viewModel: CalendarPopoverViewModel
     private var hostingController: PopoverSizingHostingController?
     private(set) var isComposerPresented = false
+    private var loweredPopover: LoweredPopover?
     private let upcomingEventMonitor: UpcomingEventMonitor?
 
     init(
@@ -348,7 +354,12 @@ final class PopoverController: NSObject, NSPopoverDelegate {
             .contentViewController?.view.window else { return }
         popoverWindow.isMovableByWindowBackground = false
         popoverWindow.isMovable = false
-        popoverWindow.makeKey()
+        if isComposerPresented {
+            // Quick creation can open the editor before the popover finishes showing.
+            lowerPopoverForComposer(popoverWindow)
+        } else {
+            popoverWindow.makeKey()
+        }
     }
 
     func popoverDidClose(_ notification: Notification) {
@@ -575,11 +586,31 @@ final class PopoverController: NSObject, NSPopoverDelegate {
     private func suspendTransientPopoverBehaviorForComposer() {
         isComposerPresented = true
         popover.behavior = .applicationDefined
+        if let window = popoverContentWindow() {
+            lowerPopoverForComposer(window)
+        }
+    }
+
+    private func lowerPopoverForComposer(_ window: NSWindow) {
+        // A menu bar popover can sit above the floating editor and cover its date and time pickers.
+        guard window.level.rawValue > NSWindow.Level.normal.rawValue else { return }
+        if loweredPopover?.window !== window {
+            restorePopoverLevel()
+            loweredPopover = LoweredPopover(window: window, originalLevel: window.level)
+        }
+        window.level = .normal
+    }
+
+    private func restorePopoverLevel() {
+        guard let loweredPopover else { return }
+        self.loweredPopover = nil
+        loweredPopover.window?.level = loweredPopover.originalLevel
     }
 
     private func restoreTransientPopoverBehaviorIfNeeded() {
         guard isComposerPresented else { return }
         isComposerPresented = false
+        restorePopoverLevel()
         if let list = toolWindowPresenter.reminderListWindow {
             list.makeKey()
         } else {
