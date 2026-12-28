@@ -111,7 +111,10 @@ final class PopoverController: NSObject, NSPopoverDelegate {
     private let pomodoroStatsStore: PomodoroStatsStore
     private let viewModel: CalendarPopoverViewModel
     private var hostingController: PopoverSizingHostingController?
-    private(set) var isComposerPresented = false
+    var isComposerPresented: Bool { viewModel.isComposerPresented }
+    private var pendingDraftReplacement: (() -> Void)? {
+        didSet { viewModel.isConfirmingDraftReplacement = pendingDraftReplacement != nil }
+    }
     private var loweredPopover: LoweredPopover?
     private let upcomingEventMonitor: UpcomingEventMonitor?
 
@@ -255,6 +258,9 @@ final class PopoverController: NSObject, NSPopoverDelegate {
                         onClose: onClose
                     )
                 },
+                onCollapseComposer: { [weak self] in self?.collapseComposer() },
+                onResumeDraft: { [weak self] in self?.resumeDraft() },
+                onReplaceDraft: { [weak self] in self?.replaceDraft() },
                 onPresentReminderList: { [weak self] view in
                     self?.showReminderList(view)
                 },
@@ -327,17 +333,16 @@ final class PopoverController: NSObject, NSPopoverDelegate {
     }
 
     func closePopover() {
-        guard !isComposerPresented else { return }
         interactionMonitor.stop()
-        closeToolWindow()
-        closeWeatherDetailWindow()
-        closePomodoroStatisticsWindow()
         popover.performClose(nil)
     }
 
     func popoverShouldClose(_ popover: NSPopover) -> Bool {
-        guard !isComposerPresented else { return false }
-        closeEventDetailWindow()
+        if isComposerPresented {
+            collapseComposer(closingPopover: true)
+        } else {
+            closeEventDetailWindow()
+        }
         closeToolWindow()
         closeWeatherDetailWindow()
         closePomodoroStatisticsWindow()
@@ -364,11 +369,13 @@ final class PopoverController: NSObject, NSPopoverDelegate {
 
     func popoverDidClose(_ notification: Notification) {
         interactionMonitor.stop()
+        // AppKit may close the popover directly without asking the delegate first.
+        collapseComposer(closingPopover: true)
+        pendingDraftReplacement = nil
         closeToolWindow()
         upcomingEventMonitor?.clearJoinFeedback()
         upcomingEventMonitor?.clearNotificationEvents()
         viewModel.pendingCreation = nil
-        restoreTransientPopoverBehaviorIfNeeded()
         viewModel.popoverDidClose()
     }
 
@@ -426,28 +433,16 @@ final class PopoverController: NSObject, NSPopoverDelegate {
         onSaveReminder: @escaping (ReminderCreationRequest) throws -> Void,
         onClose: @escaping () -> Void
     ) {
-        guard !isComposerPresented else { return }
-        let anchor = prepareItemWindow()
-        suspendTransientPopoverBehaviorForComposer()
-        eventDetailPresenter.showComposer(
-            kind: kind,
-            selectedDate: selectedDate,
-            initialTimeRange: initialTimeRange,
-            smartEntry: smartEntry,
-            eventCalendars: eventCalendars,
-            reminderCalendars: reminderCalendars,
-            anchoredTo: anchor,
-            onSaveEvent: onSaveEvent,
-            onSaveReminder: onSaveReminder,
-            onClose: { [weak self] in
-                onClose()
-                self?.restoreTransientPopoverBehaviorIfNeeded()
-            }
+        showItemEditor(
+            mode: .create(kind: kind, selectedDate: selectedDate, initialTimeRange: initialTimeRange),
+            smartEntry: smartEntry, eventCalendars: eventCalendars, reminderCalendars: reminderCalendars,
+            onSaveEvent: onSaveEvent, onSaveReminder: onSaveReminder, onClose: onClose
         )
     }
 
     func showItemEditor(
         mode: CalendarItemComposerMode,
+        smartEntry: SmartEntryContext? = nil,
         eventCalendars: [EKCalendar],
         reminderCalendars: [EKCalendar],
         onSaveEvent: @escaping (CalendarEventCreationRequest) throws -> Void,
@@ -455,20 +450,64 @@ final class PopoverController: NSObject, NSPopoverDelegate {
         onClose: @escaping () -> Void
     ) {
         guard !isComposerPresented else { return }
+        if viewModel.suspendedDraft != nil {
+            closeEventDetailWindow()
+            viewModel.page = .calendar
+            viewModel.dismissPicker()
+            pendingDraftReplacement = { [weak self] in
+                self?.showItemEditor(
+                    mode: mode, smartEntry: smartEntry,
+                    eventCalendars: eventCalendars, reminderCalendars: reminderCalendars,
+                    onSaveEvent: onSaveEvent, onSaveReminder: onSaveReminder, onClose: onClose
+                )
+            }
+            return
+        }
         let anchor = prepareItemWindow()
         suspendTransientPopoverBehaviorForComposer()
-        eventDetailPresenter.showEditor(
+        eventDetailPresenter.showComposer(
             mode: mode,
+            smartEntry: smartEntry,
             eventCalendars: eventCalendars,
             reminderCalendars: reminderCalendars,
             anchoredTo: anchor,
             onSaveEvent: onSaveEvent,
             onSaveReminder: onSaveReminder,
+            onCollapse: { [weak self] in self?.collapseComposer() },
             onClose: { [weak self] in
                 onClose()
                 self?.restoreTransientPopoverBehaviorIfNeeded()
             }
         )
+    }
+
+    func collapseComposer(closingPopover: Bool = false) {
+        guard isComposerPresented else { return }
+        let draft = eventDetailPresenter.suspendComposer()
+        restoreTransientPopoverBehaviorIfNeeded(returnFocus: !closingPopover)
+        if let draft {
+            viewModel.suspendedDraft = draft
+            viewModel.clearSelectedEvent()
+        } else {
+            eventDetailPresenter.close()
+        }
+    }
+
+    func resumeDraft() {
+        guard viewModel.suspendedDraft != nil else { return }
+        pendingDraftReplacement = nil
+        viewModel.suspendedDraft = nil
+        let anchor = prepareItemWindow()
+        suspendTransientPopoverBehaviorForComposer()
+        eventDetailPresenter.resumeComposer(anchoredTo: anchor)
+    }
+
+    func replaceDraft() {
+        guard let present = pendingDraftReplacement, viewModel.suspendedDraft != nil else { return }
+        pendingDraftReplacement = nil
+        viewModel.suspendedDraft = nil
+        eventDetailPresenter.discardSuspendedComposer()
+        present()
     }
 
     func closeEventDetailWindow() {
@@ -584,7 +623,7 @@ final class PopoverController: NSObject, NSPopoverDelegate {
     }
 
     private func suspendTransientPopoverBehaviorForComposer() {
-        isComposerPresented = true
+        viewModel.isComposerPresented = true
         popover.behavior = .applicationDefined
         if let window = popoverContentWindow() {
             lowerPopoverForComposer(window)
@@ -607,14 +646,12 @@ final class PopoverController: NSObject, NSPopoverDelegate {
         loweredPopover.window?.level = loweredPopover.originalLevel
     }
 
-    private func restoreTransientPopoverBehaviorIfNeeded() {
+    private func restoreTransientPopoverBehaviorIfNeeded(returnFocus: Bool = true) {
         guard isComposerPresented else { return }
-        isComposerPresented = false
+        viewModel.isComposerPresented = false
         restorePopoverLevel()
-        if let list = toolWindowPresenter.reminderListWindow {
-            list.makeKey()
-        } else {
-            popover.behavior = .transient
-        }
+        let list = toolWindowPresenter.reminderListWindow
+        if list == nil { popover.behavior = .transient }
+        if returnFocus { (list ?? popoverContentWindow())?.makeKey() }
     }
 }

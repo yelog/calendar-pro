@@ -15,6 +15,35 @@ private struct ComposerRegionHeightsPreferenceKey: PreferenceKey {
     }
 }
 
+enum CalendarItemDraftKind {
+    case event
+    case reminder
+    case smartEntry
+
+    var title: String {
+        switch self {
+        case .event: L("Unsaved event")
+        case .reminder: L("Unsaved reminder")
+        case .smartEntry: L("Smart Entry draft")
+        }
+    }
+}
+
+/// The form owns its input. The window controls visibility and the available screen height.
+@MainActor
+final class CalendarItemComposerSession: ObservableObject {
+    @Published var maximumHeight: CGFloat
+    @Published var isSuspended = false
+    weak var smartEntry: SmartEntryPanelModel?
+    var kind: CalendarItemDraftKind = .event
+    let onCollapse: () -> Void
+
+    init(maximumHeight: CGFloat, onCollapse: @escaping () -> Void) {
+        self.maximumHeight = maximumHeight
+        self.onCollapse = onCollapse
+    }
+}
+
 enum CalendarItemComposerMode {
     case create(
         kind: CalendarItemCreationKind,
@@ -32,9 +61,10 @@ struct CalendarItemComposerView: View {
     let onSaveEvent: (CalendarEventCreationRequest) throws -> Void
     let onSaveReminder: (ReminderCreationRequest) throws -> Void
     let onClose: () -> Void
-    let maximumHeight: CGFloat
+    @ObservedObject private var session: CalendarItemComposerSession
     let onPreferredHeightChange: ((CGFloat) -> Void)?
     private let onDraftChange: ((Bool) -> Void)?
+    @State private var confirmingDiscard = false
 
     @State private var selectedKind: CalendarItemCreationKind
     @State private var title: String = ""
@@ -106,6 +136,7 @@ struct CalendarItemComposerView: View {
         maximumHeight: CGFloat = 700,
         onPreferredHeightChange: ((CGFloat) -> Void)? = nil,
         onDraftChange: ((Bool) -> Void)? = nil,
+        session: CalendarItemComposerSession? = nil,
         onSaveEvent: @escaping (CalendarEventCreationRequest) throws -> Void,
         onSaveReminder: @escaping (ReminderCreationRequest) throws -> Void,
         onClose: @escaping () -> Void
@@ -116,7 +147,7 @@ struct CalendarItemComposerView: View {
         self.settingsStore = settingsStore
         self.smartEntry = smartEntry
         _showingSmartEntry = State(initialValue: smartEntry?.input != nil)
-        self.maximumHeight = maximumHeight
+        self.session = session ?? CalendarItemComposerSession(maximumHeight: maximumHeight, onCollapse: onClose)
         self.onPreferredHeightChange = onPreferredHeightChange
         self.onDraftChange = onDraftChange
         self.onSaveEvent = onSaveEvent
@@ -168,10 +199,11 @@ struct CalendarItemComposerView: View {
                 calendar: editingCalendar,
                 eventCalendars: eventCalendars.map(\.calendarIdentifier),
                 reminderCalendars: reminderCalendars.map(\.calendarIdentifier),
-                maximumHeight: maximumHeight,
+                session: session,
                 onPreferredHeightChange: onPreferredHeightChange,
                 onDraftChange: { hasSmartDraft in
                     // A manual draft can still be waiting behind Smart Entry.
+                    session.kind = .smartEntry
                     onDraftChange?(hasManualChanges || hasSmartDraft)
                 },
                 onCancel: {
@@ -185,16 +217,21 @@ struct CalendarItemComposerView: View {
             )
         } else {
             manualComposer
-                .onChange(of: hasManualChanges, initial: true) { _, changed in onDraftChange?(changed) }
+                .onChange(of: hasManualChanges, initial: true) { _, _ in reportManualDraft() }
         }
+    }
+
+    private func reportManualDraft() {
+        session.kind = selectedKind == .event ? .event : .reminder
+        onDraftChange?(hasManualChanges)
     }
 
     private var manualComposer: some View {
         ComposerSurface(
-            maximumHeight: maximumHeight,
+            maximumHeight: session.maximumHeight,
             onPreferredHeightChange: onPreferredHeightChange,
-            header: header,
-            content: content,
+            header: header.disabled(confirmingDiscard),
+            content: content.disabled(confirmingDiscard),
             footer: footer
         )
         .environment(\.calendar, editingCalendar)
@@ -204,7 +241,9 @@ struct CalendarItemComposerView: View {
                 focusedField = .title
             }
         }
+        .onChange(of: session.isSuspended) { _, _ in confirmingDiscard = false }
         .onChange(of: selectedKind) { _, _ in
+            reportManualDraft()
             reviewedTitle = nil
             validationMessage = nil
         }
@@ -240,7 +279,7 @@ struct CalendarItemComposerView: View {
                     .accessibilityIdentifier("calendar-item-composer-kind")
                     Divider().frame(height: 16)
                 }
-                Button(action: onClose) {
+                Button(action: session.onCollapse) {
                     Image(systemName: "xmark")
                         .font(.system(size: 12, weight: .medium))
                         .frame(width: 26, height: 28)
@@ -248,8 +287,9 @@ struct CalendarItemComposerView: View {
                         .themeControlGlass(interactive: true, in: Circle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(L("Close"))
-                .help(L("Close"))
+                .keyboardShortcut(confirmingDiscard ? nil : .cancelAction)
+                .accessibilityLabel(hasManualChanges ? L("Close and Keep Draft") : L("Close"))
+                .help(hasManualChanges ? L("Close and Keep Draft") : L("Close"))
                 .accessibilityIdentifier("calendar-item-composer-close-button")
             }
 
@@ -507,7 +547,26 @@ struct CalendarItemComposerView: View {
         }
     }
 
-    private var footer: some View {
+    @ViewBuilder private var footer: some View {
+        if confirmingDiscard {
+            VStack(alignment: .leading, spacing: 8) {
+                Divider()
+                Text(L("Discard unsaved content? Saved items will stay."))
+                    .fixedSize(horizontal: false, vertical: true)
+                HStack {
+                    Button(L("Keep Editing")) { confirmingDiscard = false }
+                        .keyboardShortcut(.cancelAction)
+                    Spacer()
+                    Button(L("Discard Changes"), role: .destructive, action: onClose)
+                        .accessibilityIdentifier("calendar-item-composer-confirm-discard")
+                }
+            }
+        } else {
+            saveActions
+        }
+    }
+
+    private var saveActions: some View {
         let preview = pendingEntry
         return VStack(alignment: .leading, spacing: 10) {
             Divider()
@@ -519,8 +578,14 @@ struct CalendarItemComposerView: View {
                     editingTimeZone
                 }
                 Spacer(minLength: 0)
-                Button(L("Cancel"), action: onClose)
-                    .keyboardShortcut(.cancelAction)
+                Button(hasManualChanges ? L("Discard…") : L("Cancel")) {
+                    if hasManualChanges {
+                        confirmingDiscard = true
+                    } else {
+                        onClose()
+                    }
+                }
+                .accessibilityIdentifier("calendar-item-composer-cancel")
 
                 if preview != nil {
                     Button(L("Keep Original")) { reviewedTitle = title }

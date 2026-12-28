@@ -37,10 +37,24 @@ final class CalendarPopoverUITests: XCTestCase {
         XCTAssertTrue(afternoon.waitForNonExistence(timeout: 3))
         XCTAssertTrue(app.textFields["smart-entry-instruction"].waitForExistence(timeout: 3))
         app.buttons["smart-entry-close"].click()
+        let resume = app.buttons["calendar-resume-draft"]
+        XCTAssertTrue(resume.waitForExistence(timeout: 3))
+        XCTAssertFalse(create.exists)
+        XCTAssertFalse(resume.label.contains("松林厅"))
+        attachScreenshot(of: app.windows["Calendar Pro"], name: "calendar-draft")
+        // A second paste must not replace the reviewed draft.
+        app.typeKey("v", modifierFlags: .command)
+        let replace = app.buttons["calendar-replace-draft"]
+        XCTAssertTrue(replace.waitForExistence(timeout: 3))
+        resume.click()
+        XCTAssertTrue(app.textFields["smart-entry-instruction"].waitForExistence(timeout: 3))
+        XCTAssertFalse(afternoon.exists)
+        app.buttons["smart-entry-request-discard"].click()
         let discard = app.buttons["smart-entry-discard"]
         XCTAssertTrue(discard.waitForExistence(timeout: 3))
         discard.click()
         XCTAssertTrue(create.waitForNonExistence(timeout: 3))
+        XCTAssertFalse(resume.exists)
     }
 
     @MainActor
@@ -80,7 +94,12 @@ final class CalendarPopoverUITests: XCTestCase {
         confirm.click()
         XCTAssertTrue(app.buttons["开始 14:07"].waitForExistence(timeout: 3))
         let close = app.buttons["smart-entry-close"]
-        close.click()
+        app.typeKey(.escape, modifierFlags: [])
+        let resume = app.buttons["calendar-resume-draft"]
+        XCTAssertTrue(resume.waitForExistence(timeout: 3))
+        resume.click()
+        XCTAssertTrue(app.buttons["开始 14:07"].waitForExistence(timeout: 3))
+        app.buttons["smart-entry-request-discard"].click()
         let discard = app.buttons["smart-entry-discard"]
         XCTAssertTrue(discard.waitForExistence(timeout: 3))
         discard.click()
@@ -142,7 +161,7 @@ final class CalendarPopoverUITests: XCTestCase {
         discard.click()
         XCTAssertTrue(app.buttons["smart-entry-analyze"].waitForExistence(timeout: 3))
         XCTAssertEqual(app.buttons["smart-entry-analyze"].label, "配置自定义 AI")
-        app.buttons["smart-entry-close"].click()
+        app.buttons["smart-entry-request-discard"].click()
         app.buttons["smart-entry-discard"].click()
         XCTAssertTrue(settingsButton.waitForNonExistence(timeout: 3))
         XCTAssertTrue(app.buttons["calendar-search"].exists)

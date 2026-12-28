@@ -23,26 +23,19 @@ protocol EventDetailWindowPresenting: AnyObject {
         onClose: @escaping () -> Void
     )
     func showComposer(
-        kind: CalendarItemCreationKind,
-        selectedDate: Date,
-        initialTimeRange: CalendarItemCreationTimeRange?,
+        mode: CalendarItemComposerMode,
         smartEntry: SmartEntryContext?,
         eventCalendars: [EKCalendar],
         reminderCalendars: [EKCalendar],
         anchoredTo anchorWindow: NSWindow?,
         onSaveEvent: @escaping (CalendarEventCreationRequest) throws -> Void,
         onSaveReminder: @escaping (ReminderCreationRequest) throws -> Void,
+        onCollapse: @escaping () -> Void,
         onClose: @escaping () -> Void
     )
-    func showEditor(
-        mode: CalendarItemComposerMode,
-        eventCalendars: [EKCalendar],
-        reminderCalendars: [EKCalendar],
-        anchoredTo anchorWindow: NSWindow?,
-        onSaveEvent: @escaping (CalendarEventCreationRequest) throws -> Void,
-        onSaveReminder: @escaping (ReminderCreationRequest) throws -> Void,
-        onClose: @escaping () -> Void
-    )
+    func suspendComposer() -> CalendarItemDraftKind?
+    func resumeComposer(anchoredTo anchorWindow: NSWindow?)
+    func discardSuspendedComposer()
     func close()
 }
 
@@ -68,6 +61,20 @@ final class EventDetailWindowController: NSObject, EventDetailWindowPresenting, 
         }
     }
 
+    // Keep the editor's SwiftUI state in memory while the same presenter shows other details.
+    private struct SuspendedComposer {
+        let panel: NSPanel
+        let hosting: NSHostingController<AnyView>
+        let presentationID: UUID
+        let session: CalendarItemComposerSession
+        let focusedView: NSView?
+        let selection: NSRange?
+        let onClose: (() -> Void)?
+    }
+
+    private var suspendedComposer: SuspendedComposer?
+    private weak var composerAnchor: NSWindow?
+    private var composerSession: CalendarItemComposerSession?
     private var panel: NSPanel?
     private var panelMode: PanelMode?
     private var onClose: (() -> Void)?
@@ -85,6 +92,7 @@ final class EventDetailWindowController: NSObject, EventDetailWindowPresenting, 
     private let settingsStore: SettingsStore?
 
     var hasUnsavedChanges: Bool {
+        if suspendedComposer != nil { return true }
         guard panelMode == .composer, let panel else { return false }
         return panel.isDocumentEdited || (panel.firstResponder as? NSTextInputClient)?.hasMarkedText() == true
     }
@@ -170,72 +178,30 @@ final class EventDetailWindowController: NSObject, EventDetailWindowPresenting, 
     }
 
     func showComposer(
-        kind: CalendarItemCreationKind,
-        selectedDate: Date,
-        initialTimeRange: CalendarItemCreationTimeRange?,
+        mode: CalendarItemComposerMode,
         smartEntry: SmartEntryContext? = nil,
         eventCalendars: [EKCalendar],
         reminderCalendars: [EKCalendar],
         anchoredTo anchorWindow: NSWindow?,
         onSaveEvent: @escaping (CalendarEventCreationRequest) throws -> Void,
         onSaveReminder: @escaping (ReminderCreationRequest) throws -> Void,
+        onCollapse: @escaping () -> Void,
         onClose: @escaping () -> Void
     ) {
         let panel = makePanelIfNeeded(mode: .composer)
         let presentationID = beginPresentation(onClose: onClose)
-        let maximumHeight = effectiveAvailableHeight(anchoredTo: anchorWindow)
-        let preferredHeightCallback: (CGFloat) -> Void = { [weak self] preferredHeight in
-            self?.scheduleResize(
-                preferredHeight: preferredHeight,
-                presentationID: presentationID,
-                panel: panel,
-                anchoredTo: anchorWindow
-            )
-        }
-        preferredHeightCallbackObserver?(preferredHeightCallback)
-        let hostingController = NSHostingController<AnyView>(
-            rootView: AnyView(CalendarItemComposerView(
-                mode: .create(
-                    kind: kind,
-                    selectedDate: selectedDate,
-                    initialTimeRange: initialTimeRange
-                ),
-                eventCalendars: eventCalendars,
-                reminderCalendars: reminderCalendars,
-                calendar: settingsStore?.displayCalendar ?? .autoupdatingCurrent,
-                settingsStore: settingsStore,
-                smartEntry: smartEntry,
-                maximumHeight: maximumHeight,
-                onPreferredHeightChange: preferredHeightCallback,
-                onDraftChange: { [weak panel] in panel?.isDocumentEdited = $0 },
-                onSaveEvent: onSaveEvent,
-                onSaveReminder: onSaveReminder
-            ) { [weak self] in
-                self?.close()
-            }.calendarTheme(settingsStore))
+        composerAnchor = anchorWindow
+        let session = CalendarItemComposerSession(
+            maximumHeight: effectiveAvailableHeight(anchoredTo: anchorWindow), onCollapse: onCollapse
         )
-
-        presentPanel(panel, hosting: hostingController, anchoredTo: anchorWindow, activatesForTextInput: true, managesPreferredHeight: true)
-    }
-
-    func showEditor(
-        mode: CalendarItemComposerMode,
-        eventCalendars: [EKCalendar],
-        reminderCalendars: [EKCalendar],
-        anchoredTo anchorWindow: NSWindow?,
-        onSaveEvent: @escaping (CalendarEventCreationRequest) throws -> Void,
-        onSaveReminder: @escaping (ReminderCreationRequest) throws -> Void,
-        onClose: @escaping () -> Void
-    ) {
-        let panel = makePanelIfNeeded(mode: .composer)
-        let presentationID = beginPresentation(onClose: onClose)
-        let maximumHeight = effectiveAvailableHeight(anchoredTo: anchorWindow)
-        let preferredHeightCallback: (CGFloat) -> Void = { [weak self] preferredHeight in
-            self?.scheduleResize(
+        composerSession = session
+        let preferredHeightCallback: (CGFloat) -> Void = { [weak self, weak panel] preferredHeight in
+            guard let self, let panel else { return }
+            self.scheduleResize(
                 preferredHeight: preferredHeight,
                 presentationID: presentationID,
                 panel: panel,
-                anchoredTo: anchorWindow
+                anchoredTo: self.composerAnchor
             )
         }
         preferredHeightCallbackObserver?(preferredHeightCallback)
@@ -246,17 +212,77 @@ final class EventDetailWindowController: NSObject, EventDetailWindowPresenting, 
                 reminderCalendars: reminderCalendars,
                 calendar: settingsStore?.displayCalendar ?? .autoupdatingCurrent,
                 settingsStore: settingsStore,
-                maximumHeight: maximumHeight,
+                smartEntry: smartEntry,
                 onPreferredHeightChange: preferredHeightCallback,
                 onDraftChange: { [weak panel] in panel?.isDocumentEdited = $0 },
+                session: session,
                 onSaveEvent: onSaveEvent,
                 onSaveReminder: onSaveReminder
-            ) { [weak self] in
-                self?.close()
+            ) { [weak self, weak panel] in
+                guard let self, let panel, self.panel === panel else { return }
+                self.close()
             }.calendarTheme(settingsStore))
         )
 
         presentPanel(panel, hosting: hostingController, anchoredTo: anchorWindow, activatesForTextInput: true, managesPreferredHeight: true)
+    }
+
+    func suspendComposer() -> CalendarItemDraftKind? {
+        guard panelMode == .composer, let panel, let hostingController,
+              let session = composerSession, hasUnsavedChanges else { return nil }
+        // Ordering out ends field editing. Restore the control, not its shared field editor.
+        let textView = panel.firstResponder as? NSTextView
+        let focusedView = textView?.isFieldEditor == true ? textView?.delegate as? NSView : textView
+        suspendedComposer = SuspendedComposer(
+            panel: panel, hosting: hostingController, presentationID: presentationID,
+            session: session, focusedView: focusedView, selection: textView?.selectedRange(), onClose: onClose
+        )
+        session.isSuspended = true
+        session.smartEntry?.cancelConfirmation()
+        composerSession = nil
+        cancelPendingResize()
+        self.hostingController = nil
+        self.panel = nil
+        panelMode = nil
+        onClose = nil
+        composerAnchor = nil
+        panel.orderOut(nil)
+        return session.kind
+    }
+
+    func resumeComposer(anchoredTo anchorWindow: NSWindow?) {
+        guard let draft = suspendedComposer else { return }
+        close()
+        suspendedComposer = nil
+        panel = draft.panel
+        panelMode = .composer
+        presentationID = draft.presentationID
+        onClose = draft.onClose
+        composerAnchor = anchorWindow
+        composerSession = draft.session
+        draft.session.maximumHeight = effectiveAvailableHeight(anchoredTo: anchorWindow)
+        draft.session.isSuspended = false
+        draft.panel.level = .floating
+        presentPanel(
+            draft.panel, hosting: draft.hosting, anchoredTo: anchorWindow,
+            activatesForTextInput: true, managesPreferredHeight: true
+        )
+        if let view = draft.focusedView, view.window === draft.panel {
+            draft.panel.makeFirstResponder(view)
+            if let selection = draft.selection, let editor = draft.panel.firstResponder as? NSTextView,
+               NSMaxRange(selection) <= editor.string.utf16.count {
+                editor.setSelectedRange(selection)
+            }
+        }
+    }
+
+    func discardSuspendedComposer() {
+        guard let draft = suspendedComposer else { return }
+        suspendedComposer = nil
+        draft.session.smartEntry?.endSession()
+        draft.panel.close()
+        draft.panel.contentViewController = nil
+        draft.onClose?()
     }
 
     func close() {
@@ -267,6 +293,9 @@ final class EventDetailWindowController: NSObject, EventDetailWindowPresenting, 
     func windowWillClose(_ notification: Notification) {
         guard let closedPanel = notification.object as? NSPanel, closedPanel === panel else { return }
         invalidatePendingResize()
+        composerSession?.smartEntry?.endSession()
+        composerSession = nil
+        composerAnchor = nil
         let onClose = self.onClose
         self.onClose = nil
         panel = nil
@@ -290,7 +319,9 @@ final class EventDetailWindowController: NSObject, EventDetailWindowPresenting, 
         activatesForTextInput: Bool = false,
         managesPreferredHeight: Bool = false
     ) {
-        panel.contentViewController = hostingController
+        if panel.contentViewController !== hostingController {
+            panel.contentViewController = hostingController
+        }
         self.hostingController = hostingController
         hostingController.sizingOptions = managesPreferredHeight ? [] : .standardBounds
 
@@ -339,11 +370,15 @@ final class EventDetailWindowController: NSObject, EventDetailWindowPresenting, 
         return presentationID
     }
 
-    private func invalidatePendingResize() {
+    private func cancelPendingResize() {
         resizeTask?.cancel()
         resizeTask = nil
         resizeTaskID = nil
         pendingPreferredHeight = nil
+    }
+
+    private func invalidatePendingResize() {
+        cancelPendingResize()
         presentationID = UUID()
         hostingController?.sizingOptions = .standardBounds
         hostingController = nil

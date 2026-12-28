@@ -119,6 +119,11 @@ struct CalendarPopoverView: View {
     let vacationGuideDisabledReason: String?
     let canCreateEvent: Bool
     let canCreateReminder: Bool
+    let suspendedDraft: CalendarItemDraftKind?
+    let isConfirmingDraftReplacement: Bool
+    let onCollapseComposer: (() -> Void)?
+    let onResumeDraft: () -> Void
+    let onReplaceDraft: () -> Void
     let onPreviousMonth: () -> Void
     let onNextMonth: () -> Void
     let onSelectYear: () -> Void
@@ -208,6 +213,7 @@ struct CalendarPopoverView: View {
         }
         let modifiers = press.modifiers.intersection([.command, .shift, .control, .option])
         switch (press.key, modifiers) {
+        case (.escape, []): return onCollapseComposer
         case (.leftArrow, []): return { onMoveDay(-1) }
         case (.rightArrow, []): return { onMoveDay(1) }
         case (.upArrow, []): return { onMoveDay(-7) }
@@ -300,6 +306,9 @@ struct CalendarPopoverView: View {
                     .padding(.leading, usesLiquidGlass ? 6 : 0)
                 }
             }
+            if let suspendedDraft {
+                draftRow(suspendedDraft)
+            }
         } content: {
             calendarContent
         } footer: {
@@ -307,6 +316,42 @@ struct CalendarPopoverView: View {
                 Divider().padding(.horizontal, -PopoverSurfaceMetrics.outerPadding)
             }
             footerButtons
+        }
+    }
+
+    @ViewBuilder private func draftRow(_ draft: CalendarItemDraftKind) -> some View {
+        if isConfirmingDraftReplacement {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(L("You already have an unsaved draft."))
+                HStack {
+                    Button(L("Keep Editing"), action: onResumeDraft)
+                        .accessibilityIdentifier("calendar-resume-draft")
+                    Spacer()
+                    Button(L("Discard and Continue"), role: .destructive, action: onReplaceDraft)
+                        .accessibilityIdentifier("calendar-replace-draft")
+                }
+            }
+            .font(.system(size: 12))
+            .padding(8)
+            .background(.quaternary, in: RoundedRectangle(cornerRadius: 8))
+        } else {
+            Button(action: onResumeDraft) {
+                HStack(spacing: 6) {
+                    Image(systemName: "square.and.pencil")
+                    Text(draft.title).foregroundStyle(Color.primary)
+                    Spacer(minLength: 2)
+                    Text(L("Keep Editing"))
+                    Image(systemName: "chevron.right")
+                }
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(Color.accentColor)
+                .padding(.horizontal, 9)
+                .frame(minHeight: 30)
+                .background(Color.accentColor.opacity(0.1), in: RoundedRectangle(cornerRadius: 8))
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("calendar-resume-draft")
         }
     }
 

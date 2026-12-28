@@ -23,6 +23,9 @@ final class CalendarPopoverViewModel: ObservableObject {
     @Published private(set) var selectionMode: SelectionMode = .calendar
     @Published var lastClosedTime: Date?
     @Published var pendingCreation: CalendarItemCreationKind?
+    @Published var isComposerPresented = false
+    @Published var suspendedDraft: CalendarItemDraftKind?
+    @Published var isConfirmingDraftReplacement = false
     @Published var pendingPomodoroScroll = false
     // Bumped by PopoverController on every show: popover reopen resets are
     // driven by this explicit presentation channel because the popover

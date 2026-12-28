@@ -240,27 +240,36 @@ final class PopoverControllerTests: XCTestCase {
         XCTAssertTrue(details.lastAnchorWindow === window)
         XCTAssertEqual(calendarWindow.level, .normal)
         XCTAssertEqual(window.level, .floating)
-        monitor.triggerInteraction()
+        details.hasUnsavedChanges = true
+        details.collapse?()
         XCTAssertTrue(controller.isShown)
-        XCTAssertTrue(controller.isComposerPresented)
-        details.lastOnClose?()
+        XCTAssertFalse(controller.isComposerPresented)
+        XCTAssertEqual(viewModel.suspendedDraft, .reminder)
         XCTAssertEqual(calendarWindow.level, .statusBar)
         XCTAssertEqual(popover.behavior, .applicationDefined)
         XCTAssertTrue(tools.reminderListWindow === window)
+        controller.resumeDraft()
+        XCTAssertTrue(details.lastAnchorWindow === window)
+        details.hasUnsavedChanges = false
+        details.lastOnClose?()
         controller.showItemComposer(
             kind: .reminder, selectedDate: Date(), initialTimeRange: nil,
             eventCalendars: [], reminderCalendars: [], onSaveEvent: { _ in }, onSaveReminder: { _ in }, onClose: {}
         )
         XCTAssertTrue(details.lastAnchorWindow === window)
         XCTAssertEqual(calendarWindow.level, .normal)
-        details.lastOnClose?()
-        XCTAssertEqual(calendarWindow.level, .statusBar)
+        details.hasUnsavedChanges = true
         monitor.triggerInteraction()
+        XCTAssertEqual(calendarWindow.level, .statusBar)
+        XCTAssertEqual(viewModel.suspendedDraft, .reminder)
         XCTAssertFalse(controller.isShown)
         XCTAssertNil(tools.reminderListWindow)
         XCTAssertNil(window.contentViewController)
         XCTAssertFalse(viewModel.isReminderListPresented)
         XCTAssertEqual(popover.behavior, .transient)
+        controller.toggle(relativeTo: NSButton())
+        controller.resumeDraft()
+        XCTAssertTrue(details.lastAnchorWindow === calendarWindow)
     }
 
     func testShowingComposerSuspendsTransientPopoverUntilComposerCloses() throws {
@@ -324,29 +333,204 @@ final class PopoverControllerTests: XCTestCase {
         XCTAssertEqual(window.level, .floating)
     }
 
-    func testComposerKeepsDraftWhenOtherCommandsOrOutsideClicksArrive() {
+    func testOutsideClickClosesUntouchedComposerAndEditorWithoutDraft() {
         let popover = FakePopover()
         let presenter = FakeEventDetailWindowPresenter()
         let monitor = FakePopoverInteractionMonitor()
+        let model = CalendarPopoverViewModel()
         let controller = makeController(
-            name: #function, popover: popover, interactionMonitor: monitor, eventDetailPresenter: presenter
+            name: #function, popover: popover, interactionMonitor: monitor, eventDetailPresenter: presenter, viewModel: model
         )
-        controller.toggle(relativeTo: NSButton())
-        for kind in [CalendarItemCreationKind.event, .reminder] {
+        for mode in composerModes() {
+            controller.toggle(relativeTo: NSButton())
+            controller.showItemEditor(
+                mode: mode, eventCalendars: [], reminderCalendars: [],
+                onSaveEvent: { _ in XCTFail() }, onSaveReminder: { _ in XCTFail() }, onClose: {}
+            )
+            monitor.triggerInteraction()
+            XCTAssertFalse(controller.isShown)
+            XCTAssertFalse(controller.isComposerPresented)
+            XCTAssertNil(model.suspendedDraft)
+            XCTAssertTrue(controller.canRelaunchForUpdate)
+            XCTAssertNil(monitor.handler)
+            XCTAssertEqual(popover.behavior, .transient)
+        }
+        XCTAssertEqual(presenter.closeCallCount, 4)
+    }
+
+    func testAllComposerModesSuspendOnOutsideClickAndResumeOnlyOnRequest() {
+        let popover = FakePopover()
+        let presenter = FakeEventDetailWindowPresenter()
+        let monitor = FakePopoverInteractionMonitor()
+        let model = CalendarPopoverViewModel()
+        let controller = makeController(
+            name: #function, popover: popover, interactionMonitor: monitor, eventDetailPresenter: presenter, viewModel: model
+        )
+        var closed = 0
+        for (index, mode) in composerModes().enumerated() {
+            controller.toggle(relativeTo: NSButton())
+            controller.showItemEditor(
+                mode: mode, eventCalendars: [], reminderCalendars: [],
+                onSaveEvent: { _ in XCTFail() }, onSaveReminder: { _ in XCTFail() }, onClose: { closed += 1 }
+            )
+            presenter.hasUnsavedChanges = true
+            controller.showEventDetailWindow(for: makeEvent(), onEdit: { _ in }, onDelete: { _ in }, onClose: {})
+            XCTAssertEqual(presenter.showCallCount, index + 1)
+            monitor.triggerInteraction()
+            XCTAssertFalse(controller.isShown)
+            XCTAssertFalse(controller.isComposerPresented)
+            XCTAssertFalse(controller.canRelaunchForUpdate)
+            XCTAssertEqual(closed, index)
+            XCTAssertEqual(model.suspendedDraft, index.isMultiple(of: 2) ? .event : .reminder)
+            controller.toggle(relativeTo: NSButton())
+            XCTAssertFalse(controller.isComposerPresented)
+            XCTAssertEqual(presenter.resumeCount, index)
+            controller.resumeDraft()
+            controller.resumeDraft()
+            XCTAssertEqual(presenter.resumeCount, index + 1)
+            XCTAssertTrue(controller.isComposerPresented)
+            XCTAssertNil(model.suspendedDraft)
+            presenter.hasUnsavedChanges = false
+            presenter.lastOnClose?()
+            XCTAssertEqual(closed, index + 1)
+            XCTAssertTrue(controller.isShown)
+            controller.toggle(relativeTo: NSButton())
+        }
+    }
+
+    func testDraftReplacementRequiresConfirmationAndClosingCancelsPendingRequest() {
+        let popover = FakePopover()
+        let presenter = FakeEventDetailWindowPresenter()
+        let model = CalendarPopoverViewModel()
+        let controller = makeController(
+            name: #function, popover: popover, interactionMonitor: FakePopoverInteractionMonitor(),
+            eventDetailPresenter: presenter, viewModel: model
+        )
+        func start(_ kind: CalendarItemCreationKind) {
             controller.showItemComposer(
-                kind: kind, selectedDate: Date(), initialTimeRange: nil, eventCalendars: [], reminderCalendars: [],
-                onSaveEvent: { _ in }, onSaveReminder: { _ in }, onClose: {}
+                kind: kind, selectedDate: Date(), initialTimeRange: nil,
+                eventCalendars: [], reminderCalendars: [], onSaveEvent: { _ in }, onSaveReminder: { _ in }, onClose: {}
             )
         }
-        monitor.triggerInteraction()
-        controller.showEventDetailWindow(for: makeEvent(), onEdit: { _ in }, onDelete: { _ in }, onClose: {})
-        XCTAssertTrue(controller.isShown)
-        XCTAssertTrue(controller.isComposerPresented)
+        controller.toggle(relativeTo: NSButton())
+        start(.event)
+        presenter.hasUnsavedChanges = true
+        presenter.collapse?()
+        start(.reminder)
+        XCTAssertTrue(model.isConfirmingDraftReplacement)
         XCTAssertEqual(presenter.showCallCount, 1)
-        XCTAssertEqual(presenter.closeCallCount, 0)
-        presenter.lastOnClose?()
+        XCTAssertEqual(presenter.discardCount, 0)
+        controller.closePopover()
+        controller.replaceDraft()
+        XCTAssertEqual(model.suspendedDraft, .event)
+        XCTAssertFalse(model.isConfirmingDraftReplacement)
+        controller.toggle(relativeTo: NSButton())
+        start(.reminder)
+        controller.resumeDraft()
+        XCTAssertTrue(controller.isComposerPresented)
+        XCTAssertFalse(model.isConfirmingDraftReplacement)
+        XCTAssertEqual(presenter.discardCount, 0)
+        presenter.collapse?()
+        start(.reminder)
+        controller.replaceDraft()
+        XCTAssertEqual(presenter.discardCount, 1)
+        XCTAssertEqual(presenter.showCallCount, 2)
+        XCTAssertTrue(controller.isComposerPresented)
+        XCTAssertFalse(controller.hasUnsavedChanges)
+        XCTAssertNil(model.suspendedDraft)
+    }
+
+    func testNativePopoverOrdersOutEditedPanelAndRestoresTheOriginalTextAfterViewingDetails() async throws {
+        let popover = NSPopover()
+        let model = CalendarPopoverViewModel()
+        let monitor = FakePopoverInteractionMonitor()
+        weak var lastPanel: NSPanel?
+        let presenter = EventDetailWindowController(setPanelFrame: { panel, frame, display in
+            lastPanel = panel
+            panel.setFrame(frame, display: display)
+        })
+        let controller = makeController(
+            name: #function, popover: popover, interactionMonitor: monitor,
+            eventDetailPresenter: presenter, viewModel: model
+        )
+        popover.animates = false
+        let host = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 80, height: 26),
+            styleMask: [.borderless], backing: .buffered, defer: false
+        )
+        host.isReleasedWhenClosed = false
+        let button = NSButton(frame: NSRect(origin: .zero, size: host.frame.size))
+        host.contentView = button
+        host.center()
+        host.orderFrontRegardless()
+        defer {
+            presenter.close()
+            presenter.discardSuspendedComposer()
+            popover.close()
+            host.close()
+        }
+        let store = EKEventStore()
+        let calendar = EKCalendar(for: .event, eventStore: store)
+        calendar.title = "Test"
+        calendar.cgColor = NSColor.systemBlue.cgColor
+        let event = EKEvent(eventStore: store)
+        event.calendar = calendar
+        event.title = "Original"
+        event.startDate = Date(timeIntervalSince1970: 1_800_000_000)
+        event.endDate = event.startDate.addingTimeInterval(3600)
+        controller.toggle(relativeTo: button)
+        controller.showItemEditor(
+            mode: .editEvent(event), eventCalendars: [calendar], reminderCalendars: [],
+            onSaveEvent: { _ in XCTFail("Unexpected save") }, onSaveReminder: { _ in XCTFail() }, onClose: {}
+        )
+        let editor = try XCTUnwrap(lastPanel)
+        func titleField() async throws -> NSTextView {
+            let deadline = ContinuousClock.now + .seconds(2)
+            while !(editor.firstResponder is NSTextView), ContinuousClock.now < deadline {
+                try await Task.sleep(for: .milliseconds(10))
+            }
+            return try XCTUnwrap(editor.firstResponder as? NSTextView)
+        }
+        let field = try await titleField()
+        XCTAssertEqual(field.string, "Original")
+        XCTAssertFalse(controller.hasUnsavedChanges)
+        field.selectAll(nil)
+        field.insertText("Unsaved title", replacementRange: field.selectedRange())
+        let deadline = ContinuousClock.now + .seconds(2)
+        while !controller.hasUnsavedChanges, ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        XCTAssertTrue(controller.hasUnsavedChanges)
+        let selection = NSRange(location: 2, length: 3)
+        field.setSelectedRange(selection)
         monitor.triggerInteraction()
-        XCTAssertFalse(controller.isShown)
+        XCTAssertFalse(editor.isVisible)
+        XCTAssertFalse(popover.isShown)
+        XCTAssertEqual(model.suspendedDraft, .event)
+        XCTAssertFalse(controller.canRelaunchForUpdate)
+
+        controller.toggle(relativeTo: button)
+        XCTAssertFalse(editor.isVisible)
+        controller.showEventDetailWindow(for: event, onEdit: { _ in }, onDelete: { _ in }, onClose: {})
+        XCTAssertFalse(lastPanel === editor)
+        controller.resumeDraft()
+        XCTAssertTrue(editor.isVisible)
+        XCTAssertTrue(lastPanel === editor)
+        XCTAssertTrue(controller.hasUnsavedChanges)
+        let restoredField = try await titleField()
+        XCTAssertEqual(restoredField.string, "Unsaved title")
+        XCTAssertEqual(restoredField.selectedRange(), selection)
+        XCTAssertEqual(event.title, "Original")
+        XCTAssertNil(model.suspendedDraft)
+    }
+
+    private func composerModes() -> [CalendarItemComposerMode] {
+        [
+            .create(kind: .event, selectedDate: Date(), initialTimeRange: nil),
+            .create(kind: .reminder, selectedDate: Date(), initialTimeRange: nil),
+            .editEvent(makeEvent()),
+            .editReminder(EKReminder(eventStore: EKEventStore()))
+        ]
     }
 
     func testShowingComposerPassesTimelineTimeRangeToPresenter() {
@@ -681,36 +865,55 @@ private final class FakeEventDetailWindowPresenter: EventDetailWindowPresenting 
         lastOnClose = onClose
     }
 
+    private(set) var collapse: (() -> Void)?
+    private var suspendedOnClose: (() -> Void)?
+    private var composerKind: CalendarItemDraftKind = .event
+    private(set) var resumeCount = 0
+    private(set) var discardCount = 0
+
     func showComposer(
-        kind: CalendarItemCreationKind,
-        selectedDate: Date,
-        initialTimeRange: CalendarItemCreationTimeRange?,
+        mode: CalendarItemComposerMode,
         smartEntry: SmartEntryContext?,
         eventCalendars: [EKCalendar],
         reminderCalendars: [EKCalendar],
         anchoredTo anchorWindow: NSWindow?,
         onSaveEvent: @escaping (CalendarEventCreationRequest) throws -> Void,
         onSaveReminder: @escaping (ReminderCreationRequest) throws -> Void,
+        onCollapse: @escaping () -> Void,
         onClose: @escaping () -> Void
     ) {
         showCallCount += 1
         lastAnchorWindow = anchorWindow
         lastOnClose = onClose
-        lastComposerTimeRange = initialTimeRange
+        collapse = onCollapse
+        switch mode {
+        case let .create(kind, _, range):
+            lastComposerTimeRange = range
+            composerKind = kind == .event ? .event : .reminder
+        case .editEvent: composerKind = .event
+        case .editReminder: composerKind = .reminder
+        }
     }
 
-    func showEditor(
-        mode: CalendarItemComposerMode,
-        eventCalendars: [EKCalendar],
-        reminderCalendars: [EKCalendar],
-        anchoredTo anchorWindow: NSWindow?,
-        onSaveEvent: @escaping (CalendarEventCreationRequest) throws -> Void,
-        onSaveReminder: @escaping (ReminderCreationRequest) throws -> Void,
-        onClose: @escaping () -> Void
-    ) {
-        showCallCount += 1
+    func suspendComposer() -> CalendarItemDraftKind? {
+        guard hasUnsavedChanges else { return nil }
+        suspendedOnClose = lastOnClose
+        lastOnClose = nil
+        return composerKind
+    }
+
+    func resumeComposer(anchoredTo anchorWindow: NSWindow?) {
+        resumeCount += 1
         lastAnchorWindow = anchorWindow
-        lastOnClose = onClose
+        lastOnClose = suspendedOnClose
+        suspendedOnClose = nil
+    }
+
+    func discardSuspendedComposer() {
+        discardCount += 1
+        hasUnsavedChanges = false
+        suspendedOnClose?()
+        suspendedOnClose = nil
     }
 
     func close() {

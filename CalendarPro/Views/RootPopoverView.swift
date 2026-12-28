@@ -48,6 +48,9 @@ struct RootPopoverView: View {
         @escaping (ReminderCreationRequest) throws -> Void,
         @escaping () -> Void
     ) -> Void
+    let onCollapseComposer: () -> Void
+    let onResumeDraft: () -> Void
+    let onReplaceDraft: () -> Void
     let onPresentReminderList: (ReminderListWindowView) -> Void
     let onDismissReminderList: () -> Void
     let onPresentVacationGuide: (Date, @escaping (Date) -> Void) -> Void
@@ -447,6 +450,11 @@ struct RootPopoverView: View {
             vacationGuideDisabledReason: vacationGuideDisabledReason,
             canCreateEvent: canCreateEvent,
             canCreateReminder: canCreateReminder,
+            suspendedDraft: viewModel.suspendedDraft,
+            isConfirmingDraftReplacement: viewModel.isConfirmingDraftReplacement,
+            onCollapseComposer: viewModel.isComposerPresented ? onCollapseComposer : nil,
+            onResumeDraft: onResumeDraft,
+            onReplaceDraft: onReplaceDraft,
             onPreviousMonth: {
                 viewModel.showPreviousMonth(using: displayCalendar)
             },

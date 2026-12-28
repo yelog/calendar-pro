@@ -37,28 +37,49 @@ final class EventPanelLayoutTests: XCTestCase {
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         let settings = SettingsStore(userDefaults: defaults, smartEntryKeychain: InMemorySmartEntryKeychain())
-        let controller = EventDetailWindowController(settingsStore: settings, activateApplication: {})
-        defer { controller.close() }
+        var availableHeight: CGFloat = 700
+        weak var editor: NSPanel?
+        let controller = EventDetailWindowController(
+            settingsStore: settings,
+            activateApplication: {},
+            availableHeightProvider: { _ in availableHeight },
+            setPanelFrame: { panel, frame, display in
+                editor = panel
+                panel.setFrame(frame, display: display)
+            }
+        )
+        defer {
+            controller.close()
+            controller.discardSuspendedComposer()
+        }
         controller.showComposer(
-            kind: .event, selectedDate: Date(timeIntervalSince1970: 1_800), initialTimeRange: nil,
+            mode: .create(kind: .event, selectedDate: Date(timeIntervalSince1970: 1_800), initialTimeRange: nil),
             smartEntry: SmartEntryContext(
                 input: .text("Project review"), eventService: EventService(), settings: settings,
                 onDataChanged: {}, onLocateDate: { _ in }
             ),
             eventCalendars: [], reminderCalendars: [], anchoredTo: nil,
-            onSaveEvent: { _ in }, onSaveReminder: { _ in }, onClose: {}
+            onSaveEvent: { _ in }, onSaveReminder: { _ in }, onCollapse: {}, onClose: {}
         )
         let deadline = ContinuousClock.now + .seconds(2)
         while !controller.hasUnsavedChanges, ContinuousClock.now < deadline {
             try await Task.sleep(for: .milliseconds(10))
         }
         XCTAssertTrue(controller.hasUnsavedChanges)
-        controller.close()
+        XCTAssertEqual(controller.suspendComposer(), .smartEntry)
+        XCTAssertFalse(try XCTUnwrap(editor).isVisible)
+        XCTAssertTrue(controller.hasUnsavedChanges)
+        availableHeight = 320
+        controller.resumeComposer(anchoredTo: nil)
+        XCTAssertTrue(try XCTUnwrap(editor).isVisible)
+        XCTAssertLessThanOrEqual(try XCTUnwrap(editor).frame.height, availableHeight)
+        XCTAssertEqual(controller.suspendComposer(), .smartEntry)
+        controller.discardSuspendedComposer()
         XCTAssertFalse(controller.hasUnsavedChanges)
 
-        controller.showEditor(
+        controller.showComposer(
             mode: .editEvent(makeEvent(notes: "Already saved")), eventCalendars: [], reminderCalendars: [],
-            anchoredTo: nil, onSaveEvent: { _ in }, onSaveReminder: { _ in }, onClose: {}
+            anchoredTo: nil, onSaveEvent: { _ in }, onSaveReminder: { _ in }, onCollapse: {}, onClose: {}
         )
         await Task.yield()
         XCTAssertFalse(controller.hasUnsavedChanges)
@@ -315,14 +336,13 @@ final class EventDetailWindowControllerTests: XCTestCase {
         )
 
         controller.showComposer(
-            kind: .event,
-            selectedDate: Date(),
-            initialTimeRange: nil,
+            mode: .create(kind: .event, selectedDate: Date(), initialTimeRange: nil),
             eventCalendars: [],
             reminderCalendars: [],
             anchoredTo: nil,
             onSaveEvent: { _ in },
             onSaveReminder: { _ in },
+            onCollapse: {},
             onClose: {}
         )
         let initialFrame = try XCTUnwrap(requestedFrames.first)
@@ -360,14 +380,13 @@ final class EventDetailWindowControllerTests: XCTestCase {
         )
         let oldPanel = createdPanels[0]
         controller.showComposer(
-            kind: .event,
-            selectedDate: Date(),
-            initialTimeRange: nil,
+            mode: .create(kind: .event, selectedDate: Date(), initialTimeRange: nil),
             eventCalendars: [],
             reminderCalendars: [],
             anchoredTo: nil,
             onSaveEvent: { _ in },
             onSaveReminder: { _ in },
+            onCollapse: {},
             onClose: {}
         )
         let currentPanel = createdPanels[1]

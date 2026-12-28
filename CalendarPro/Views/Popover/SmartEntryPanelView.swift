@@ -13,6 +13,7 @@ struct SmartEntryPanelView: View {
     private let onPreferredHeightChange: ((CGFloat) -> Void)?
     private let onDraftChange: ((Bool) -> Void)?
     private let returnsToComposer: Bool
+    private let session: CalendarItemComposerSession?
 
     init(
         model: SmartEntryPanelModel,
@@ -26,6 +27,7 @@ struct SmartEntryPanelView: View {
         self.onPreferredHeightChange = onPreferredHeightChange
         self.onDraftChange = onDraftChange
         returnsToComposer = false
+        session = nil
     }
 
     init(
@@ -34,15 +36,16 @@ struct SmartEntryPanelView: View {
         calendar: Calendar,
         eventCalendars: [String],
         reminderCalendars: [String],
-        maximumHeight: CGFloat,
+        session: CalendarItemComposerSession,
         onPreferredHeightChange: ((CGFloat) -> Void)?,
         onDraftChange: ((Bool) -> Void)? = nil,
         onCancel: @escaping () -> Void,
         onFinish: @escaping () -> Void
     ) {
-        self.maximumHeight = maximumHeight
+        self.maximumHeight = session.maximumHeight
         self.onPreferredHeightChange = onPreferredHeightChange
         self.onDraftChange = onDraftChange
+        self.session = session
         returnsToComposer = context.input == nil
         settings = context.settings.smartEntry
         _model = StateObject(wrappedValue: SmartEntryPanelModel(
@@ -77,11 +80,15 @@ struct SmartEntryPanelView: View {
         .environment(\.calendar, model.calendar)
         .environment(\.timeZone, model.calendar.timeZone)
         .environment(\.locale, AppLocalization.locale)
-        .onAppear { model.start() }
+        .onAppear {
+            session?.smartEntry = model
+            model.start()
+        }
         .onChange(of: model.hasUnfinishedContent || busy, initial: true) { _, changed in
             onDraftChange?(changed)
         }
-        .onDisappear { model.endSession() }
+        // A temporarily ordered-out composer still owns its in-memory review, including pasted input.
+        .onDisappear { if session?.isSuspended != true { model.endSession() } }
         .onChange(of: settings.provider, initial: true) { _, _ in updateAvailability() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             updateAvailability()
@@ -110,17 +117,26 @@ struct SmartEntryPanelView: View {
             model.stopAnalysis()
         } else if model.isRecognizingText {
             model.removeImage()
-        } else if model.stage == .review, model.canGoBack {
-            model.requestBackToInput()
         } else {
-            model.requestClose()
+            collapse()
         }
+    }
+
+    private func collapse() {
+        if let session { session.onCollapse() } else { model.requestClose() }
+    }
+
+    private var discardButton: some View {
+        Button(L("Discard…"), action: model.requestClose)
+            .accessibilityIdentifier("smart-entry-request-discard")
     }
 
     private var header: some View {
         HStack(spacing: 8) {
             if model.canGoBack && (model.stage == .review || returnsToComposer) {
-                Button(action: escape) {
+                Button {
+                    if model.stage == .review { model.requestBackToInput() } else { model.requestClose() }
+                } label: {
                     Image(systemName: "chevron.left")
                         .frame(width: 20, height: 28)
                         .contentShape(Rectangle())
@@ -140,13 +156,14 @@ struct SmartEntryPanelView: View {
             .buttonStyle(.link)
             .help(model.analysisDestinationHost ?? L("Smart Entry Settings"))
             .accessibilityIdentifier("smart-entry-settings-button")
-            Button(action: model.requestClose) {
+            Button(action: collapse) {
                 Image(systemName: "xmark")
                     .frame(width: 24, height: 28)
                     .contentShape(Rectangle())
                     .themeControlGlass(interactive: true, in: Circle())
             }
-            .buttonStyle(.plain).accessibilityLabel(L("Close"))
+            .buttonStyle(.plain)
+            .accessibilityLabel(model.hasUnfinishedContent ? L("Close and Keep Draft") : L("Close"))
             .accessibilityIdentifier("smart-entry-close")
         }
         .themeGlassGroup()
@@ -333,6 +350,7 @@ struct SmartEntryPanelView: View {
                         .buttonStyle(.link)
                         .disabled(model.isRecognizingText || model.isAnalyzing)
                     Spacer(minLength: 4)
+                    if model.hasUnfinishedContent && !model.isAnalyzing { discardButton }
                     if model.isAnalyzing {
                         Button(L("Stop"), action: model.stopAnalysis)
                     } else {
@@ -368,7 +386,7 @@ struct SmartEntryPanelView: View {
                 .font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
                 .help(model.calendar.timeZone.identifier)
             Spacer(minLength: 2)
-            if !finished { Button(L("Cancel"), action: model.requestClose) }
+            if !finished { discardButton }
             Button(model.createButtonTitle) {
                 if finished { model.requestClose() } else { model.createSelectedDrafts() }
             }

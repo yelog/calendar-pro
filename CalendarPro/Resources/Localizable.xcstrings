@@ -3634,6 +3634,23 @@
         }
       }
     },
+    "Close and Keep Draft" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close and Keep Draft"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "收起并保留草稿"
+          }
+        }
+      }
+    },
     "Close Weather Details" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5351,6 +5368,23 @@
         }
       }
     },
+    "Discard and Continue" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discard and Continue"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "放弃草稿并继续"
+          }
+        }
+      }
+    },
     "Discard and Quit" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5449,6 +5483,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "要放弃未保存的内容吗？已创建的事项会保留。"
+          }
+        }
+      }
+    },
+    "Discard…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discard…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "放弃…"
           }
         }
       }
@@ -17427,6 +17478,23 @@
         }
       }
     },
+    "Smart Entry draft" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Smart Entry draft"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "智能新建草稿"
+          }
+        }
+      }
+    },
     "Smart Entry Settings" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -19841,6 +19909,40 @@
         }
       }
     },
+    "Unsaved event" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unsaved event"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未保存的日程"
+          }
+        }
+      }
+    },
+    "Unsaved reminder" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unsaved reminder"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未保存的提醒事项"
+          }
+        }
+      }
+    },
     "Untitled" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -21367,6 +21469,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "每年"
+          }
+        }
+      }
+    },
+    "You already have an unsaved draft." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You already have an unsaved draft."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已有一份未保存的草稿"
           }
         }
       }
