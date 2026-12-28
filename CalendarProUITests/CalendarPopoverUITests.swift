@@ -319,6 +319,63 @@ final class CalendarPopoverUITests: XCTestCase {
     }
 
     @MainActor
+    func testSettingsMenuReusesExistingWindow() throws {
+        try assertSettingsWindowReused { app in
+            let menu = app.menuBars.firstMatch.menuBarItems.matching(
+                NSPredicate(format: "title BEGINSWITH[c] 'Calendar'")
+            ).firstMatch
+            XCTAssertTrue(menu.waitForExistence(timeout: 3))
+            menu.click()
+            let items = menu.menuItems.matching(NSPredicate(format: "title IN %@", ["Settings…", "设置…"]))
+            XCTAssertTrue(items.firstMatch.waitForExistence(timeout: 3))
+            XCTAssertEqual(items.count, 1)
+            items.firstMatch.click()
+        }
+    }
+
+    @MainActor
+    func testSettingsShortcutReusesExistingWindow() throws {
+        try assertSettingsWindowReused { app in
+            app.typeKey(",", modifierFlags: .command)
+        }
+    }
+
+    @MainActor
+    private func assertSettingsWindowReused(reopen: (XCUIApplication) -> Void) throws {
+        let suite = "SettingsReopenUITests-\(UUID())"
+        let app = XCUIApplication(url: try applicationURL())
+        defer {
+            app.terminate()
+            UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite)
+        }
+        try launchApplication(app, environment: ["CALENDAR_PRO_UI_TEST_DEFAULTS_SUITE": suite])
+        let gear = app.buttons["calendar-popover-settings"]
+        XCTAssertTrue(gear.waitForExistence(timeout: 5))
+        gear.click()
+        let settings = app.windows["设置"]
+        let search = settings.textFields["settings-search"]
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        search.click()
+        search.typeText("overview")
+        let controls = settings.descendants(matching: .any)
+        let result = controls["settings-result-overviewView"]
+        XCTAssertTrue(result.waitForExistence(timeout: 3))
+        let originalQuery = try XCTUnwrap(search.value as? String)
+        XCTAssertFalse(originalQuery.isEmpty)
+        let windowCount = app.windows.count
+
+        reopen(app)
+
+        // The empty SwiftUI window has a different title, so count all windows.
+        let titles = app.windows.allElementsBoundByIndex.map(\.title)
+        XCTAssertEqual(titles.count, windowCount, "Windows after reopening: \(titles)")
+        XCTAssertEqual(search.value as? String, originalQuery)
+        XCTAssertTrue(result.isHittable)
+        app.typeKey(.return, modifierFlags: [])
+        XCTAssertTrue(controls["settings-overview-enabled"].waitForExistence(timeout: 3))
+    }
+
+    @MainActor
     func testSettingsPagesAndKeyboardSearch() throws {
         let suite = "SettingsNavigationUITests-\(UUID())"
         let app = XCUIApplication(url: try applicationURL())
