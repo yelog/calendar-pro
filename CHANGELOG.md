@@ -5,23 +5,33 @@ All notable changes to CalendarPro will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.3.10] - 2026-12-28
 
 ### Highlights (en)
-- Review available updates from Settings without interrupting your work.
-- Keep unfinished drafts and focus sessions safe when an update requests a restart.
+- Follow upcoming events in the menu bar and join meetings from an alert.
+- Close the calendar and pick up an unfinished event or reminder from the top of the month view.
+- Search Settings and review updates when you're ready. Restarts wait for unfinished edits and focus sessions.
 
 ### Highlights (zh-Hans)
-- 普通更新只在设置入口显示小圆点，方便时再查看。
-- 有未保存的编辑或正在专注时，更新会暂缓重启。
+- 在菜单栏查看日程倒计时，从提醒卡片一键入会。
+- 收起月历后，可从月历顶部继续编辑未完成的日程或提醒事项。
+- 在设置中搜索选项，方便时再查看更新。有未保存的编辑或正在专注时，更新会暂缓重启。
+
+### Added
+- Compare daily forecasts alongside event counts. Selecting a date in the forecast also selects it on the calendar.
+- Choose a dot, countdown, or event title in the menu bar, and configure macOS event notifications.
+- Search Settings with ⌘F, preview layout presets, and undo a layout change.
 
 ### Changed
-- See the available version, download size and last successful check in About and Updates. Retry failed checks or open the selected channel on GitHub.
-- Choose whether to download updates in the background and install them on quit.
+- Pomodoro checks for calendar conflicts when you start, resume, or repeat a focus session. You can extend a break or start the next session from a notification.
+- A dot on Settings now signals routine updates. About and Updates shows the version, download size, and last successful check. You can retry a failed check or opt in to background downloads and installation on quit.
 
 ### Fixed
-- Defer update restarts while editing or focusing, and ask before discarding unsaved changes on quit.
-- Keep build numbers increasing across both update channels and verify the public download before announcing a release.
+- Event and reminder editors now close with the calendar. Calendar Pro keeps one unsaved draft in memory until you quit and asks before replacing it.
+- Date and time pickers stay above the calendar, and you can click anywhere in a time slot to select it.
+- Opening Settings from the menu or with Command–Comma now reuses the same window and leaves open confirmations in place. The menu follows the macOS language.
+- Updates wait to restart while you have unsaved edits or an active focus session. Calendar Pro asks before discarding unsaved changes on quit.
+- Build numbers now increase across both update channels. The release workflow verifies public downloads before offering them in the app.
 
 ## [0.3.9] - 2026-12-26
 
