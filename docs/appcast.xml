@@ -7,6 +7,16 @@
         <language>zh-CN</language>
 
         <item>
+            <title>Version 0.3.10</title>
+            <pubDate>Mon, 28 Dec 2026 05:02:44 GMT</pubDate>
+            <sparkle:version>4000</sparkle:version>
+            <sparkle:shortVersionString>0.3.10</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <description xml:lang="en">&lt;ul&gt;&lt;li&gt;Follow upcoming events in the menu bar and join meetings from an alert.&lt;/li&gt;&lt;li&gt;Close the calendar and pick up an unfinished event or reminder from the top of the month view.&lt;/li&gt;&lt;li&gt;Search Settings and review updates when you&amp;#x27;re ready. Restarts wait for unfinished edits and focus sessions.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Save your changes before restarting Calendar Pro to use this update.&lt;/p&gt;&lt;p&gt;&lt;a href="https://github.com/yelog/calendar-pro/releases/tag/v0.3.10"&gt;Full release notes&lt;/a&gt;&lt;/p&gt;</description>
+            <description xml:lang="zh-Hans">&lt;ul&gt;&lt;li&gt;在菜单栏查看日程倒计时，从提醒卡片一键入会。&lt;/li&gt;&lt;li&gt;收起月历后，可从月历顶部继续编辑未完成的日程或提醒事项。&lt;/li&gt;&lt;li&gt;在设置中搜索选项，方便时再查看更新。有未保存的编辑或正在专注时，更新会暂缓重启。&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;新版本将在 Calendar Pro 重新启动后生效，请先保存正在编辑的内容。&lt;/p&gt;&lt;p&gt;&lt;a href="https://github.com/yelog/calendar-pro/releases/tag/v0.3.10"&gt;查看完整更新日志&lt;/a&gt;&lt;/p&gt;</description>
+            <enclosure url="https://github.com/yelog/calendar-pro/releases/download/v0.3.10/CalendarPro-0.3.10-universal.dmg" length="14275372" type="application/octet-stream" sparkle:edSignature="xA5qNx2jjXkQKgbwnlQVY0j1PN1csQYqF8M81AmzT3odfXOmP802TpLLVnZERxtVn8cgWpw4Ey5kDi3kYHhJBQ==" />
+        </item>
+        <item>
             <title>Version 0.3.9</title>
             <pubDate>Sat, 26 Dec 2026 03:57:26 +0000</pubDate>
             <sparkle:version>03999</sparkle:version>
